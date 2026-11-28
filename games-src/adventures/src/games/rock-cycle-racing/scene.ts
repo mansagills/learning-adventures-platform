@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { LowpolyRenderer } from '../../kit/render/lowpolyRenderer';
 import type { Sample, TrackPath } from '../../kit/race/track';
 import { mat, rand } from '../../kit/world/lowpoly/shapes';
-import { C, boostPad, boulder, crystals, finishArch, gateArch, hoodoo, shrub } from './models';
+import { C, boostPad, boulder, crystals, finishArch, gateArch, hoodoo, laneArrow, shrub } from './models';
 import { VOLCANO, canyonHeight, type TestTrack } from './tracks';
 
 /**
@@ -360,6 +360,23 @@ export function buildWorld(lp: LowpolyRenderer, track: TestTrack, opts: { low?: 
     arch.lookAt(p.x + f.tangent.x, p.y, p.z + f.tangent.z);
     scene.add(arch);
     finishes[id] = new THREE.Vector3(p.x, p.y, p.z);
+  }
+
+  // Glowing arrows on the road before the fork: violet to stay deep (left),
+  // orange to erupt (right), each in its own lane and turned toward its way.
+  const laneLook: Record<string, [number, number]> = { deep: [C.crystal, 0x6a48ff], erupt: [C.orange, 0xff6a10] };
+  for (const choice of track.forks[0].choices) {
+    const [color, glow] = laneLook[choice.path] ?? [C.yellow, 0xffd040];
+    for (const back of [26, 17, 8]) {
+      const s = vent.length - back;
+      const f = vent.at(s);
+      const p = vent.point(s, choice.offset, 0.06);
+      const arrow = laneArrow(color, glow);
+      arrow.position.set(p.x, p.y, p.z);
+      arrow.lookAt(p.x + f.tangent.x, p.y + f.tangent.y, p.z + f.tangent.z);
+      arrow.rotateY(-Math.sign(choice.offset) * 0.3);
+      scene.add(arrow);
+    }
   }
 
   // The fork's divider: a rock pillar with a violet and an orange board.

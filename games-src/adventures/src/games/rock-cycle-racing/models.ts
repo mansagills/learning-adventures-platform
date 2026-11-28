@@ -291,6 +291,18 @@ export function boostPad(): THREE.Group {
   return b.build({ shadows: false, emissive: { [C.lavaHot]: 0xff9a20 } });
 }
 
+/**
+ * A glowing arrow painted on the road before the fork, in the color of the
+ * way it points to (violet: stay deep, orange: erupt). Points along +z.
+ */
+export function laneArrow(color: number, glow: number): THREE.Group {
+  const b = new ModelBuilder()
+    .box(color, 0.5, 0.06, 1.8, { z: -0.5 })
+    .box(color, 1.5, 0.06, 0.45, { x: -0.48, z: 0.55, ry: -0.75 })
+    .box(color, 1.5, 0.06, 0.45, { x: 0.48, z: 0.55, ry: 0.75 });
+  return b.build({ shadows: false, emissive: { [color]: glow } });
+}
+
 /** The question gate: a stone arch with a glowing ring. */
 export function gateArch(width: number): THREE.Group {
   const b = new ModelBuilder()

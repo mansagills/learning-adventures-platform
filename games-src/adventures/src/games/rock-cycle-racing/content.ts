@@ -139,16 +139,46 @@ export const VENT_QUESTION: Question = {
 
 /** Dr. Ana's lines on the test track. */
 export const HOST_LINES = {
-  start: 'Welcome to the magma chamber! You are melted rock. Roll up the vent, and pick your way at the fork.',
-  startBasalt: 'Today the order is basalt. Basalt forms when lava cools fast in the open air. Which way gets you there?',
-  startGranite: 'Today the order is granite. Granite forms when magma cools slowly, deep underground. Which way gets you there?',
+  start: 'Welcome to the magma chamber! You are melted rock, racing up a volcano. Your Order Card says which rock to become at the finish.',
+  startBasalt: 'Today the order is basalt. Basalt forms when lava cools fast in the open air, so steer RIGHT at the fork and erupt!',
+  startGranite: 'Today the order is granite. Granite forms when magma cools slowly, deep underground, so steer LEFT at the fork and stay deep.',
   question: 'Quick question before the fork!',
   right: 'Yes! Outside a volcano, melted rock is called lava. Have a boost!',
   rightLater: 'That is it: lava. On you go!',
+  /** Said as the question closes: which way to steer at the fork. */
+  afterQuestion: 'The fork is just ahead. Steer {side} to make {rock}.',
   forkDeep: 'You stayed deep. Down here the rock cools very, very slowly.',
   forkErupt: 'Eruption! Out you go into the air, where lava cools fast.',
   finishMet: 'You did it! You finished as the rock on your order.',
   finishMissed: 'You finished as a different rock. That is fine: every rock is part of the cycle. Try the other way next time!',
+};
+
+/**
+ * The race guide: what to do right now, in plain words. The race has four
+ * steps, shown on the start card and then one at a time at the top of the
+ * screen. `{side}` is LEFT or RIGHT and `{rock}` the rock on the Order Card.
+ */
+export const GUIDE = {
+  steps: [
+    { title: 'Roll up the vent', text: 'You roll forward by yourself. Hold Up (or Push) to go faster, and steer to keep off the walls.' },
+    { title: 'Answer at the gate', text: 'Dr. Ana asks one question at the glowing gate. A right first answer gives you a boost.' },
+    { title: 'Pick your way at the fork', text: 'The road splits in two. Steer {side} to make {rock}, the rock on your Order Card.' },
+    { title: 'Roll to the finish', text: 'Follow the road to the finish line and see which rock you became.' },
+  ],
+  startTitle: 'How the race works',
+  now: (n: number) => `Step ${n} of 4`,
+  climb: 'Roll up the vent to the glowing gate.',
+  forkAhead: 'Fork ahead! Steer {side} to make {rock}.',
+  forkSoon: 'Steer {side} now!',
+  onWay: 'Good choice! This way makes {rock}. Roll to the finish.',
+  offWay: 'This way makes {other}, not {rock}. Finish the race, then try the other way.',
+  heading: 'You are heading here',
+  yourOrder: 'Your order',
+  left: 'LEFT',
+  right: 'RIGHT',
+  progress: { start: 'Start', gate: 'Gate', fork: 'Fork', finish: 'Finish' },
+  you: 'You',
+  rival: 'Blaze',
 };
 
 /** Shared words on the screen. */

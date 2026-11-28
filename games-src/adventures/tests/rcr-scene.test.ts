@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { LowpolyRenderer } from '../src/kit/render/lowpolyRenderer';
 import { buildMap } from '../src/games/rock-cycle-racing/map';
-import { anaQuispe, beaLindqvist, blaze, boostPad, boulder, crystals, finishArch, gateArch, hoodoo, noorRahman, racer, rangerTala, scree, shrub, sioneTaufa, steamPuff } from '../src/games/rock-cycle-racing/models';
+import { anaQuispe, beaLindqvist, blaze, boostPad, boulder, crystals, finishArch, gateArch, hoodoo, laneArrow, noorRahman, racer, rangerTala, scree, shrub, sioneTaufa, steamPuff } from '../src/games/rock-cycle-racing/models';
 import { buildWorld } from '../src/games/rock-cycle-racing/scene';
 import { buildTestTrack } from '../src/games/rock-cycle-racing/tracks';
 import type { Rock } from '../src/games/rock-cycle-racing/cycle';
@@ -74,7 +74,7 @@ describe('Rock Cycle Racing 3D pieces', () => {
   });
 
   it('builds the track props', () => {
-    const props: THREE.Object3D[] = [crystals(3), boostPad(), gateArch(10), finishArch(10), boulder(4, 1.5, 0xa8462a), hoodoo(5, 6), shrub(6), steamPuff()];
+    const props: THREE.Object3D[] = [crystals(3), boostPad(), gateArch(10), finishArch(10), boulder(4, 1.5, 0xa8462a), hoodoo(5, 6), shrub(6), steamPuff(), laneArrow(0x9b7bff, 0x6a48ff)];
     for (const o of props) expect(badPoints(o)).toBe(0);
   });
 });

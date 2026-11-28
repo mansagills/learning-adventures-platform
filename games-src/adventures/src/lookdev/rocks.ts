@@ -237,11 +237,9 @@ function showMap(): void {
 function showPlay(): void {
   const debug = startRace(stage, ui, { order: flags.has('basalt') ? 'basalt' : 'granite', lighting, low, steady: flags.has('steady') });
   window.__rcr = debug;
-  if (window.innerWidth >= 720) {
-    const n = nav();
-    n.style.bottom = '12px';
-    ui.append(n);
-  }
+  // The page switcher folds into one small button, so it stays out of the race.
+  const fold = h('details', { class: 'rcr-nav-fold rcr-panel' }, h('summary', {}, 'Pages'), nav());
+  ui.append(fold);
   window.__rocks = { view: token, ready: true };
 }
 

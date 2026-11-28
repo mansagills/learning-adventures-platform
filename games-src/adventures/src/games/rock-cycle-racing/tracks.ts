@@ -148,7 +148,8 @@ export function buildTestTrack(): TestTrack {
       { path: 'erupt', s: 74 },
       { path: 'erupt', s: Math.round(eruptLen * 0.55) },
     ],
-    gate: { path: 'vent', s: 36 },
+    // Early on the vent, so there is time after the question to read the fork signs and steer.
+    gate: { path: 'vent', s: 24 },
     fork: 'top',
   };
 }

@@ -6,7 +6,8 @@ import { settings, touchControlsVisible } from '../../kit/systems/settings';
 import { speak, stopSpeaking } from '../../kit/systems/speech';
 import { h } from '../../kit/ui/dom';
 import { portrait } from '../../kit/world/lowpoly/portrait';
-import { CAST, CLOCK_STAGES, FORK_SIGNS, HOST_LINES, ORDER_CARDS, ROCK_FORMS, UI, VENT_QUESTION, type OrderCard } from './content';
+import { CAST, CLOCK_STAGES, FORK_SIGNS, GUIDE, HOST_LINES, ORDER_CARDS, ROCK_FORMS, UI, VENT_QUESTION, type OrderCard } from './content';
+import { fill, guideLine, pathFor, raceProgress, sideOf, steerHelp } from './guide';
 import type { Rock } from './cycle';
 import { iconEl } from './icons';
 import { anaQuispe, blaze, racer, steamPuff } from './models';
@@ -36,6 +37,10 @@ export interface RaceDebug {
   speed: number;
   /** Distance to the fork while on the vent (null after it). */
   forkAhead: number | null;
+  /** The step the on-screen guide shows (1 to 4). */
+  guideStep: number;
+  /** The guide's words right now. */
+  guideText: string;
   /** Across-the-road places of each fork choice, for a test player. */
   forkTargets: Record<string, number>;
   finished: Rock | null;
@@ -104,9 +109,46 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
   top.append(orderBox, h('div', { class: 'rcr-top-right' }, starBox, clockBox));
   ui.append(top);
 
+  // The guide: what to do right now, and how far along the race you are.
+  const fork = track.forks[0];
+  const goalPath = pathFor(order.goal);
+  const goalSide = sideOf(fork, goalPath);
+  const stepLabel = h('small', {}, GUIDE.now(1));
+  const guideText = h('b', {}, GUIDE.climb);
+  const meDot = h('i', { class: 'rcr-dot rcr-dot-me', title: GUIDE.you });
+  const rivalDot = h('i', { class: 'rcr-dot rcr-dot-rival', title: GUIDE.rival });
+  const branchFill = h('span', { class: 'rcr-strip-branch' });
+  const gateAt = (track.gate.s / track.graph.path('vent').length) * 50;
+  const strip = h(
+    'div',
+    { class: 'rcr-strip', 'aria-hidden': 'true' },
+    h('span', { class: 'rcr-strip-main' }),
+    branchFill,
+    h('em', { class: 'rcr-mark', style: 'left:0%' }, GUIDE.progress.start),
+    h('em', { class: 'rcr-mark rcr-mark-gate', style: `left:${gateAt}%` }, GUIDE.progress.gate),
+    h('em', { class: 'rcr-mark rcr-mark-fork', style: 'left:50%' }, GUIDE.progress.fork),
+    h('em', { class: 'rcr-mark rcr-mark-end', style: 'left:100%' }, GUIDE.progress.finish),
+    rivalDot,
+    meDot,
+  );
+  const guideArrow = h('span', { class: 'rcr-guide-arrow' });
+  const guide = h('div', { class: 'rcr-guide rcr-panel hide', role: 'status', 'aria-live': 'polite' }, guideArrow, h('div', { class: 'rcr-guide-words' }, stepLabel, guideText), strip);
+  // Under the Order Card and the clock, so the two never overlap.
+  top.append(guide);
+
   const signs = h('div', { class: 'rcr-signs', 'aria-hidden': 'true' });
   const signEls = FORK_SIGNS.map((f) => {
-    const el = h('div', { class: `rcr-sign rcr-sign-${f.path}` }, h('b', {}, f.sign), h('span', {}, `${ROCK_FORMS[f.result]?.name ?? f.result}, in ${f.time}`));
+    const side = sideOf(fork, f.path);
+    const mine = f.path === goalPath;
+    const el = h(
+      'div',
+      { class: `rcr-sign rcr-sign-${f.path} rcr-sign-${side}${mine ? ' mine' : ''}` },
+      h('div', { class: 'rcr-sign-dir' }, iconEl(side), h('span', {}, GUIDE[side])),
+      h('b', {}, f.sign),
+      h('span', {}, `Makes ${ROCK_FORMS[f.result]?.name ?? f.result}, in ${f.time}`),
+      mine && h('em', { class: 'rcr-sign-chip' }, iconEl('card'), GUIDE.yourOrder),
+      h('em', { class: 'rcr-sign-here' }, GUIDE.heading),
+    );
     signs.append(el);
     return el;
   });
@@ -137,7 +179,16 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
   const input = (): RollInput => ({
     throttle: phase !== 'race' ? 0 : keys.has('arrowup') || keys.has('w') || held.push ? 1 : 0.6,
     brake: phase === 'finish' || keys.has('arrowdown') || keys.has('s') || held.brake,
-    steer: phase !== 'race' ? 0 : (keys.has('arrowright') || keys.has('d') || held.right ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') || held.left ? 1 : 0),
+    steer:
+      phase !== 'race'
+        ? 0
+        : steerHelp({
+            steer: (keys.has('arrowright') || keys.has('d') || held.right ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') || held.left ? 1 : 0),
+            x: roll.x,
+            vx: roll.vx,
+            forkAhead: path === 'vent' ? track.graph.path('vent').length - roll.s : null,
+            forkOffset: Math.abs(fork.choices[0].offset),
+          }),
     jump: phase === 'race' && (keys.has(' ') || held.jump),
   });
 
@@ -165,7 +216,14 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     'div',
     { class: 'rcr-card rcr-panel rcr-intro', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rcr-intro-title' },
     h('div', { class: 'rcr-talk' }, h('img', { src: anaPic, alt: '' }), h('div', {}, h('b', {}, CAST.ana.name), h('p', {}, HOST_LINES.start), h('p', {}, order.goal === 'granite' ? HOST_LINES.startGranite : HOST_LINES.startBasalt))),
-    h('h2', { id: 'rcr-intro-title' }, UI.sub),
+    h('h2', { id: 'rcr-intro-title' }, GUIDE.startTitle),
+    h(
+      'ol',
+      { class: 'rcr-steps' },
+      ...GUIDE.steps.map((st, i) =>
+        h('li', { class: i === 2 ? `rcr-step-fork rcr-step-${goalSide}` : '' }, h('b', {}, st.title), h('span', {}, fill(st.text, { side: goalSide, rock: order.goal })), i === 2 && iconEl(goalSide)),
+      ),
+    ),
     h('p', { class: 'rcr-help' }, touchControlsVisible() ? UI.controlsTouch : UI.controlsKeys),
   );
   const go = h('button', { class: 'rcr-btn rcr-btn-main', type: 'button' }, iconEl('flag'), 'Start the race');
@@ -224,6 +282,7 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
           window.removeEventListener('keydown', numKeys);
           phase = 'race';
           lp.renderer.domElement.focus();
+          say(fill(HOST_LINES.afterQuestion, { side: goalSide, rock: order.goal }), 4);
         }, 1100);
         return;
       }
@@ -319,6 +378,8 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     speed: 0,
     forkAhead: null,
     forkTargets: Object.fromEntries(track.forks[0].choices.map((c) => [c.path, c.offset])),
+    guideStep: 1,
+    guideText: GUIDE.climb,
     finished: null,
     orderMet: null,
     place: null,
@@ -416,14 +477,34 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     const label = stages ? stages[Math.min(stages.length - 1, Math.floor(frac * stages.length))] : 'Right now';
     if (clockLabel.textContent !== label) clockLabel.textContent = label;
 
-    // The fork signs, as you come up to the fork.
+    // The fork signs: up from the gate to the fork, with the way you are heading lit.
     const forkAhead = path === 'vent' ? pathObj.length - roll.s : null;
-    const showSigns = forkAhead !== null && forkAhead < 30 && phase === 'race';
+    const showSigns = forkAhead !== null && gateDone && phase === 'race';
     signs.classList.toggle('show', showSigns);
     if (showSigns) {
-      const pick = track.graph.pick(track.forks[0], roll.x).path;
+      const pick = track.graph.pick(fork, roll.x).path;
       signEls.forEach((el, i) => el.classList.toggle('picked', FORK_SIGNS[i].path === pick));
     }
+
+    // The guide line and the progress strip.
+    const g = guideLine({ path, mainPath: 'vent', gateDone, forkAhead, goal: order.goal, fork });
+    if (guideText.textContent !== g.text) guideText.textContent = g.text;
+    const stepNow = GUIDE.now(g.step);
+    if (stepLabel.textContent !== stepNow) stepLabel.textContent = stepNow;
+    guide.classList.toggle('urgent', g.urgent);
+    guide.classList.toggle('on-way', g.onWay === true);
+    guide.classList.toggle('off-way', g.onWay === false);
+    guide.dataset.side = g.side ?? '';
+    guide.classList.toggle('hide', phase === 'intro' || phase === 'question' || phase === 'finish');
+    const arrowName = g.side ?? (g.onWay === null ? 'push' : g.onWay ? 'check' : 'card');
+    if (guideArrow.dataset.icon !== arrowName) {
+      guideArrow.dataset.icon = arrowName;
+      guideArrow.replaceChildren(iconEl(arrowName));
+    }
+    const meP = raceProgress(path === 'vent', roll.s, ventLen, pathObj.length);
+    meDot.style.left = `${meP * 100}%`;
+    rivalDot.style.left = `${raceProgress(rPath === 'vent', rS, ventLen, track.graph.path('erupt').length) * 100}%`;
+    branchFill.className = `rcr-strip-branch ${path === 'vent' ? '' : `rcr-strip-${path}`}`;
 
     // Steam puffs when the racer turns to stone.
     for (const p of puffs) {
@@ -448,6 +529,8 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     debug.x = roll.x;
     debug.speed = roll.v;
     debug.forkAhead = forkAhead;
+    debug.guideStep = g.step;
+    debug.guideText = g.text;
     debug.finished = finished;
     debug.orderMet = finished ? finished === order.goal : null;
     debug.place = place;
