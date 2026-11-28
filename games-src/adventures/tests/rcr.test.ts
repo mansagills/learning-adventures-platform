@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ROLL, newRoll, steadySpeed, stepRoll, type RollInput } from '../src/kit/race/roll';
 import { TrackGraph, TrackPath, v3, vec } from '../src/kit/race/track';
-import { CAST, FORK_SIGNS, HOST_LINES, ORDER_CARDS, ROCK_FORMS, UI, VENT_QUESTION } from '../src/games/rock-cycle-racing/content';
+import { CAST, GUIDE, HOST_LINES, LEG_WORDS, ROCK_FORMS, TRACK_WORDS, UI } from '../src/games/rock-cycle-racing/content';
 import { FAMILY, apply, nextRocks, route, type Rock } from '../src/games/rock-cycle-racing/cycle';
-import { buildTestTrack, coneHeight } from '../src/games/rock-cycle-racing/tracks';
+import { DEBRIEFS, MISTAKES, QUESTIONS, bank, pickQuestion } from '../src/games/rock-cycle-racing/problems';
+import { TRACK_IDS, buildTestTrack, buildTrack, type RaceTrack } from '../src/games/rock-cycle-racing/tracks';
 
 const flat: RollInput = { throttle: 0.6, brake: false, steer: 0, jump: false };
 
@@ -41,58 +42,75 @@ describe('race track paths', () => {
   });
 });
 
-describe('the test track', () => {
-  const track = buildTestTrack();
+describe.each(TRACK_IDS)('the %s track', (id) => {
+  const track = buildTrack(id);
+  const fork = track.forks.find((f) => f.id === track.fork)!;
+  const trunk = track.graph.path(track.trunk);
 
-  it('has two ways from the start to the finish', () => {
+  it('has one way from the start to each finish', () => {
     const routes = track.graph.routes();
-    expect(routes).toEqual([
-      ['vent', 'deep'],
-      ['vent', 'erupt'],
-    ]);
+    expect(routes).toHaveLength(track.branches.length);
+    for (const b of track.branches) expect(routes).toContainEqual([track.trunk, b.path]);
   });
 
-  it('starts each fork branch where the fork sign says, beside the end of the vent', () => {
-    const vent = track.graph.path('vent');
-    for (const c of track.forks[0].choices) {
-      const expected = vent.point(vent.length, c.offset, 0);
+  it('has no jumps between neighbouring samples', () => {
+    for (const p of track.graph.paths.values())
+      for (let i = 1; i < p.samples.length; i++) {
+        const d = vec.len(vec.sub(p.samples[i].p, p.samples[i - 1].p));
+        expect(d, `${p.spec.id} at ${i}`).toBeLessThan(p.step * 1.6);
+      }
+  });
+
+  it('starts each fork way where its sign says, beside the end of the main road', () => {
+    for (const c of fork.choices) {
+      const expected = trunk.point(trunk.length, c.offset, 0);
       const start = track.graph.path(c.path).samples[0].p;
       expect(vec.len(vec.sub(start, expected)), c.path).toBeLessThan(0.6);
     }
   });
 
-  it('picks the branch on the side of the road you are on', () => {
-    const fork = track.forks[0];
-    expect(track.graph.pick(fork, -2).path).toBe('deep');
-    expect(track.graph.pick(fork, 2.5).path).toBe('erupt');
+  it('picks the way on the side of the road you are on', () => {
+    for (const c of fork.choices) expect(track.graph.pick(fork, c.offset).path).toBe(c.path);
   });
 
-  it('gives every Order Card a way to finish as its rock', () => {
-    for (const card of ORDER_CARDS) {
-      const sign = FORK_SIGNS.find((f) => f.result === card.goal);
-      expect(sign, card.id).toBeTruthy();
-      expect(track.graph.routes().some((r) => r.includes(sign!.path))).toBe(true);
+  it('can finish as every rock on its Order Cards, and names each way', () => {
+    const words = TRACK_WORDS[id];
+    for (const rock of words.orders) expect(track.branches.some((b) => b.rock === rock), rock).toBe(true);
+    for (const b of track.branches) {
+      expect(words.ways[b.path], b.path).toBeTruthy();
+      expect(ROCK_FORMS[b.rock], b.rock).toBeTruthy();
+    }
+    expect(track.branches.some((b) => b.path === words.rival.path)).toBe(true);
+  });
+
+  it('keeps tunnels under the ground, away from their ends', () => {
+    for (const p of track.graph.paths.values()) {
+      const tunnel = p.samples.filter((s) => s.kind === 'tunnel');
+      for (const s of tunnel.slice(3, -3)) expect(s.p.y + 5.2, `${p.spec.id} at ${s.d.toFixed(0)}`).toBeLessThan(track.ground(s.p.x, s.p.z) + 0.5);
     }
   });
 
-  it('keeps the tunnels under the ground and the lava flow on it', () => {
-    for (const p of track.graph.paths.values())
-      for (const s of p.samples) {
-        // The tunnel's roof is about 5 above the road.
-        const ground = coneHeight(Math.hypot(s.p.x, s.p.z));
-        if (s.kind === 'tunnel') expect(s.p.y + 5.2, `${p.spec.id} at ${s.d.toFixed(0)}`).toBeLessThan(ground);
-        else expect(s.p.y, `${p.spec.id} at ${s.d.toFixed(0)}`).toBeGreaterThan(0);
-      }
-  });
-
-  it('puts the question gate on the vent, before the fork', () => {
-    expect(track.gate.path).toBe('vent');
-    expect(track.gate.s).toBeLessThan(track.graph.path('vent').length - 10);
+  it('puts the first question gate on the main road, before the fork, and one on each way', () => {
+    expect(track.gates[0].path).toBe(track.trunk);
+    expect(track.gates[0].s).toBeLessThan(trunk.length - 10);
+    for (const b of track.branches) expect(track.gates.some((g) => g.path === b.path), b.path).toBe(true);
   });
 
   it('has slopes a rolling rock can climb with the push held', () => {
     for (const p of track.graph.paths.values())
       for (const s of p.samples) expect(steadySpeed(s.t.y, 1, DEFAULT_ROLL), `${p.spec.id} at ${s.d.toFixed(0)}`).toBeGreaterThan(6);
+  });
+
+  it('can be driven to every finish', () => {
+    for (const b of track.branches) {
+      const r = drive(track, b.path);
+      expect(r.path, b.path).toBe(b.path);
+      // Short enough for a race, long enough to enjoy.
+      expect(r.t, b.path).toBeLessThan(150);
+      expect(r.t, b.path).toBeGreaterThan(10);
+      // Never stuck against a wall or a slope.
+      expect(r.slowest, b.path).toBeGreaterThan(4);
+    }
   });
 });
 
@@ -211,69 +229,81 @@ describe('the rock cycle rules', () => {
 });
 
 describe('Rock Cycle Racing words', () => {
-  const all = JSON.stringify({ CAST, FORK_SIGNS, HOST_LINES, ORDER_CARDS, ROCK_FORMS, VENT_QUESTION, UI: { ...UI, place: [UI.place(1), UI.place(2)] } });
+  const all = JSON.stringify({ CAST, GUIDE: { ...GUIDE, now: GUIDE.now(1) }, HOST_LINES, LEG_WORDS, ROCK_FORMS, TRACK_WORDS, QUESTIONS, DEBRIEFS, MISTAKES, UI: { ...UI, place: [UI.place(1), UI.place(2)] } });
 
   it('has no emoji and no long dashes', () => {
     expect(all).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(all).not.toMatch(/[–—]/);
   });
 
-  it('asks one question with exactly one right answer, and explains each wrong one', () => {
-    expect(VENT_QUESTION.answers.filter((a) => a.right)).toHaveLength(1);
-    for (const a of VENT_QUESTION.answers.filter((x) => !x.right)) {
-      expect(a.mistake, a.text).toBeTruthy();
-      expect(a.fix, a.text).toBeTruthy();
+  it('asks questions with exactly one right answer, and explains each wrong one', () => {
+    const ids = new Set<string>();
+    for (const q of QUESTIONS) {
+      expect(ids.has(q.id), q.id).toBe(false);
+      ids.add(q.id);
+      expect(q.answers.filter((a) => a.right), q.id).toHaveLength(1);
+      expect(q.answers.length, q.id).toBe(3);
+      for (const a of q.answers.filter((x) => !x.right)) {
+        expect(MISTAKES[a.mistake ?? ''], `${q.id}: ${a.text}`).toBeTruthy();
+        expect(a.fix, `${q.id}: ${a.text}`).toBeTruthy();
+      }
+      expect(q.text.trim().endsWith('?'), q.id).toBe(true);
+      expect(q.hint, q.id).toBeTruthy();
     }
-    expect(VENT_QUESTION.text.trim().endsWith('?')).toBe(true);
   });
 
-  it('describes every rock a race can finish as', () => {
-    for (const f of FORK_SIGNS) expect(ROCK_FORMS[f.result], f.result).toBeTruthy();
-    for (const c of ORDER_CARDS) expect(ROCK_FORMS[c.goal], c.goal).toBeTruthy();
+  it('has enough questions at every level of both legs, and picks a fresh one', () => {
+    for (const leg of ['lava', 'river'] as const)
+      for (const tier of [1, 2, 3] as const) {
+        const pool = bank(leg, tier);
+        expect(pool.length, `${leg} ${tier}`).toBeGreaterThanOrEqual(6);
+        const first = pickQuestion(leg, tier, () => 0, []);
+        const next = pickQuestion(leg, tier, () => 0, [first.id]);
+        expect(next.id).not.toBe(first.id);
+      }
+  });
+
+  it('has a talk-it-through after each leg', () => {
+    for (const leg of ['lava', 'river'] as const) {
+      const d = DEBRIEFS[leg];
+      expect(d.question.answers.filter((a) => a.right)).toHaveLength(1);
+      expect(d.bigIdea).toBeTruthy();
+    }
   });
 });
 
-describe('driving the test track', () => {
-  /** A simple driver: push all the way, steer to a line across the road. */
-  function drive(side: 'deep' | 'erupt') {
-    const track = buildTestTrack();
-    const st = newRoll(0, 0);
-    let path = 'vent';
-    let t = 0;
-    let slowest = Infinity;
-    const dt = 1 / 120;
-    while (t < 240) {
-      const p = track.graph.path(path);
-      const goal = path === 'vent' && p.length - st.s < 40 ? (side === 'deep' ? -3 : 3) : 0;
-      const steer = Math.max(-1, Math.min(1, (goal - st.x) * 0.6 - st.vx * 0.15));
-      stepRoll(st, { throttle: 1, brake: false, steer, jump: false }, p.at(st.s), DEFAULT_ROLL, dt);
-      for (const b of track.boosts) if (b.path === path && st.s > b.s - 0.8 && st.s < b.s + 1.2 && st.boost <= 0) st.boost = 1.3;
-      t += dt;
-      if (t > 3) slowest = Math.min(slowest, st.v);
-      if (st.s >= p.length) {
-        const n = track.graph.next(path);
-        if (n.kind !== 'fork') break;
-        const choice = track.graph.pick(n.fork, st.x);
-        st.s -= p.length;
-        st.x -= choice.offset;
-        path = choice.path;
-      }
-      if (path !== 'vent' && st.s >= track.graph.path(path).length - 3) break;
+/** A simple driver: push all the way, steer to the chosen way's lane before the fork. */
+function drive(track: RaceTrack, want: string) {
+  const fork = track.forks.find((f) => f.id === track.fork)!;
+  const lane = fork.choices.find((c) => c.path === want)!.offset;
+  const st = newRoll(3, 0);
+  let path = track.trunk;
+  let t = 0;
+  let slowest = Infinity;
+  const dt = 1 / 120;
+  while (t < 240) {
+    const p = track.graph.path(path);
+    const goal = path === track.trunk && p.length - st.s < 40 ? lane : 0;
+    const steer = Math.max(-1, Math.min(1, (goal - st.x) * 0.6 - st.vx * 0.15));
+    stepRoll(st, { throttle: 1, brake: false, steer, jump: false }, p.at(st.s), DEFAULT_ROLL, dt);
+    for (const b of track.boosts) if (b.path === path && st.s > b.s - 0.8 && st.s < b.s + 1.2 && st.boost <= 0) st.boost = 1.3;
+    t += dt;
+    if (t > 3) slowest = Math.min(slowest, st.v);
+    if (st.s >= p.length) {
+      const n = track.graph.next(path);
+      if (n.kind !== 'fork') break;
+      const choice = track.graph.pick(n.fork, st.x);
+      st.s -= p.length;
+      st.x -= choice.offset;
+      path = choice.path;
     }
-    return { path, t, slowest };
+    if (path !== track.trunk && st.s >= track.graph.path(path).length - 3) break;
   }
+  return { path, t, slowest };
+}
 
-  it('reaches the granite finish by staying deep, and the basalt finish by erupting', () => {
-    const deep = drive('deep');
-    const erupt = drive('erupt');
-    expect(deep.path).toBe('deep');
-    expect(erupt.path).toBe('erupt');
-    // Short enough for a test race, long enough to enjoy.
-    for (const r of [deep, erupt]) {
-      expect(r.t).toBeLessThan(120);
-      expect(r.t).toBeGreaterThan(10);
-      // Never stuck against a wall or a slope.
-      expect(r.slowest).toBeGreaterThan(4);
-    }
+describe('the test track', () => {
+  it('is the Lava Run\'s first track', () => {
+    expect(buildTestTrack().id).toBe('lava-1');
   });
 });

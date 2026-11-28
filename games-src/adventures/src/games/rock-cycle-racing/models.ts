@@ -366,3 +366,55 @@ export function steamPuff(): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, transparent: true, opacity: 0.7, flatShading: true, depthWrite: false }));
   return m;
 }
+
+/** A palm tree for the island's shore. */
+export function palm(seed: number): THREE.Group {
+  const r = rand(seed);
+  const b = new ModelBuilder();
+  const lean = (r() - 0.5) * 0.5;
+  for (let i = 0; i < 5; i++) b.add(0x8a6a44, new THREE.CylinderGeometry(0.2, 0.26, 1, 6), { x: lean * i * 0.5, y: 0.5 + i, rz: -lean * 0.4 });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    b.box(i % 2 ? 0x3f8f4e : 0x5aa85a, 2.4, 0.08, 0.6, { x: lean * 2.5 + Math.cos(a) * 1.1, y: 5, z: Math.sin(a) * 1.1, ry: -a, rz: 0.35 });
+  }
+  return shadowed(b.build());
+}
+
+/** A lump of pillow lava: lava that cooled fast under the sea. */
+export function pillow(seed: number, size: number): THREE.Group {
+  const r = rand(seed);
+  const b = new ModelBuilder();
+  for (let i = 0; i < 4; i++) {
+    const s = size * (0.6 + r() * 0.5);
+    b.add(i % 2 ? 0x34343c : 0x2a2a30, wobble(new THREE.SphereGeometry(s, 7, 5), s * 0.12, seed + i), { x: (r() - 0.5) * size * 2.4, y: s * 0.55, z: (r() - 0.5) * size * 2.4, sy: 0.6 });
+  }
+  return shadowed(b.build());
+}
+
+/** A bit of pumice bobbing on the sea. */
+export function pumiceBit(seed: number): THREE.Mesh {
+  const s = 0.25 + rand(seed)() * 0.35;
+  const m = new THREE.Mesh(wobble(new THREE.IcosahedronGeometry(s, 0), s * 0.3, seed), mat(0xd8d2c2));
+  m.castShadow = true;
+  return m;
+}
+
+/** A natural stone arch, worn into sandstone by wind and sand. */
+export function stoneArch(): THREE.Group {
+  const b = new ModelBuilder()
+    .add(0xc96a3f, wobble(new THREE.CylinderGeometry(1.6, 2.2, 9, 7), 0.3, 3), { x: -7, y: 4.5 })
+    .add(0xb4532f, wobble(new THREE.CylinderGeometry(1.6, 2.2, 9, 7), 0.3, 5), { x: 7, y: 4.5 })
+    .add(0xe0a06a, wobble(new THREE.BoxGeometry(18, 2.4, 3.2), 0.35, 7), { y: 10 });
+  return shadowed(b.build());
+}
+
+/** A clump of reeds for the river's edge. */
+export function reeds(seed: number): THREE.Group {
+  const r = rand(seed);
+  const b = new ModelBuilder();
+  for (let i = 0; i < 6; i++) {
+    const h = 1 + r() * 1.2;
+    b.box(i % 2 ? 0x6f8f3a : 0x8aa64a, 0.1, h, 0.1, { x: (r() - 0.5) * 0.8, z: (r() - 0.5) * 0.8, rz: (r() - 0.5) * 0.3 });
+  }
+  return b.build({ shadows: false });
+}

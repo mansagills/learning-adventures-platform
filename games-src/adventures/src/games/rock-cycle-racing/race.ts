@@ -1,41 +1,81 @@
 import * as THREE from 'three';
 import { ChaseCam } from '../../kit/race/chaseCam';
-import { DEFAULT_ROLL, newRoll, stepRoll, type RollInput } from '../../kit/race/roll';
+import { DEFAULT_ROLL, newRoll, stepRoll, type RollInput, type RollTuning } from '../../kit/race/roll';
 import { type Lighting, LowpolyRenderer } from '../../kit/render/lowpolyRenderer';
 import { settings, touchControlsVisible } from '../../kit/systems/settings';
 import { speak, stopSpeaking } from '../../kit/systems/speech';
 import { h } from '../../kit/ui/dom';
 import { portrait } from '../../kit/world/lowpoly/portrait';
-import { CAST, CLOCK_STAGES, FORK_SIGNS, GUIDE, HOST_LINES, ORDER_CARDS, ROCK_FORMS, UI, VENT_QUESTION, type OrderCard } from './content';
-import { fill, guideLine, pathFor, raceProgress, sideOf, steerHelp } from './guide';
+import { CAST, GUIDE, HOST_LINES, ROCK_FORMS, TRACK_WORDS, UI, type Question } from './content';
 import type { Rock } from './cycle';
+import { fill, guideLine, pathFor, raceProgress, rockFor, sideOf, steerHelp } from './guide';
 import { iconEl } from './icons';
-import { anaQuispe, blaze, racer, steamPuff } from './models';
+import { anaQuispe, blaze, noorRahman, racer, steamPuff } from './models';
+import { PICS } from './pics';
 import { buildWorld } from './scene';
-import { buildTestTrack } from './tracks';
+import { buildTrack, type RaceTrack, type TrackId } from './tracks';
 
 /**
- * The test race: roll up the vent, answer the question at the gate, pick a
- * way at the fork, and finish as granite or basalt. The rival, Blaze,
- * always takes the hottest way (the eruption).
+ * One race on any track: roll along the main road, answer the question at
+ * each glowing gate, pick a way at the fork, and finish as the rock that
+ * way makes. The rival, Blaze, always takes the way his wrong idea points
+ * to, and the host puts him right on the finish card.
  */
 
+export interface Gear {
+  /** Pumice tires: a little faster on water. */
+  float?: boolean;
+  /** A basalt heat shield: a little faster on lava. */
+  heatShield?: boolean;
+  /** Quartz bumpers: lose less speed on the walls. */
+  bumpers?: boolean;
+}
+
+export interface AnswerInfo {
+  correct: boolean;
+  firstTry: boolean;
+  /** 0 = no help, 1 = the nudge, 2 = the picture and the outline. */
+  hintRung: number;
+  /** The mistake behind the first wrong answer, if any. */
+  mistake: string | null;
+}
+
+export interface RaceResult {
+  track: TrackId;
+  rock: Rock;
+  orderMet: boolean;
+  place: number;
+  /** Gates answered right the first time. */
+  stars: number;
+  action: 'pit' | 'again';
+}
+
 export interface RaceOptions {
-  order: 'granite' | 'basalt';
+  track: TrackId;
+  /** The rock on the Order Card. */
+  order: Rock;
   lighting: Lighting;
   low?: boolean;
   /** Higher, smoother camera (also on with reduced motion). */
   steady?: boolean;
+  /** Gentler speed, softer walls and a double jump. */
+  easy?: boolean;
+  gear?: Gear;
+  /** The question for gate `i` (0 is on the main road). */
+  ask(i: number): Question;
+  onAnswer?(q: Question, info: AnswerInfo): void;
+  onDone?(result: RaceResult): void;
 }
 
 export interface RaceDebug {
   ready: boolean;
   phase: Phase;
+  track: TrackId;
   path: string;
   s: number;
   x: number;
   speed: number;
-  /** Distance to the fork while on the vent (null after it). */
+  /** Distance to the fork while on the main road (null after it). */
   forkAhead: number | null;
   /** The step the on-screen guide shows (1 to 4). */
   guideStep: number;
@@ -43,13 +83,23 @@ export interface RaceDebug {
   guideText: string;
   /** Across-the-road places of each fork choice, for a test player. */
   forkTargets: Record<string, number>;
+  /** Where each way ends, as a rock. */
+  results: Record<string, Rock>;
   finished: Rock | null;
   orderMet: boolean | null;
   place: number | null;
   stars: number;
+  gatesAnswered: number;
   fps: number;
   /** Answer the open question (0, 1 or 2), for a test player. */
   answer(i: number): void;
+  /** Press a finish card button, for a test player. */
+  done(action: 'pit' | 'again'): void;
+}
+
+export interface RaceHandle extends RaceDebug {
+  /** Stop the race and free its graphics. */
+  destroy(): void;
 }
 
 type Phase = 'intro' | 'race' | 'question' | 'finish';
@@ -61,8 +111,25 @@ declare global {
 }
 
 const DARK_SKY = new THREE.Color(0x140b08);
+const DEEP_SEA = new THREE.Color(0x0e3a5a);
 
-export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions): RaceDebug {
+const HOSTS: Record<string, () => { group: THREE.Group }> = { ana: anaQuispe, noor: noorRahman };
+const portraits = new Map<string, string>();
+function hostPic(id: string): string {
+  if (!portraits.has(id)) portraits.set(id, portrait((HOSTS[id] ?? anaQuispe)().group, { height: 1.18, distance: 2.2 }));
+  return portraits.get(id)!;
+}
+
+/** How small the racer is on each way of the River Run (the river breaks it down). */
+function sizeFor(track: RaceTrack, path: string, frac: number): number {
+  if (track.leg !== 'river') return 1;
+  const p = track.branches.find((b) => b.path === path)?.process;
+  const goal = p === 'weather-near' ? 0.72 : p === 'weather-far' ? 0.55 : p === 'weather-farthest' ? 0.42 : 0.82;
+  if (path === track.trunk) return 1 - (1 - 0.82) * frac;
+  return 0.82 + (goal - 0.82) * frac;
+}
+
+export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions): RaceHandle {
   const lp = new LowpolyRenderer(stage, {
     controls: 'none',
     lighting: opts.lighting,
@@ -71,54 +138,75 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     shadowSize: 28,
   });
   lp.camera.far = 420;
-  const track = buildTestTrack();
+  const track = buildTrack(opts.track);
+  const words = TRACK_WORDS[track.id];
+  const host = CAST[words.host];
   const world = buildWorld(lp, track, { low: opts.low });
-  const order: OrderCard = ORDER_CARDS.find((o) => o.id === opts.order) ?? ORDER_CARDS[0];
+  const goal = opts.order;
   const steady = !!opts.steady || settings.reducedMotion;
   const cam = new ChaseCam(lp.camera, track.graph, { steady });
+  const listen = new AbortController();
+  const on = { signal: listen.signal };
+  const gear = opts.gear ?? {};
+  const baseTune: RollTuning = opts.easy ? { ...DEFAULT_ROLL, accel: 11, maxSpeed: 30, wallLoss: 0.08 } : { ...DEFAULT_ROLL };
+  if (gear.bumpers) baseTune.wallLoss *= 0.35;
+  const waterTune: RollTuning = gear.float ? { ...baseTune, accel: baseTune.accel * 1.2 } : baseTune;
+  const lavaTune: RollTuning = gear.heatShield ? { ...baseTune, accel: baseTune.accel * 1.2 } : baseTune;
+  const trunkId = track.trunk;
+  const fork = track.forks.find((f) => f.id === track.fork)!;
 
   // ── The racers ──
   const me = racer();
+  me.setForm(track.start);
   lp.scene.add(me.group);
   const rival = blaze();
   lp.scene.add(rival.group);
   const roll = newRoll(3, 0);
-  let path = 'vent';
+  let path = trunkId;
   let phase: Phase = 'intro';
   let finished: Rock | null = null;
   let place: number | null = null;
   let stars = 0;
-  let gateDone = false;
+  let gatesAnswered = 0;
+  const gatesDone = new Set<number>();
   const boostsUsed = new Set<string>();
-  const route = (id: string) => ['vent', id];
-  const rivalLen = track.graph.routeLength(route('erupt'));
-  const ventLen = track.graph.path('vent').length;
+  let jumpHeld = false;
+  let airJumps = 0;
+  const rivalPath = words.rival.path;
+  const route = (id: string) => [trunkId, id];
+  const rivalLen = track.graph.routeLength(route(rivalPath));
+  const trunkLen = track.graph.path(trunkId).length;
   let rivalFrac = 0;
   let rivalSpin = 0;
+  let rivalSaid = false;
 
-  // ── Lighting: dark in the tunnels, bright in the open ──
+  // ── Lighting: dark in the tunnels, blue under the sea, bright in the open ──
   const base = { sun: opts.lighting.sunIntensity, hemi: opts.lighting.hemiIntensity, sky: new THREE.Color(opts.lighting.sky), fog: new THREE.Color(opts.lighting.fog) };
-  let dark = 1;
+  let dark = track.start === 'magma' ? 1 : 0;
+  let wet = 0;
 
   // ── Screen pieces ──
   const top = h('div', { class: 'rcr-top' });
-  const orderBox = h('div', { class: 'rcr-order rcr-panel' }, iconEl('card'), h('div', {}, h('small', {}, UI.order), h('b', {}, order.line)));
-  const clockLabel = h('b', {}, 'Right now');
+  const goalForm = ROCK_FORMS[goal];
+  const orderBox = h('div', { class: 'rcr-order rcr-panel' }, iconEl('card'), h('div', {}, h('small', {}, UI.order), h('b', {}, `Finish as ${goalForm?.name ?? goal}`), h('span', {}, goalForm?.fact ?? '')));
+  const clockLabel = h('b', {}, words.clock[0]);
   const clockBox = h('div', { class: 'rcr-clock rcr-panel', role: 'status', 'aria-live': 'polite' }, iconEl('clock'), h('div', {}, h('small', {}, UI.clock), clockLabel, h('span', {}, UI.clockNote)));
-  const starBox = h('div', { class: 'rcr-stars rcr-panel', title: 'Cycle Stars' }, iconEl('star'), h('b', {}, '0'));
-  top.append(orderBox, h('div', { class: 'rcr-top-right' }, starBox, clockBox));
+  const starNum = h('b', {}, '0');
+  const starBox = h('div', { class: 'rcr-stars rcr-panel', title: UI.stars }, iconEl('star'), starNum);
+  const sizeFill = h('i', {});
+  const sizeBox = track.leg === 'river' ? h('div', { class: 'rcr-size rcr-panel', title: UI.size }, h('small', {}, UI.size), h('span', { class: 'rcr-size-bar' }, sizeFill)) : null;
+  top.append(orderBox, h('div', { class: 'rcr-top-right' }, starBox, sizeBox, clockBox));
   ui.append(top);
 
   // The guide: what to do right now, and how far along the race you are.
-  const fork = track.forks[0];
-  const goalPath = pathFor(order.goal);
+  const goalPath = pathFor(track, goal);
   const goalSide = sideOf(fork, goalPath);
   const stepLabel = h('small', {}, GUIDE.now(1));
-  const guideText = h('b', {}, GUIDE.climb);
+  const guideText = h('b', {}, words.climb);
   const meDot = h('i', { class: 'rcr-dot rcr-dot-me', title: GUIDE.you });
   const rivalDot = h('i', { class: 'rcr-dot rcr-dot-rival', title: GUIDE.rival });
   const branchFill = h('span', { class: 'rcr-strip-branch' });
-  const gateAt = (track.gate.s / track.graph.path('vent').length) * 50;
+  const gateAt = (track.gates[0].s / trunkLen) * 50;
   const strip = h(
     'div',
     { class: 'rcr-strip', 'aria-hidden': 'true' },
@@ -133,49 +221,58 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
   );
   const guideArrow = h('span', { class: 'rcr-guide-arrow' });
   const guide = h('div', { class: 'rcr-guide rcr-panel hide', role: 'status', 'aria-live': 'polite' }, guideArrow, h('div', { class: 'rcr-guide-words' }, stepLabel, guideText), strip);
-  // Under the Order Card and the clock, so the two never overlap.
   top.append(guide);
 
-  const signs = h('div', { class: 'rcr-signs', 'aria-hidden': 'true' });
-  const signEls = FORK_SIGNS.map((f) => {
-    const side = sideOf(fork, f.path);
-    const mine = f.path === goalPath;
+  // The fork signs, left to right.
+  const signs = h('div', { class: `rcr-signs rcr-signs-${fork.choices.length}`, 'aria-hidden': 'true' });
+  const ordered = [...fork.choices].sort((a, b) => a.offset - b.offset);
+  const signEls = ordered.map((c) => {
+    const side = sideOf(fork, c.path);
+    const way = words.ways[c.path];
+    const rock = rockFor(track, c.path)!;
+    const mine = c.path === goalPath;
     const el = h(
       'div',
-      { class: `rcr-sign rcr-sign-${f.path} rcr-sign-${side}${mine ? ' mine' : ''}` },
-      h('div', { class: 'rcr-sign-dir' }, iconEl(side), h('span', {}, GUIDE[side])),
-      h('b', {}, f.sign),
-      h('span', {}, `Makes ${ROCK_FORMS[f.result]?.name ?? f.result}, in ${f.time}`),
+      { class: `rcr-sign rcr-sign-${side}${mine ? ' mine' : ''}`, style: `--way:#${way.color.toString(16).padStart(6, '0')}` },
+      h('div', { class: 'rcr-sign-dir' }, iconEl(side === 'middle' ? 'push' : side), h('span', {}, GUIDE[side])),
+      h('b', {}, way.sign),
+      h('span', {}, `Makes ${ROCK_FORMS[rock]?.name ?? rock}, in ${way.time}`),
       mine && h('em', { class: 'rcr-sign-chip' }, iconEl('card'), GUIDE.yourOrder),
       h('em', { class: 'rcr-sign-here' }, GUIDE.heading),
     );
     signs.append(el);
-    return el;
+    return { el, path: c.path };
   });
   ui.append(signs);
 
   const toast = h('div', { class: 'rcr-toast', role: 'status', 'aria-live': 'polite' });
   ui.append(toast);
   let toastTimer = 0;
-  const say = (line: string, seconds = 3.5) => {
-    toast.textContent = line;
+  const say = (line: string, seconds = 3.5, who?: string) => {
+    toast.replaceChildren(...(who ? [h('b', {}, `${who}: `)] : []), line);
+    toast.classList.toggle('rival', who === GUIDE.rival);
     toast.classList.add('show');
     toastTimer = seconds;
     speak(line);
   };
 
-  const anaPic = portrait(anaQuispe().group, { height: 1.18, distance: 2.2 });
+  const pic = hostPic(words.host);
 
   // ── Input ──
   const keys = new Set<string>();
   const held = { left: false, right: false, push: false, brake: false, jump: false };
-  window.addEventListener('keydown', (e) => {
-    const k = e.key.toLowerCase();
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && phase === 'race') e.preventDefault();
-    keys.add(k);
-  });
-  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
-  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      const k = e.key.toLowerCase();
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && phase === 'race') e.preventDefault();
+      keys.add(k);
+    },
+    on,
+  );
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), on);
+  window.addEventListener('blur', () => keys.clear(), on);
+  const lanes = fork.choices.map((c) => c.offset);
   const input = (): RollInput => ({
     throttle: phase !== 'race' ? 0 : keys.has('arrowup') || keys.has('w') || held.push ? 1 : 0.6,
     brake: phase === 'finish' || keys.has('arrowdown') || keys.has('s') || held.brake,
@@ -186,8 +283,8 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
             steer: (keys.has('arrowright') || keys.has('d') || held.right ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') || held.left ? 1 : 0),
             x: roll.x,
             vx: roll.vx,
-            forkAhead: path === 'vent' ? track.graph.path('vent').length - roll.s : null,
-            forkOffset: Math.abs(fork.choices[0].offset),
+            forkAhead: path === trunkId ? trunkLen - roll.s : null,
+            lanes,
           }),
     jump: phase === 'race' && (keys.has(' ') || held.jump),
   });
@@ -196,12 +293,12 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     const pad = h('div', { class: 'rcr-touch' });
     const hold = (name: keyof typeof held, icon: string, label: string) => {
       const b = h('button', { class: `rcr-touch-btn rcr-touch-${name}`, type: 'button', 'aria-label': label }, iconEl(icon), h('span', {}, label));
-      const on = (e: Event) => {
+      const down = (e: Event) => {
         e.preventDefault();
         held[name] = true;
       };
       const off = () => (held[name] = false);
-      b.addEventListener('pointerdown', on);
+      b.addEventListener('pointerdown', down);
       b.addEventListener('pointerup', off);
       b.addEventListener('pointercancel', off);
       b.addEventListener('pointerleave', off);
@@ -212,16 +309,24 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
   }
 
   // ── The intro card ──
+  const orderLine = fill(HOST_LINES.order, { rock: goal, side: goalSide });
+  const steps = [words.go, ...GUIDE.steps];
   const intro = h(
     'div',
     { class: 'rcr-card rcr-panel rcr-intro', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rcr-intro-title' },
-    h('div', { class: 'rcr-talk' }, h('img', { src: anaPic, alt: '' }), h('div', {}, h('b', {}, CAST.ana.name), h('p', {}, HOST_LINES.start), h('p', {}, order.goal === 'granite' ? HOST_LINES.startGranite : HOST_LINES.startBasalt))),
-    h('h2', { id: 'rcr-intro-title' }, GUIDE.startTitle),
+    h('div', { class: 'rcr-talk' }, h('img', { src: pic, alt: '' }), h('div', {}, h('b', {}, host.name), h('p', {}, words.intro), h('p', {}, orderLine))),
+    h('h2', { id: 'rcr-intro-title' }, `${words.title}: ${GUIDE.startTitle.toLowerCase()}`),
     h(
       'ol',
       { class: 'rcr-steps' },
-      ...GUIDE.steps.map((st, i) =>
-        h('li', { class: i === 2 ? `rcr-step-fork rcr-step-${goalSide}` : '' }, h('b', {}, st.title), h('span', {}, fill(st.text, { side: goalSide, rock: order.goal })), i === 2 && iconEl(goalSide)),
+      ...steps.map((st, i) =>
+        h(
+          'li',
+          { class: i === 2 ? `rcr-step-fork rcr-step-${goalSide}` : '' },
+          h('b', {}, st.title),
+          h('span', {}, fill(st.text, { side: goalSide, rock: goal, host: host.name })),
+          i === 2 && iconEl(goalSide === 'middle' ? 'push' : goalSide),
+        ),
       ),
     ),
     h('p', { class: 'rcr-help' }, touchControlsVisible() ? UI.controlsTouch : UI.controlsKeys),
@@ -230,7 +335,7 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
   intro.append(go);
   ui.append(intro);
   go.focus();
-  speak(`${HOST_LINES.start} ${order.goal === 'granite' ? HOST_LINES.startGranite : HOST_LINES.startBasalt}`);
+  speak(`${words.intro} ${orderLine}`);
   go.addEventListener('click', () => {
     intro.remove();
     stopSpeaking();
@@ -238,67 +343,99 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     lp.renderer.domElement.focus();
   });
 
-  // ── The question at the gate ──
+  // ── The question at a gate ──
   let answerFn: (i: number) => void = () => undefined;
-  function askQuestion(): void {
+  function askQuestion(gate: number): void {
     phase = 'question';
     let tries = 0;
-    const q = VENT_QUESTION;
+    let rung = 0;
+    let mistake: string | null = null;
+    const q = opts.ask(gate);
     const help = h('p', { class: 'rcr-hint', role: 'status', 'aria-live': 'polite' });
+    const picBox = h('div', { class: 'rcr-pic hide' });
     const list = h('div', { class: 'rcr-answers' });
     const card = h(
       'div',
       { class: 'rcr-card rcr-panel rcr-question', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rcr-q' },
-      h('div', { class: 'rcr-talk' }, h('img', { src: anaPic, alt: '' }), h('div', {}, h('b', {}, CAST.ana.name), h('p', {}, HOST_LINES.question))),
+      h('div', { class: 'rcr-talk' }, h('img', { src: pic, alt: '' }), h('div', {}, h('b', {}, host.name), h('p', {}, HOST_LINES.question))),
       h('p', { id: 'rcr-q', class: 'rcr-q' }, q.text),
       list,
       help,
+      picBox,
     );
-    const readBtn = h('button', { class: 'rcr-btn rcr-btn-quiet', type: 'button', 'aria-label': 'Read the question aloud' }, iconEl('speaker'), 'Read aloud');
-    readBtn.addEventListener('click', () => speak(q.text, { force: true }));
-    card.append(readBtn);
     const buttons = q.answers.map((a, i) => {
       const b = h('button', { class: 'rcr-answer', type: 'button' }, h('span', { class: 'rcr-num' }, String(i + 1)), a.text);
       b.addEventListener('click', () => answerFn(i));
       list.append(b);
       return b;
     });
+    const showPic = () => {
+      if (q.pic && PICS[q.pic]) {
+        picBox.innerHTML = PICS[q.pic];
+        picBox.classList.remove('hide');
+      }
+      buttons[q.answers.findIndex((x) => x.right)].classList.add('outline');
+    };
+    const readBtn = h('button', { class: 'rcr-btn rcr-btn-quiet', type: 'button', 'aria-label': 'Read the question aloud' }, iconEl('speaker'), 'Read aloud');
+    readBtn.addEventListener('click', () => speak(q.text, { force: true }));
+    const hintBtn = h('button', { class: 'rcr-btn rcr-btn-quiet', type: 'button' }, 'Hint');
+    hintBtn.addEventListener('click', () => {
+      rung = Math.min(2, rung + 1);
+      if (rung === 1) help.textContent = q.hint;
+      else {
+        help.textContent = `${q.hint} The right answer is outlined.`;
+        showPic();
+        hintBtn.disabled = true;
+      }
+      speak(help.textContent ?? '');
+    });
+    card.append(h('div', { class: 'rcr-row rcr-row-quiet' }, readBtn, hintBtn));
+    const close = () => {
+      card.remove();
+      window.removeEventListener('keydown', numKeys);
+      phase = 'race';
+      lp.renderer.domElement.focus();
+      if (gate === 0) say(fill(HOST_LINES.afterQuestion, { side: goalSide, rock: goal }), 4);
+    };
     answerFn = (i: number) => {
       const a = q.answers[i];
       if (!a || buttons[i].disabled) return;
       if (a.right) {
         buttons[i].classList.add('right');
         buttons.forEach((b) => (b.disabled = true));
-        if (tries === 0) {
+        hintBtn.disabled = true;
+        const first = tries === 0;
+        if (first) {
           stars++;
-          (starBox.querySelector('b') as HTMLElement).textContent = String(stars);
+          starNum.textContent = String(stars);
           roll.boost = 1.6;
         }
-        const line = tries === 0 ? HOST_LINES.right : HOST_LINES.rightLater;
+        gatesAnswered++;
+        opts.onAnswer?.(q, { correct: true, firstTry: first, hintRung: rung, mistake });
+        const line = first ? HOST_LINES.right : HOST_LINES.rightLater;
         help.textContent = line;
         speak(line);
-        setTimeout(() => {
-          card.remove();
-          window.removeEventListener('keydown', numKeys);
-          phase = 'race';
-          lp.renderer.domElement.focus();
-          say(fill(HOST_LINES.afterQuestion, { side: goalSide, rock: order.goal }), 4);
-        }, 1100);
+        setTimeout(close, 1100);
         return;
       }
       tries++;
+      mistake ??= a.mistake ?? null;
       buttons[i].disabled = true;
       buttons[i].classList.add('wrong');
-      // First a kind fix and a nudge, then the right answer is outlined.
-      help.textContent = `${a.fix ?? ''} ${tries === 1 ? q.hint : 'The right answer is outlined.'}`.trim();
-      if (tries >= 2) buttons[q.answers.findIndex((x) => x.right)].classList.add('outline');
-      speak(help.textContent);
+      // First a kind fix and a nudge, then a picture and the right answer outlined.
+      rung = Math.max(rung, Math.min(2, tries));
+      if (tries === 1) help.textContent = `${a.fix ?? ''} ${q.hint}`.trim();
+      else {
+        help.textContent = `${a.fix ?? ''} The right answer is outlined.`.trim();
+        showPic();
+      }
+      speak(help.textContent ?? '');
     };
     const numKeys = (e: KeyboardEvent) => {
       const n = Number(e.key);
       if (n >= 1 && n <= q.answers.length) answerFn(n - 1);
     };
-    window.addEventListener('keydown', numKeys);
+    window.addEventListener('keydown', numKeys, on);
     ui.append(card);
     buttons[0].focus();
     speak(`${HOST_LINES.question} ${q.text}`);
@@ -306,6 +443,7 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
 
   // ── The finish ──
   const puffs: Array<{ m: THREE.Mesh; age: number; dir: THREE.Vector3 }> = [];
+  let doneFn: (a: 'pit' | 'again') => void = () => undefined;
   function finish(rock: Rock): void {
     phase = 'finish';
     finished = rock;
@@ -321,32 +459,43 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
       puffs.push({ m, age: 0, dir });
     }
     place = rivalFrac >= 1 ? 2 : 1;
-    const met = rock === order.goal;
+    const met = rock === goal;
     const form = ROCK_FORMS[rock]!;
+    const way = words.ways[path];
+    const rivalRock = rockFor(track, rivalPath)!;
     const panel = h(
       'div',
       { class: 'rcr-card rcr-panel rcr-finish', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rcr-finish-title' },
-      h('small', {}, UI.place(place)),
+      h('small', {}, `${UI.place(place)} · ${UI.stars}: ${stars}`),
       h('h2', { id: 'rcr-finish-title' }, `You are ${form.name}!`),
       h('p', { class: 'rcr-family' }, form.family),
-      h('p', {}, form.how),
+      h('p', {}, way?.how ?? form.how),
       h('p', { class: 'rcr-fact' }, form.fact),
       h('p', { class: `rcr-met ${met ? 'yes' : 'no'}` }, iconEl(met ? 'check' : 'card'), met ? HOST_LINES.finishMet : HOST_LINES.finishMissed),
+      h(
+        'div',
+        { class: 'rcr-rival-note' },
+        h('p', {}, h('b', {}, `${GUIDE.rival} became ${ROCK_FORMS[rivalRock]?.name ?? rivalRock}. He said: `), `"${words.rival.idea}"`),
+        h('p', {}, h('b', {}, `${host.name}: `), words.rival.fix),
+      ),
     );
-    const again = h('button', { class: 'rcr-btn rcr-btn-main', type: 'button' }, iconEl('again'), UI.again);
-    again.addEventListener('click', () => location.reload());
-    const other = h('button', { class: 'rcr-btn', type: 'button' }, iconEl('card'), UI.other);
-    other.addEventListener('click', () => {
-      const flagsNow = location.hash.slice(1).split('-');
-      const has = flagsNow.includes('basalt');
-      const next = has ? flagsNow.filter((f) => f !== 'basalt') : [...flagsNow, 'basalt'];
-      location.hash = next.join('-');
-    });
-    panel.append(h('div', { class: 'rcr-row' }, again, other));
+    const again = h('button', { class: 'rcr-btn', type: 'button' }, iconEl('again'), UI.again);
+    const pit = h('button', { class: 'rcr-btn rcr-btn-main', type: 'button' }, iconEl('flag'), UI.pit);
+    let sent = false;
+    doneFn = (action) => {
+      if (sent) return;
+      sent = true;
+      stopSpeaking();
+      opts.onDone?.({ track: track.id, rock, orderMet: met, place: place ?? 1, stars, action });
+    };
+    again.addEventListener('click', () => doneFn('again'));
+    pit.addEventListener('click', () => doneFn('pit'));
+    panel.append(h('div', { class: 'rcr-row' }, pit, again));
     setTimeout(() => {
+      if (listen.signal.aborted) return;
       ui.append(panel);
-      again.focus();
-      speak(`You are ${form.name}! ${form.how} ${met ? HOST_LINES.finishMet : HOST_LINES.finishMissed}`);
+      pit.focus();
+      speak(`You are ${form.name}! ${way?.how ?? form.how} ${met ? HOST_LINES.finishMet : HOST_LINES.finishMissed}`);
     }, 1300);
   }
 
@@ -368,24 +517,47 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     obj.quaternion.setFromRotationMatrix(basis);
     return f;
   };
+  const results = Object.fromEntries(track.branches.map((b) => [b.path, b.rock])) as Record<string, Rock>;
 
-  const debug: RaceDebug = {
+  const debug: RaceHandle = {
     ready: false,
     phase,
+    track: track.id,
     path,
     s: roll.s,
     x: 0,
     speed: 0,
     forkAhead: null,
-    forkTargets: Object.fromEntries(track.forks[0].choices.map((c) => [c.path, c.offset])),
+    forkTargets: Object.fromEntries(fork.choices.map((c) => [c.path, c.offset])),
+    results,
     guideStep: 1,
-    guideText: GUIDE.climb,
+    guideText: words.climb,
     finished: null,
     orderMet: null,
     place: null,
     stars: 0,
+    gatesAnswered: 0,
     fps: 0,
     answer: (i: number) => answerFn(i),
+    done: (a) => doneFn(a),
+    destroy() {
+      listen.abort();
+      lp.stop();
+      stopSpeaking();
+      lp.scene.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose();
+          const m = o.material as THREE.Material | THREE.Material[];
+          if (Array.isArray(m)) m.forEach((x) => x.dispose());
+          else m.dispose();
+        }
+      });
+      lp.renderer.dispose();
+      lp.renderer.forceContextLoss();
+      lp.renderer.domElement.remove();
+      ui.replaceChildren();
+      if (window.__rcr === debug) delete window.__rcr;
+    },
   };
 
   lp.onFrame((dt, t) => {
@@ -403,7 +575,16 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
       for (let k = 0; k < steps; k++) {
         const p = track.graph.path(path);
         const f = p.at(roll.s);
-        const ev = stepRoll(roll, input(), f, DEFAULT_ROLL, dt / steps);
+        const inp = input();
+        // Easy mode: a second jump in the air, on a fresh press.
+        if (opts.easy && inp.jump && !jumpHeld && roll.air && airJumps < 1) {
+          roll.vh = DEFAULT_ROLL.jumpSpeed * 0.85;
+          airJumps++;
+        }
+        jumpHeld = inp.jump;
+        const tune = f.kind === 'water' ? waterTune : f.kind === 'lava' ? lavaTune : baseTune;
+        const ev = stepRoll(roll, inp, f, tune, dt / steps);
+        if (ev.landed) airJumps = 0;
         if (ev.hitWall) cam.shake(0.25);
         if (ev.landed) cam.shake(0.15, 0.2);
         // Speed pads.
@@ -415,10 +596,11 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
             cam.shake(0.2);
           }
         }
-        // The question gate.
-        if (!gateDone && path === track.gate.path && roll.s >= track.gate.s) {
-          gateDone = true;
-          askQuestion();
+        // The question gates.
+        const gi = track.gates.findIndex((g, i) => !gatesDone.has(i) && g.path === path && roll.s >= g.s);
+        if (gi >= 0 && phase === 'race') {
+          gatesDone.add(gi);
+          askQuestion(gi);
           break;
         }
         // The fork, and the finish.
@@ -429,12 +611,10 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
             roll.s -= p.length;
             roll.x -= choice.offset;
             path = choice.path;
-            say(choice.path === 'deep' ? HOST_LINES.forkDeep : HOST_LINES.forkErupt);
+            say(words.ways[path]?.enter ?? '', 4.5);
           } else roll.s = p.length;
         }
-        if (phase === 'race' && path !== 'vent' && roll.s >= track.graph.path(path).length - 3) {
-          finish(path === 'deep' ? 'granite' : 'basalt');
-        }
+        if (phase === 'race' && path !== trunkId && roll.s >= track.graph.path(path).length - 3) finish(results[path]);
       }
     }
 
@@ -442,52 +622,64 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     const f = place3(me.group, path, roll.s, roll.x, roll.h);
     me.body.rotation.x = roll.spin;
     const pathObj = track.graph.path(path);
-    const frac = path === 'vent' ? 0 : Math.min(1, roll.s / pathObj.length);
-    if (phase !== 'finish') me.setHeat(path === 'vent' ? 1 : path === 'deep' ? 1 - frac * 0.85 : frac < 0.3 ? 1 : 1 - (frac - 0.3) * 1.1);
+    const frac = Math.min(1, roll.s / pathObj.length);
+    const proc = track.branches.find((b) => b.path === path)?.process;
+    if (phase !== 'finish' && track.start === 'magma')
+      me.setHeat(path === trunkId ? 1 : proc === 'cool-slow' ? 1 - frac * 0.85 : frac < 0.3 ? 1 : Math.max(0, 1 - (frac - 0.3) * 1.3));
+    else if (track.start !== 'magma') me.setHeat(0);
+    const size = sizeFor(track, path, frac);
+    me.group.scale.setScalar(size);
+    if (sizeBox) sizeFill.style.width = `${Math.round(size * 100)}%`;
 
-    // The rival keeps close, so the race stays exciting (it waits during questions).
-    const myRoute = track.graph.routeLength(route(path === 'vent' ? 'erupt' : path));
-    const myFrac = ((path === 'vent' ? 0 : ventLen) + roll.s) / myRoute;
+    // The rival keeps close, so the race stays exciting (he waits during questions).
+    const myRoute = track.graph.routeLength(route(path === trunkId ? rivalPath : path));
+    const myFrac = ((path === trunkId ? 0 : trunkLen) + roll.s) / myRoute;
     if (phase === 'race') {
       const lead = 0.012 + Math.sin(t * 0.45) * 0.022;
-      const goal = Math.min(1, myFrac + lead);
-      rivalFrac = Math.min(1, rivalFrac + Math.max(-0.0005, Math.min(dt * 0.06, (goal - rivalFrac) * dt * 1.2)));
+      const want = Math.min(1, myFrac + lead);
+      rivalFrac = Math.min(1, rivalFrac + Math.max(-0.0005, Math.min(dt * 0.06, (want - rivalFrac) * dt * 1.2)));
     }
     const rd = rivalFrac * rivalLen;
-    const rPath = rd < ventLen ? 'vent' : 'erupt';
-    const rS = rd < ventLen ? rd : rd - ventLen;
-    place3(rival.group, rPath, rS, rPath === 'vent' ? 1.6 : Math.sin(t * 0.7) * 1.4, 0);
+    const rPath = rd < trunkLen ? trunkId : rivalPath;
+    const rS = rd < trunkLen ? rd : rd - trunkLen;
+    place3(rival.group, rPath, rS, rPath === trunkId ? 1.6 : Math.sin(t * 0.7) * 1.4, 0);
     rivalSpin += dt * (phase === 'race' ? 14 : 0);
     rival.body.rotation.x = rivalSpin;
+    if (!rivalSaid && rPath !== trunkId && phase === 'race' && path !== trunkId && toastTimer <= 0) {
+      rivalSaid = true;
+      say(words.rival.idea, 3.5, GUIDE.rival);
+    }
 
-    // Light: dark in tunnels.
+    // Light: dark in tunnels, blue under the sea.
     const want = f.kind === 'tunnel' ? 1 : 0;
+    const under = track.sea !== null && f.pos.y < track.sea - 1 && f.kind !== 'tunnel' ? 1 : 0;
     dark += (want - dark) * Math.min(1, dt * 2.5);
-    lp.sun.intensity = base.sun * (1 - 0.9 * dark);
+    wet += (under - wet) * Math.min(1, dt * 2);
+    lp.sun.intensity = base.sun * (1 - 0.9 * dark) * (1 - 0.5 * wet);
     lp.hemi.intensity = base.hemi * (1 - 0.7 * dark);
-    const sky = base.sky.clone().lerp(DARK_SKY, dark);
+    const sky = base.sky.clone().lerp(DARK_SKY, dark).lerp(DEEP_SEA, wet);
     (lp.scene.background as THREE.Color).copy(sky);
     const fog = lp.scene.fog as THREE.Fog;
-    fog.color.copy(base.fog.clone().lerp(DARK_SKY, dark));
-    fog.near = 30 + (1 - dark) * 40;
-    fog.far = 90 + (1 - dark) * 160;
+    fog.color.copy(base.fog.clone().lerp(DARK_SKY, dark).lerp(DEEP_SEA, wet));
+    fog.near = 30 + (1 - dark) * 40 - wet * 40;
+    fog.far = 90 + (1 - dark) * 160 - wet * 120;
 
     // The Deep Time Clock.
-    const stages = path === 'vent' ? null : CLOCK_STAGES[path as 'deep' | 'erupt'];
-    const label = stages ? stages[Math.min(stages.length - 1, Math.floor(frac * stages.length))] : 'Right now';
+    const stages = path === trunkId ? words.clock : words.ways[path]?.clock ?? words.clock;
+    const label = stages[Math.min(stages.length - 1, Math.floor(frac * stages.length))];
     if (clockLabel.textContent !== label) clockLabel.textContent = label;
 
     // The fork signs: up from the gate to the fork, with the way you are heading lit.
-    const forkAhead = path === 'vent' ? pathObj.length - roll.s : null;
-    const showSigns = forkAhead !== null && gateDone && phase === 'race';
+    const forkAhead = path === trunkId ? pathObj.length - roll.s : null;
+    const showSigns = forkAhead !== null && gatesDone.has(0) && phase === 'race' && forkAhead < 100;
     signs.classList.toggle('show', showSigns);
     if (showSigns) {
       const pick = track.graph.pick(fork, roll.x).path;
-      signEls.forEach((el, i) => el.classList.toggle('picked', FORK_SIGNS[i].path === pick));
+      for (const s of signEls) s.el.classList.toggle('picked', s.path === pick);
     }
 
     // The guide line and the progress strip.
-    const g = guideLine({ path, mainPath: 'vent', gateDone, forkAhead, goal: order.goal, fork });
+    const g = guideLine({ track, path, gateDone: gatesDone.has(0), forkAhead, goal, climb: words.climb });
     if (guideText.textContent !== g.text) guideText.textContent = g.text;
     const stepNow = GUIDE.now(g.step);
     if (stepLabel.textContent !== stepNow) stepLabel.textContent = stepNow;
@@ -496,15 +688,14 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     guide.classList.toggle('off-way', g.onWay === false);
     guide.dataset.side = g.side ?? '';
     guide.classList.toggle('hide', phase === 'intro' || phase === 'question' || phase === 'finish');
-    const arrowName = g.side ?? (g.onWay === null ? 'push' : g.onWay ? 'check' : 'card');
+    const arrowName = g.side ? (g.side === 'middle' ? 'push' : g.side) : g.onWay === null ? 'push' : g.onWay ? 'check' : 'card';
     if (guideArrow.dataset.icon !== arrowName) {
       guideArrow.dataset.icon = arrowName;
       guideArrow.replaceChildren(iconEl(arrowName));
     }
-    const meP = raceProgress(path === 'vent', roll.s, ventLen, pathObj.length);
-    meDot.style.left = `${meP * 100}%`;
-    rivalDot.style.left = `${raceProgress(rPath === 'vent', rS, ventLen, track.graph.path('erupt').length) * 100}%`;
-    branchFill.className = `rcr-strip-branch ${path === 'vent' ? '' : `rcr-strip-${path}`}`;
+    meDot.style.left = `${raceProgress(path === trunkId, roll.s, trunkLen, pathObj.length) * 100}%`;
+    rivalDot.style.left = `${raceProgress(rPath === trunkId, rS, trunkLen, track.graph.path(rivalPath).length) * 100}%`;
+    if (path !== trunkId) branchFill.style.background = `#${(words.ways[path]?.color ?? 0xf2c232).toString(16).padStart(6, '0')}`;
 
     // Steam puffs when the racer turns to stone.
     for (const p of puffs) {
@@ -532,9 +723,10 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     debug.guideStep = g.step;
     debug.guideText = g.text;
     debug.finished = finished;
-    debug.orderMet = finished ? finished === order.goal : null;
+    debug.orderMet = finished ? finished === goal : null;
     debug.place = place;
     debug.stars = stars;
+    debug.gatesAnswered = gatesAnswered;
     debug.fps = fps;
   });
 
@@ -542,5 +734,6 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
   cam.snap();
   lp.start();
   debug.ready = true;
+  window.__rcr = debug;
   return debug;
 }
