@@ -20,6 +20,14 @@ export const siteConfig = {
     world: process.env.NEXT_PUBLIC_ENABLE_WORLD === 'true',
 
     /**
+     * The "Powered by Tech Prep" page (/tech-prep). Off until the page is
+     * ready: the route redirects home and its header link is hidden. The page
+     * code stays in place. Set NEXT_PUBLIC_ENABLE_TECH_PREP=true to bring it
+     * back.
+     */
+    techPrep: process.env.NEXT_PUBLIC_ENABLE_TECH_PREP === 'true',
+
+    /**
      * Accounts, dashboards, courses, the full campus world and admin tools.
      * Off for v1: those routes redirect home and their nav links are hidden.
      * The code stays in place so it can be switched back on later by setting
