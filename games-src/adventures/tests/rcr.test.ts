@@ -252,8 +252,8 @@ describe('Rock Cycle Racing words', () => {
     }
   });
 
-  it('has enough questions at every level of both legs, and picks a fresh one', () => {
-    for (const leg of ['lava', 'river'] as const)
+  it('has enough questions at every level of every leg, and picks a fresh one', () => {
+    for (const leg of ['lava', 'river', 'bay', 'deep'] as const)
       for (const tier of [1, 2, 3] as const) {
         const pool = bank(leg, tier);
         expect(pool.length, `${leg} ${tier}`).toBeGreaterThanOrEqual(6);
@@ -264,7 +264,7 @@ describe('Rock Cycle Racing words', () => {
   });
 
   it('has a talk-it-through after each leg', () => {
-    for (const leg of ['lava', 'river'] as const) {
+    for (const leg of ['lava', 'river', 'bay', 'deep'] as const) {
       const d = DEBRIEFS[leg];
       expect(d.question.answers.filter((a) => a.right)).toHaveLength(1);
       expect(d.bigIdea).toBeTruthy();

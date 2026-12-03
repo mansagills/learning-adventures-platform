@@ -418,3 +418,46 @@ export function reeds(seed: number): THREE.Group {
   }
   return b.build({ shadows: false });
 }
+
+/** A clump of coral for the warm lagoon. */
+export function coral(seed: number): THREE.Group {
+  const r = rand(seed);
+  const b = new ModelBuilder();
+  const colors = [0xf27a7a, 0xf2a65a, 0xe86aa8, 0xf5d36a];
+  for (let i = 0; i < 5; i++) {
+    const h = 0.6 + r() * 1.1;
+    b.cyl(colors[Math.floor(r() * colors.length)], 0.08, 0.2, h, 5, { x: (r() - 0.5) * 1.2, y: h / 2, z: (r() - 0.5) * 1.2, rx: (r() - 0.5) * 0.7, rz: (r() - 0.5) * 0.7 });
+  }
+  return b.build({ shadows: false });
+}
+
+/** A heap of sea shells on the sea floor. */
+export function shellHeap(seed: number, size = 1): THREE.Group {
+  const r = rand(seed);
+  const b = new ModelBuilder();
+  for (let i = 0; i < 7; i++) {
+    const s = (0.18 + r() * 0.18) * size;
+    b.cyl(r() < 0.5 ? 0xf1e6d0 : 0xe8c4a8, 0, s, s * 1.6, 6, { x: (r() - 0.5) * size, y: s * 0.4, z: (r() - 0.5) * size, rx: 1.3 + r() * 0.4, ry: r() * 6 });
+  }
+  return b.build({ shadows: false });
+}
+
+/** Captain Bea's research boat. */
+export function researchBoat(): THREE.Group {
+  const b = new ModelBuilder()
+    .box(0xf5efe6, 3, 0.9, 7, { y: 0.3 })
+    .box(C.red, 3.05, 0.25, 7.05, { y: -0.05 })
+    .box(0x24365c, 2.2, 1.4, 2.4, { y: 1.45, z: 0.8 })
+    .box(C.lens, 2.25, 0.5, 0.1, { y: 1.7, z: -0.45 })
+    .cyl(0xf2c232, 0.06, 0.06, 2.8, 5, { y: 2.6, z: 1.6 });
+  return shadowed(b.build());
+}
+
+/** A mountain pine. */
+export function pine(seed: number): THREE.Group {
+  const r = rand(seed);
+  const h = 2.4 + r() * 1.6;
+  const b = new ModelBuilder().cyl(0x6a4a34, 0.14, 0.2, h * 0.35, 5, { y: h * 0.17 });
+  for (let i = 0; i < 3; i++) b.cyl(i % 2 ? 0x2f6a44 : 0x3d7f52, 0, (1.1 - i * 0.28) * (h / 3), h * 0.42, 7, { y: h * (0.4 + i * 0.22) });
+  return shadowed(b.build());
+}

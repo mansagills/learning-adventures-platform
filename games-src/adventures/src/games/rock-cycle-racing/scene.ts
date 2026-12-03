@@ -3,8 +3,9 @@ import type { LowpolyRenderer } from '../../kit/render/lowpolyRenderer';
 import type { Sample, TrackPath } from '../../kit/race/track';
 import { mat, rand } from '../../kit/world/lowpoly/shapes';
 import { TRACK_WORDS } from './content';
-import { C, boostPad, boulder, crystals, finishArch, gateArch, hoodoo, laneArrow, palm, pillow, pumiceBit, reeds, shrub, stoneArch } from './models';
-import { PLAYA, RIVER, VOLCANO, riverFloor, type RaceTrack } from './tracks';
+import { C, boostPad, boulder, coral, crystals, finishArch, gateArch, hoodoo, laneArrow, palm, pillow, pine, pumiceBit, reeds, researchBoat, shellHeap, shrub, stoneArch } from './models';
+import { CLIFF, PLAYA, RIVER, VOLCANO, riverFloor, type RaceTrack } from './tracks';
+import { wayHeat } from './guide';
 
 /**
  * Builds a race track's world from its shapes: the ground (a canyon, an
@@ -30,6 +31,12 @@ const RIVERBED = [0x7b8a7a, 0x8a9686, 0x6f7d6e];
 const PLATEAU = [0xc79a62, 0xbf9058, 0xd0a670];
 const DUNE = [0xe6b878, 0xdcae6c, 0xf0c48a, 0xd8a868];
 const PLAYA_C = [0xe9e2d0, 0xded6c2, 0xf2ecdc];
+const MUD_FLOOR = [0x6d5a48, 0x7a6450, 0x5f4e3e];
+const SANDY_FLOOR = [0xc9b48a, 0xbfa97e, 0xd2be94];
+const REEF_FLOOR = [0xe0d6ae, 0xd6cba0, 0xe8dfba];
+/** The cliff's layers, bottom to top: each stripe is old sea floor. */
+const LAYERS = [0x8a6a55, 0xa8907a, 0x5d6168, 0xd7914f, 0xe8e1cf, 0xc9b48a, 0x6d5a48, 0xe0c890];
+const MOUNT = [0x8a8580, 0x7a756f, 0x96918b, 0x85807a];
 
 function smooth(t: number): number {
   const c = Math.max(0, Math.min(1, t));
@@ -86,6 +93,26 @@ function groundColor(track: RaceTrack, c: THREE.Color, x: number, y: number, z: 
       if (Math.hypot(x - PLAYA.x, z - PLAYA.z) < PLAYA.r - 2) return c.set(pick(PLAYA_C, r));
       if (y > 5) return c.set(WALL[Math.floor(y / 2.2) % WALL.length]).offsetHSL(0, 0, (r() - 0.5) * 0.04);
       return c.set(pick(DUNE, r));
+    case 'bay':
+      if (y < -8) return c.set(pick(MUD_FLOOR, r));
+      if (y < -4.5) return c.set(pick(SEABED, r));
+      if (y < -0.4) return c.set(pick(SANDY_FLOOR, r));
+      if (y < 1.2) return c.set(pick(BEACH, r));
+      return c.set(pick(GRASS, r));
+    case 'lagoon':
+      if (x > CLIFF.x && y > -1.5) {
+        if (y > CLIFF.top - 4.5) return c.set(pick(GRASS, r));
+        return c.set(LAYERS[Math.floor((y + 3) / 4) % LAYERS.length]).offsetHSL(0, 0, (r() - 0.5) * 0.03);
+      }
+      if (y < -0.4) return c.set(pick(REEF_FLOOR, r));
+      if (y < 1.2) return c.set(pick(BEACH, r));
+      return c.set(pick(GRASS, r));
+    case 'squeeze':
+    case 'mountain':
+      if (y > 36) return c.set(0xf2f4f6);
+      if (y < -4) return c.set(z < 60 ? pick(GRASS, r) : pick(RIVERBED, r));
+      if (y < 4) return c.set(pick(RIVERBED, r));
+      return c.set(pick(MOUNT, r)).offsetHSL(0, 0, (r() - 0.5) * 0.04);
   }
 }
 
@@ -306,7 +333,11 @@ export function buildWorld(lp: LowpolyRenderer, track: RaceTrack, opts: { low?: 
   const stone = new THREE.MeshStandardMaterial({ color: 0x5a4c6a, flatShading: true, roughness: 0.9 });
   const dirt = new THREE.MeshStandardMaterial({ color: track.world === 'desert' ? 0xd8a868 : 0x9a8a6e, flatShading: true, roughness: 1 });
   const mats: Record<string, THREE.Material> = { magma, lava: lavaFlow, water, stone, dirt, curb: mat(isVolcano(track) ? 0x3a2c28 : 0x7a6a58) };
+  mats.hot = new THREE.MeshStandardMaterial({ color: 0x6a3a30, emissive: 0x5a1406, emissiveIntensity: 0.8, flatShading: true, roughness: 0.9 });
   const process = (path: string) => track.branches.find((b) => b.path === path)?.process;
+  // Under the mountains, how hot each tunnel gets (0 cool, 1 melting).
+  const deepWorld = track.world === 'squeeze' || track.world === 'mountain' || track.world === 'lagoon';
+  const heatOf = (path: string) => wayHeat(track.id, path);
 
   scene.add(terrain(track, low));
 
@@ -314,16 +345,26 @@ export function buildWorld(lp: LowpolyRenderer, track: RaceTrack, opts: { low?: 
   for (const path of track.graph.paths.values()) {
     const id = path.spec.id;
     const slow = process(id) === 'cool-slow';
+    const heat = heatOf(id);
     scene.add(
       roads(path, mats, (smp) => {
         if (smp.kind === 'lava') return 'lava';
         if (smp.kind === 'water') return 'water';
-        if (smp.kind === 'tunnel') return slow ? 'stone' : 'magma';
+        if (smp.kind === 'tunnel') {
+          if (deepWorld) return heat >= 0.95 ? 'magma' : heat > 0.7 ? 'hot' : 'stone';
+          return slow ? 'stone' : 'magma';
+        }
         return 'dirt';
       }),
     );
     if (path.samples.some((smp) => smp.kind === 'tunnel')) {
-      const color = slow ? 0x463c52 : id === 'sea' ? 0x3a3f4a : 0x5a2e22;
+      const color = deepWorld
+        ? new THREE.Color(0x4a4652).lerp(new THREE.Color(0x8a3420), Math.min(1, heat)).getHex()
+        : slow
+          ? 0x463c52
+          : id === 'sea'
+            ? 0x3a3f4a
+            : 0x5a2e22;
       scene.add(tube(path, color, id.length * 13, low));
     }
   }
@@ -484,6 +525,90 @@ export function buildWorld(lp: LowpolyRenderer, track: RaceTrack, opts: { low?: 
     }
   }
 
+  if (track.world === 'bay') {
+    // Captain Bea's boat at the river mouth, and pebbles by the shore.
+    const p = trunk.point(30, 7, 0);
+    const boat = researchBoat();
+    boat.position.set(p.x, (track.sea ?? 0) + 0.1, p.z);
+    boat.rotation.y = 0.4;
+    scene.add(boat);
+    bobbers.push(boat);
+    for (const b of track.branches) {
+      const path = track.graph.path(b.path);
+      for (let s = 12; s < path.length; s += low ? 9 : 5) {
+        const f = path.at(s);
+        const side = r() < 0.5 ? -1 : 1;
+        const q = path.point(s, side * (f.halfWidth + 1.2 + r() * 2.5), -0.2);
+        if (q.y > -0.4) continue;
+        const near = b.steps[0] === 'weather-near';
+        const m = near ? boulder(Math.floor(s * 5), 0.25 + r() * 0.35, pick(RIVERBED, r)) : b.steps[0] === 'weather-farthest' ? boulder(Math.floor(s * 5), 0.15, pick(MUD_FLOOR, r)) : shellHeap(Math.floor(s * 5), 0.6);
+        m.position.set(q.x, q.y, q.z);
+        scene.add(m);
+      }
+    }
+  }
+
+  if (track.world === 'lagoon') {
+    // Coral and shell heaps in the warm lagoon, along the reef way.
+    for (const path of [trunk, ...track.branches.filter((b) => b.steps.length === 1).map((b) => track.graph.path(b.path))]) {
+      for (let s = 8; s < path.length; s += low ? 8 : 4.5) {
+        const f = path.at(s);
+        const side = r() < 0.5 ? -1 : 1;
+        const q = path.point(s, side * (f.halfWidth + 1.4 + r() * 3), -0.2);
+        if (q.y > -0.4 || q.x > CLIFF.x - 2) continue;
+        const m = r() < 0.5 ? coral(Math.floor(s * 7)) : shellHeap(Math.floor(s * 7), 0.9);
+        m.position.set(q.x, q.y, q.z);
+        scene.add(m);
+      }
+    }
+  }
+
+  if (deepWorld) {
+    // Glowing chips in the tunnel walls: few and dim where it is cool, many and bright where it is hot.
+    const chipMat = (heat: number) => {
+      const glow = new THREE.Color(0x9a6a40).lerp(new THREE.Color(0xff5a10), heat);
+      return new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 0.5 + heat * 0.7, flatShading: true });
+    };
+    for (const path of track.graph.paths.values()) {
+      const heat = heatOf(path.spec.id);
+      const m0 = chipMat(heat);
+      const every = (low ? 9 : 5) / (0.5 + heat);
+      for (let s = 6; s < path.length - 2; s += every) {
+        const f = path.at(s);
+        if (f.kind !== 'tunnel') continue;
+        const side = r() < 0.5 ? -1 : 1;
+        const q = path.point(s, side * (f.halfWidth + 1.3), 0.6 + r() * 2.4);
+        const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.3 + r() * 0.3, 0), m0);
+        m.position.set(q.x, q.y, q.z);
+        scene.add(m);
+      }
+    }
+    // A magma chamber where a way melts the rock, and sparkly schist and gneiss walls.
+    for (const b of track.branches) {
+      const path = track.graph.path(b.path);
+      const end = path.point(path.length, 0, 0);
+      if (b.rock === 'magma') {
+        const chamber = cave(14, 0x4a2219, 9);
+        chamber.position.set(end.x, end.y + 2, end.z);
+        scene.add(chamber);
+        const pool = new THREE.Mesh(new THREE.CircleGeometry(10, 14), magma);
+        pool.rotation.x = -Math.PI / 2;
+        pool.position.set(end.x, end.y - 0.4, end.z);
+        scene.add(pool);
+      } else if (b.rock === 'schist' || b.rock === 'gneiss' || b.rock === 'marble' || b.rock === 'quartzite') {
+        for (let s = path.length * 0.6; s < path.length - 4; s += low ? 10 : 6) {
+          const f = path.at(s);
+          const side = r() < 0.5 ? -1 : 1;
+          const q = path.point(s, side * (f.halfWidth + 0.9), -0.1);
+          const cr = crystals(Math.floor(s * 11), 0.7 + r() * 0.4);
+          cr.position.set(q.x, q.y, q.z);
+          cr.rotation.z = side * -0.5;
+          scene.add(cr);
+        }
+      }
+    }
+  }
+
   // Speed pads.
   for (const b of track.boosts) {
     const path = track.graph.path(b.path);
@@ -580,6 +705,16 @@ export function buildWorld(lp: LowpolyRenderer, track: RaceTrack, opts: { low?: 
       if (y > RIVER.plateau - 0.5) obj = k < 0.5 ? shrub(i + 5) : boulder(i + 3, 0.8 + r() * 1.6, WALL[i % WALL.length]);
       else if (z < -60 && y > 0.2 && y < 1.5) obj = reeds(i + 9);
       else continue;
+    } else if (track.world === 'bay') {
+      if (y < 0.6 || y > 9) continue;
+      obj = k < 0.45 ? palm(i + 1) : shrub(i + 5);
+    } else if (track.world === 'lagoon') {
+      if (y < 0.6) continue;
+      if (x > CLIFF.x && y < CLIFF.top - 5) continue;
+      obj = x > CLIFF.x ? (k < 0.5 ? shrub(i + 5) : pine(i + 2)) : k < 0.6 ? palm(i + 1) : shrub(i + 5);
+    } else if (track.world === 'squeeze' || track.world === 'mountain') {
+      if (y > 34) continue;
+      obj = y < -4 ? (k < 0.5 ? shrub(i + 5) : pine(i + 2)) : k < 0.6 ? pine(i + 2) : boulder(i + 3, 0.8 + r() * 1.8, pick(MOUNT, r));
     } else {
       if (y > 4 || Math.hypot(x - PLAYA.x, z - PLAYA.z) < PLAYA.r) continue;
       obj = k < 0.3 ? hoodoo(i + 1, 3 + r() * 7) : k < 0.55 ? boulder(i + 3, 0.6 + r() * 1.4, WALL[i % WALL.length]) : shrub(i + 5);
@@ -597,7 +732,7 @@ export function buildWorld(lp: LowpolyRenderer, track: RaceTrack, opts: { low?: 
       magma.emissiveIntensity = 0.8 + Math.sin(t * 1.7 + 1) * 0.15;
       water.emissiveIntensity = 0.35 + Math.sin(t * 1.3) * 0.08;
       smoke?.update(dt);
-      for (const b of bobbers) b.position.y = (track.sea ?? 0) + 0.05 + Math.sin(t * 1.6 + (b.userData.phase as number)) * 0.12;
+      for (const b of bobbers) b.position.y = (track.sea ?? 0) + 0.05 + Math.sin(t * 1.6 + ((b.userData.phase as number) ?? 0)) * 0.12;
     },
   };
 }

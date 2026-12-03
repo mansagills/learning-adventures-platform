@@ -39,8 +39,12 @@ export interface RockSave {
   /** Tracks whose host has given the welcome talk. */
   introSeen: TrackId[];
   openingSeen: boolean;
-  /** The note that half 1 is done has been shown. */
+  /** The note that half 1 is done has been shown (kept so old saves load). */
   halfDoneSeen: boolean;
+  /** The Grand Prix: runs finished, the best stars won (0 to 2), and Chain Cards finished. */
+  gp: { runs: number; best: number; chains: number[] };
+  /** Dr. Ana has opened the Grand Prix. */
+  gpSeen: boolean;
 }
 
 const perTrack = <T>(make: () => T): Record<TrackId, T> => Object.fromEntries(TRACK_IDS.map((id) => [id, make()])) as Record<TrackId, T>;
@@ -65,6 +69,8 @@ export function freshSave(): RockSave {
     introSeen: [],
     openingSeen: false,
     halfDoneSeen: false,
+    gp: { runs: 0, best: 0, chains: [] },
+    gpSeen: false,
   };
 }
 
@@ -108,12 +114,21 @@ export function cleanSave(raw: unknown): RockSave {
     introSeen: only(r.introSeen, TRACK_IDS),
     openingSeen: r.openingSeen === true,
     halfDoneSeen: r.halfDoneSeen === true,
+    gp: {
+      runs: num(obj(r.gp).runs, 100000),
+      best: num(obj(r.gp).best, 2),
+      chains: Array.isArray(obj(r.gp).chains) ? [0, 1].filter((i) => (obj(r.gp).chains as unknown[]).includes(i)) : [],
+    },
+    gpSeen: r.gpSeen === true,
   };
 }
 
-/** All the stars won: the best per track (two gates each) and one per leg talk. */
+/** All the stars won: the best per track (two gates each), one per leg talk, and up to two in the Grand Prix (22 in all). */
 export function totalStars(s: RockSave): number {
-  return TRACK_IDS.reduce((n, id) => n + s.stars[id], 0) + s.debriefDone.length;
+  return TRACK_IDS.reduce((n, id) => n + s.stars[id], 0) + s.debriefDone.length + s.gp.best;
 }
+
+/** The Grand Prix opens once all eight tracks are raced. */
+export const gpOpen = (s: RockSave): boolean => TRACK_IDS.every((id) => s.tracksDone.includes(id));
 
 export const store = new SaveStore<RockSave>('rockCycleRacing.save', freshSave, cleanSave);

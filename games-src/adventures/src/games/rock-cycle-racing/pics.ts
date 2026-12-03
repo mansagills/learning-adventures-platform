@@ -51,4 +51,22 @@ export const PICS: Record<string, string> = {
      <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#3b2a26"/></marker></defs>
      ${label(120, 38, 'Magma')}${label(200, 82, 'Igneous', 'start')}${label(40, 82, 'Sediment', 'end')}`,
   ),
+  layers: wrap(
+    'New layers settle on top, so the bottom layer is the oldest',
+    `<rect x="40" y="88" width="120" height="18" fill="#8a8f86"/>
+     <rect x="40" y="70" width="120" height="18" fill="#d7914f"/>
+     <rect x="40" y="52" width="120" height="18" fill="#5d6168"/>
+     <rect x="40" y="34" width="120" height="18" fill="#e8e1cf"/>
+     <path d="M100 12 L 100 30" stroke="#3aa0d0" stroke-width="4"/><path d="M92 22 L 100 32 L 108 22" stroke="#3aa0d0" stroke-width="4" fill="none"/>
+     ${label(168, 46, 'Youngest', 'start')}${label(168, 100, 'Oldest', 'start')}${label(100, 118, 'Layers settle on top')}`,
+  ),
+  squeeze: wrap(
+    'Heat and squeezing change rock without melting it',
+    `<rect x="70" y="40" width="100" height="44" rx="6" fill="#8f96a3"/>
+     <path d="M80 52 h80 M 80 62 h80 M 80 72 h80" stroke="#e0e6ef" stroke-width="3"/>
+     <path d="M20 62 h 40 M 50 52 l 12 10 l -12 10" stroke="#3b2a26" stroke-width="4" fill="none"/>
+     <path d="M220 62 h -40 M 190 52 l -12 10 l 12 10" stroke="#3b2a26" stroke-width="4" fill="none"/>
+     <rect x="70" y="92" width="100" height="10" rx="4" fill="#ff6a1f"/>
+     ${label(120, 30, 'Squeeze')}${label(120, 116, 'Heat (but no melting)')}`,
+  ),
 };

@@ -26,18 +26,25 @@ import { apply, type Process, type Rock } from './cycle';
  * be checked to stay under it.
  */
 
-export type TrackId = 'lava-1' | 'lava-2' | 'river-1' | 'river-2';
-export type Leg = 'lava' | 'river';
-export type World = 'volcano' | 'island' | 'river' | 'desert';
+export type TrackId = 'lava-1' | 'lava-2' | 'river-1' | 'river-2' | 'bay-1' | 'bay-2' | 'deep-1' | 'deep-2';
+export type Leg = 'lava' | 'river' | 'bay' | 'deep';
+export type World = 'volcano' | 'island' | 'river' | 'desert' | 'bay' | 'lagoon' | 'squeeze' | 'mountain';
 
-export const TRACK_IDS: TrackId[] = ['lava-1', 'lava-2', 'river-1', 'river-2'];
-export const LEGS: Leg[] = ['lava', 'river'];
-export const LEG_TRACKS: Record<Leg, TrackId[]> = { lava: ['lava-1', 'lava-2'], river: ['river-1', 'river-2'] };
+export const TRACK_IDS: TrackId[] = ['lava-1', 'lava-2', 'river-1', 'river-2', 'bay-1', 'bay-2', 'deep-1', 'deep-2'];
+export const LEGS: Leg[] = ['lava', 'river', 'bay', 'deep'];
+export const LEG_TRACKS: Record<Leg, TrackId[]> = {
+  lava: ['lava-1', 'lava-2'],
+  river: ['river-1', 'river-2'],
+  bay: ['bay-1', 'bay-2'],
+  deep: ['deep-1', 'deep-2'],
+};
 
 export interface Branch {
   path: string;
-  /** What happens to the rock on this way. */
+  /** What happens to the rock on this way (the first step, when there are more). */
   process: Process;
+  /** Every step on this way, in order (most ways have one). */
+  steps: Process[];
   /** The rock it becomes at the finish (from the rock cycle rules). */
   rock: Rock;
 }
@@ -190,12 +197,23 @@ function startAt(trunk: TrackPath, offset: number, ahead = 6): [Vec3, Vec3] {
   return [p, v3(p.x + f.tangent.x * ahead, p.y + f.tangent.y * ahead, p.z + f.tangent.z * ahead)];
 }
 
-/** Ways out of a fork, left to right, with their processes. */
-function makeBranches(start: Rock, list: Array<[string, Process]>): Branch[] {
-  return list.map(([path, process]) => {
-    const rock = apply(start, process);
-    if (!rock) throw new Error(`${process} cannot happen to ${start}`);
-    return { path, process, rock };
+/** What a rock becomes after several steps in a row, or null if a step can't happen. */
+export function applyAll(rock: Rock, steps: Process[]): Rock | null {
+  let r: Rock | null = rock;
+  for (const p of steps) {
+    if (!r) return null;
+    r = apply(r, p);
+  }
+  return r;
+}
+
+/** Ways out of a fork, left to right, with their processes (one or several steps each). */
+function makeBranches(start: Rock, list: Array<[string, Process | Process[]]>): Branch[] {
+  return list.map(([path, p]) => {
+    const steps = Array.isArray(p) ? p : [p];
+    const rock = applyAll(start, steps);
+    if (!rock) throw new Error(`${steps.join(', ')} cannot happen to ${start}`);
+    return { path, process: steps[0], steps, rock };
   });
 }
 
@@ -214,7 +232,7 @@ function branchGates(specs: PathSpec[], branches: Branch[], share: number): Spot
 
 // ── Lava Run 1: Inside the Volcano (the look preview's test track) ─────────
 
-function lavaOne(): RaceTrack {
+function lavaOne(start: Rock = 'magma'): RaceTrack {
   // The vent: from the magma chamber up to the fork, with gentle S-bends.
   const vent: PathSpec = {
     id: 'vent',
@@ -273,7 +291,7 @@ function lavaOne(): RaceTrack {
     },
   ];
   const specs = [vent, deep, erupt];
-  const branches = makeBranches('magma', [
+  const branches = makeBranches(start, [
     ['deep', 'cool-slow'],
     ['erupt', 'cool-fast'],
   ]);
@@ -282,7 +300,7 @@ function lavaOne(): RaceTrack {
     id: 'lava-1',
     leg: 'lava',
     world: 'volcano',
-    start: 'magma',
+    start,
     specs,
     forks,
     trunk: 'vent',
@@ -305,7 +323,7 @@ function lavaOne(): RaceTrack {
 
 // ── Lava Run 2: Island Volcano ──────────────────────────────────────────────
 
-function lavaTwo(): RaceTrack {
+function lavaTwo(start: Rock = 'magma'): RaceTrack {
   // The vent climbs from a chamber far under the sea floor.
   const vent: PathSpec = {
     id: 'vent',
@@ -367,7 +385,7 @@ function lavaTwo(): RaceTrack {
     },
   ];
   const specs = [vent, sea, gas, buried];
-  const branches = makeBranches('magma', [
+  const branches = makeBranches(start, [
     ['sea', 'cool-fast'],
     ['gas', 'cool-gassy'],
     ['buried', 'cool-slow'],
@@ -377,7 +395,7 @@ function lavaTwo(): RaceTrack {
     id: 'lava-2',
     leg: 'lava',
     world: 'island',
-    start: 'magma',
+    start,
     specs,
     forks,
     trunk: 'vent',
@@ -399,7 +417,7 @@ function lavaTwo(): RaceTrack {
 
 // ── River Run 1: Down the Canyon ────────────────────────────────────────────
 
-function riverOne(): RaceTrack {
+function riverOne(start: Rock = 'granite'): RaceTrack {
   // From the canyon rim, down a gully to the river, then down the river to the delta.
   const gully = [v3(56, 30.3, 160), v3(53, 30.3, 150), v3(46, 26, 138), v3(38, 20, 126), v3(31, 14, 114), v3(riverX(100) + 4, riverFloor(100) + 0.3, 100)];
   const river: Vec3[] = [];
@@ -444,7 +462,7 @@ function riverOne(): RaceTrack {
     },
   ];
   const specs = [rim, bar, beach, bay];
-  const branches = makeBranches('granite', [
+  const branches = makeBranches(start, [
     ['bar', 'weather-near'],
     ['beach', 'weather-far'],
     ['bay', 'weather-farthest'],
@@ -454,7 +472,7 @@ function riverOne(): RaceTrack {
     id: 'river-1',
     leg: 'river',
     world: 'river',
-    start: 'granite',
+    start,
     specs,
     forks,
     trunk: 'rim',
@@ -471,7 +489,7 @@ function riverOne(): RaceTrack {
 
 // ── River Run 2: Desert Winds ───────────────────────────────────────────────
 
-function riverTwo(): RaceTrack {
+function riverTwo(start: Rock = 'sandstone'): RaceTrack {
   const road = (x: number, z: number) => v3(x, desertHeight(x, z) + 0.3, z);
   const pts: Vec3[] = [];
   for (let z = 160; z >= -30; z -= 14) pts.push(road(14 * Math.sin(z * 0.025), z));
@@ -502,7 +520,7 @@ function riverTwo(): RaceTrack {
     },
   ];
   const specs = [sand, dunes, playa];
-  const branches = makeBranches('sandstone', [
+  const branches = makeBranches(start, [
     ['dunes', 'weather-far'],
     ['playa', 'weather-farthest'],
   ]);
@@ -511,7 +529,7 @@ function riverTwo(): RaceTrack {
     id: 'river-2',
     leg: 'river',
     world: 'desert',
-    start: 'sandstone',
+    start,
     specs,
     forks,
     trunk: 'wind',
@@ -526,10 +544,307 @@ function riverTwo(): RaceTrack {
   });
 }
 
-const BUILDERS: Record<TrackId, () => RaceTrack> = { 'lava-1': lavaOne, 'lava-2': lavaTwo, 'river-1': riverOne, 'river-2': riverTwo };
+// ── Layer Bay 1: Into the Bay ───────────────────────────────────────────────
 
-export function buildTrack(id: TrackId): RaceTrack {
-  return BUILDERS[id]();
+/** Layer Bay's ground: a bay that gets deeper to the south, with land along the sides. */
+export function bayHeight(x: number, z: number): number {
+  // The sea floor: shallow by the river mouth and the west shore, deepest far out to the south east.
+  let floor = -3 - 9 * smooth((80 - z) / 170) - 3 * smooth((x + 20) / 80) + 6 * smooth((-x - 20) / 50);
+  floor += Math.sin(x * 0.12) * Math.cos(z * 0.1) * 0.25;
+  // Land round the bay: the west and east shores and the hills behind the river mouth.
+  const land = -20 + 30 * Math.max(smooth((-x - 92) / 22), smooth((x - 100) / 22), smooth((z - 190) / 18) * smooth((Math.abs(x) - 12) / 10));
+  return Math.max(floor, land);
+}
+
+function bayOne(start: Rock = 'gravel'): RaceTrack {
+  // The river mouth: the load floats out into the bay on the surface.
+  const pts: Vec3[] = [];
+  for (let z = 232; z >= 36; z -= 14) pts.push(v3(10 * Math.sin(z * 0.03), 0.3, z));
+  const mouth: PathSpec = { id: 'mouth', points: pts, width: pts.map((_, i) => (i === pts.length - 1 ? 13 : 9)), kind: 'water', next: 'fork:split' };
+  const trunk = new TrackPath(mouth, 1);
+  const kindsFor = (n: number, wet: number): TrackKind[] => [...kinds(wet, 'water'), ...kinds(n - wet, 'surface')];
+
+  // Left: drop out near the shore, where the water first slows (gravel, glued into conglomerate).
+  const [a0, a1] = startAt(trunk, -4);
+  const shorePts = [a0, a1, v3(a0.x - 10, -0.4, 20), v3(a0.x - 24, -1.2, 12), v3(a0.x - 38, -1.6, 6), v3(a0.x - 52, -1.8, 2), v3(a0.x - 62, -1.9, -8), v3(a0.x - 66, -2, -22)];
+  const shore: PathSpec = { id: 'shore', points: shorePts, width: [6, 7, 8, 8, 8, 8, 9, 12], kind: kindsFor(shorePts.length, 2), next: 'finish' };
+
+  // Middle: ride on to the sandy shallows (sand, glued into sandstone).
+  const [b0, b1] = startAt(trunk, 0);
+  const midPts = [b0, b1, v3(b0.x, -0.6, 16), v3(b0.x - 2, -2, 2), v3(b0.x + 1, -3.4, -12), v3(b0.x + 3, -4.6, -26), v3(b0.x, -5.4, -40), v3(b0.x - 3, -5.8, -54)];
+  const shallows: PathSpec = { id: 'shallows', points: midPts, width: [6, 7, 8, 8, 8, 8, 9, 12], kind: kindsFor(midPts.length, 2), next: 'finish' };
+
+  // Right: float far out to the deep, calm water (mud, pressed into shale).
+  const [c0, c1] = startAt(trunk, 4);
+  const deepPts = [c0, c1, v3(c0.x + 10, 0.3, 18), v3(c0.x + 22, 0.3, 4), v3(c0.x + 32, -1.5, -12), v3(c0.x + 38, -4, -28), v3(c0.x + 40, -6.8, -44), v3(c0.x + 38, -9.2, -60), v3(c0.x + 32, -11, -76), v3(c0.x + 26, -11.6, -90)];
+  const deep: PathSpec = { id: 'deep', points: deepPts, width: [6, 7, 8, 8, 8, 8, 8, 9, 9, 12], kind: kindsFor(deepPts.length, 4), next: 'finish' };
+
+  const forks: ForkSpec[] = [
+    {
+      id: 'split',
+      choices: [
+        { path: 'shore', offset: -4 },
+        { path: 'shallows', offset: 0 },
+        { path: 'deep', offset: 4 },
+      ],
+    },
+  ];
+  const specs = [mouth, shore, shallows, deep];
+  const branches = makeBranches(start, [
+    ['shore', ['weather-near', 'press-glue']],
+    ['shallows', ['weather-far', 'press-glue']],
+    ['deep', ['weather-farthest', 'press-glue']],
+  ]);
+  const L = trunk.length;
+  return assemble({
+    id: 'bay-1',
+    leg: 'bay',
+    world: 'bay',
+    start,
+    specs,
+    forks,
+    trunk: 'mouth',
+    fork: 'split',
+    branches,
+    // The river's current, still pushing out into the bay.
+    boosts: [0.4, 0.58, 0.74].map((k) => ({ path: 'mouth', s: Math.round(L * k) })),
+    gates: [{ path: 'mouth', s: Math.round(L * 0.3) }, ...branchGates(specs, branches, 0.4)],
+    ground: bayHeight,
+    bounds: { x0: -140, x1: 140, z0: -130, z1: 250 },
+    sea: 0,
+  });
+}
+
+// ── Layer Bay 2: Layer Cake Cliffs ──────────────────────────────────────────
+
+/** Where the layered cliff rises out of the lagoon (its foot), along the lagoon's east side. */
+export const CLIFF = { x: 42, top: 34 };
+
+/** The lagoon: a shallow sea floor with a tall cliff of rock layers along its east side. */
+export function lagoonHeight(x: number, z: number): number {
+  const floor = -2.8 + Math.sin(x * 0.11) * Math.cos(z * 0.09) * 0.25 - 2 * smooth((-x - 30) / 60);
+  const cliff = -2.8 + CLIFF.top * smooth((x - CLIFF.x) / 7);
+  const west = floor + 28 * smooth((-x - 100) / 20);
+  return Math.max(floor, cliff, west);
+}
+
+function bayTwo(start: Rock = 'shells'): RaceTrack {
+  // Along the foot of the layered cliff, on the sea floor, past layer after layer.
+  const pts: Vec3[] = [];
+  for (let z = 226; z >= 30; z -= 14) pts.push(v3(26 + 4 * Math.sin(z * 0.035), -2.3, z));
+  const foot: PathSpec = { id: 'foot', points: pts, width: pts.map((_, i) => (i === pts.length - 1 ? 11 : 8)), kind: 'surface', next: 'fork:split' };
+  const trunk = new TrackPath(foot, 1);
+
+  // Left: settle in the warm lagoon by the reef (shells pressed and glued into limestone).
+  const [a0, a1] = startAt(trunk, -3.5);
+  const reefPts = [a0, a1, v3(a0.x - 8, -2.4, 14), v3(a0.x - 22, -2.5, 4), v3(a0.x - 36, -2.7, -4), v3(a0.x - 50, -3, -14), v3(a0.x - 58, -3.4, -28), v3(a0.x - 60, -3.6, -42)];
+  const reef: PathSpec = { id: 'reef', points: reefPts, width: [6, 7, 8, 8, 8, 8, 9, 12], kind: 'surface', next: 'finish' };
+
+  // Right: get buried deep under new layers, then squeezed under the mountains (marble).
+  const [b0, b1] = startAt(trunk, 3.5);
+  const buriedPts = [b0, b1, v3(b0.x + 4, -3.4, 14), v3(b0.x + 10, -5.4, 4), v3(b0.x + 20, -8.4, -6), v3(b0.x + 32, -11.4, -12), v3(b0.x + 46, -14, -10), v3(b0.x + 58, -16.4, -2), v3(b0.x + 68, -18.4, 10), v3(b0.x + 72, -20, 24)];
+  const buried: PathSpec = { id: 'buried', points: buriedPts, width: [6, 7, 7, 7, 7, 7, 7, 7, 9, 12], kind: [...kinds(4, 'surface'), ...kinds(buriedPts.length - 4, 'tunnel')], next: 'finish' };
+
+  const forks: ForkSpec[] = [
+    {
+      id: 'split',
+      choices: [
+        { path: 'reef', offset: -3.5 },
+        { path: 'buried', offset: 3.5 },
+      ],
+    },
+  ];
+  const specs = [foot, reef, buried];
+  const branches = makeBranches(start, [
+    ['reef', 'press-glue'],
+    ['buried', ['press-glue', 'heat-press']],
+  ]);
+  const L = trunk.length;
+  return assemble({
+    id: 'bay-2',
+    leg: 'bay',
+    world: 'lagoon',
+    start,
+    specs,
+    forks,
+    trunk: 'foot',
+    fork: 'split',
+    branches,
+    // Waves at your back.
+    boosts: [0.42, 0.6, 0.76].map((k) => ({ path: 'foot', s: Math.round(L * k) })),
+    gates: [{ path: 'foot', s: Math.round(L * 0.3) }, ...branchGates(specs, branches, 0.4)],
+    ground: lagoonHeight,
+    bounds: { x0: -130, x1: 140, z0: -110, z1: 245 },
+    sea: 0,
+  });
+}
+
+// ── Deep Squeeze 1: The Squeeze Tunnel ──────────────────────────────────────
+
+/** The mountains above the Deep Squeeze: high ground everywhere (the race is all underground). */
+export function mountainTop(x: number, z: number): number {
+  return 26 + 12 * Math.max(0, Math.cos(x * 0.022) * Math.cos(z * 0.02)) + 3 * Math.sin(x * 0.09 + z * 0.05);
+}
+
+function deepOne(start: Rock = 'shale'): RaceTrack {
+  // Down into the roots of the mountains, where it gets hotter and the squeeze gets harder.
+  const pts: Vec3[] = [];
+  let i = 0;
+  for (let z = 230; z >= 36; z -= 14, i++) pts.push(v3(8 * Math.sin(z * 0.04), -4 - i * 1.6, z));
+  const shaft: PathSpec = { id: 'shaft', points: pts, width: pts.map((_, k) => (k === 0 ? 9 : k === pts.length - 1 ? 13 : 8)), kind: 'tunnel', next: 'fork:split' };
+  const trunk = new TrackPath(shaft, 1);
+  const y0 = trunk.at(trunk.length).pos.y;
+  const way = (id: string, offset: number, dx: number, drop: number): PathSpec => {
+    const [p0, p1] = startAt(trunk, offset);
+    const points = [p0, p1];
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8;
+      points.push(v3(p0.x + dx * Math.sin(t * Math.PI * 0.7), y0 - drop * t, p0.z - 6 - k * 13));
+    }
+    return { id, points, width: points.map((_, k) => (k < 2 ? 6 : k === points.length - 1 ? 12 : 7)), kind: 'tunnel', next: 'finish' };
+  };
+  const warm = way('warm', -4, -46, 6);
+  const hotter = way('hotter', 0, 0, 15);
+  const hottest = way('hottest', 4, 46, 24);
+
+  const forks: ForkSpec[] = [
+    {
+      id: 'split',
+      choices: [
+        { path: 'warm', offset: -4 },
+        { path: 'hotter', offset: 0 },
+        { path: 'hottest', offset: 4 },
+      ],
+    },
+  ];
+  const specs = [shaft, warm, hotter, hottest];
+  const branches = makeBranches(start, [
+    ['warm', 'heat-press'],
+    ['hotter', ['heat-press', 'heat-press']],
+    ['hottest', ['heat-press', 'heat-press', 'heat-press']],
+  ]);
+  return assemble({
+    id: 'deep-1',
+    leg: 'deep',
+    world: 'squeeze',
+    start,
+    specs,
+    forks,
+    trunk: 'shaft',
+    fork: 'split',
+    branches,
+    boosts: [
+      { path: 'shaft', s: 50 },
+      { path: 'shaft', s: 90 },
+      { path: 'warm', s: 50 },
+      { path: 'hotter', s: 50 },
+      { path: 'hottest', s: 50 },
+    ],
+    gates: [{ path: 'shaft', s: Math.round(trunk.length * 0.28) }, ...branchGates(specs, branches, 0.4)],
+    ground: mountainTop,
+    bounds: { x0: -120, x1: 120, z0: -110, z1: 250 },
+    sea: null,
+  });
+}
+
+// ── Deep Squeeze 2: Mountain Rise ───────────────────────────────────────────
+
+/** The Mountain Rise: high mountains, with a low valley on the west where the rock comes out. */
+export function mountainHeight(x: number, z: number): number {
+  const valley = smooth((-x - 40) / 6);
+  const low = -9 + (z - 100) * 0.035 + Math.sin(z * 0.08) * 0.4;
+  return mountainTop(x, z) * (1 - valley) + low * valley;
+}
+
+function deepTwo(start: Rock = 'sandstone'): RaceTrack {
+  // Buried deep under the mountains, carried along as the mountains grow.
+  const pts: Vec3[] = [];
+  let i = 0;
+  for (let z = 230; z >= 36; z -= 14, i++) pts.push(v3(6 * Math.sin(z * 0.035), -14 - i * 0.9, z));
+  const root: PathSpec = { id: 'root', points: pts, width: pts.map((_, k) => (k === pts.length - 1 ? 13 : 8)), kind: 'tunnel', next: 'fork:split' };
+  const trunk = new TrackPath(root, 1);
+  const y0 = trunk.at(trunk.length).pos.y;
+
+  // Left: the mountains rise and lift you up, the rock above wears away, and you come out in the valley (sand).
+  const [a0, a1] = startAt(trunk, -4);
+  const out = (x: number, z: number) => v3(x, mountainHeight(x, z) + 0.3, z);
+  const liftPts = [a0, a1, v3(a0.x - 8, y0 + 1.5, 24), v3(a0.x - 20, y0 + 4, 12), v3(a0.x - 32, y0 + 7.5, 2), v3(-42, -15, -6), out(-50, -14), out(-58, -26), out(-62, -40), out(-62, -54), out(-60, -68)];
+  const lift: PathSpec = { id: 'lift', points: liftPts, width: [6, 7, 7, 7, 7, 7, 8, 8, 9, 9, 12], kind: [...kinds(6, 'tunnel'), ...kinds(5, 'surface')], next: 'finish' };
+
+  // Middle: stay in the change band, hot and squeezed but never melted (quartzite).
+  const [b0, b1] = startAt(trunk, 0);
+  const bandPts = [b0, b1, v3(b0.x + 2, y0 - 1.5, 16), v3(b0.x - 3, y0 - 3, 2), v3(b0.x + 4, y0 - 4, -12), v3(b0.x + 8, y0 - 4.5, -26), v3(b0.x + 3, y0 - 5, -40), v3(b0.x - 2, y0 - 5.2, -54), v3(b0.x, y0 - 5.4, -66)];
+  const band: PathSpec = { id: 'band', points: bandPts, width: [6, 7, 7, 7, 7, 7, 7, 8, 12], kind: 'tunnel', next: 'finish' };
+
+  // Right: sink deeper still, until it is hot enough to melt (magma).
+  const [c0, c1] = startAt(trunk, 4);
+  const meltPts = [c0, c1, v3(c0.x + 8, y0 - 2, 18), v3(c0.x + 20, y0 - 6, 8), v3(c0.x + 34, y0 - 10, 0), v3(c0.x + 48, y0 - 14, -6), v3(c0.x + 60, y0 - 18, -16), v3(c0.x + 66, y0 - 21, -30), v3(c0.x + 64, y0 - 23, -44), v3(c0.x + 58, y0 - 24, -54)];
+  const melt: PathSpec = { id: 'melt', points: meltPts, width: [6, 7, 7, 7, 7, 7, 7, 8, 9, 12], kind: 'tunnel', next: 'finish' };
+
+  const forks: ForkSpec[] = [
+    {
+      id: 'split',
+      choices: [
+        { path: 'lift', offset: -4 },
+        { path: 'band', offset: 0 },
+        { path: 'melt', offset: 4 },
+      ],
+    },
+  ];
+  const specs = [root, lift, band, melt];
+  const branches = makeBranches(start, [
+    ['lift', 'weather-far'],
+    ['band', 'heat-press'],
+    ['melt', 'melt'],
+  ]);
+  return assemble({
+    id: 'deep-2',
+    leg: 'deep',
+    world: 'mountain',
+    start,
+    specs,
+    forks,
+    trunk: 'root',
+    fork: 'split',
+    branches,
+    boosts: [
+      { path: 'root', s: 50 },
+      { path: 'root', s: 90 },
+      { path: 'lift', s: 40 },
+      { path: 'band', s: 44 },
+      { path: 'melt', s: 44 },
+    ],
+    gates: [{ path: 'root', s: Math.round(trunk.length * 0.28) }, ...branchGates(specs, branches, 0.4)],
+    ground: mountainHeight,
+    bounds: { x0: -130, x1: 130, z0: -110, z1: 250 },
+    sea: null,
+  });
+}
+
+const BUILDERS: Record<TrackId, (start?: Rock) => RaceTrack> = {
+  'lava-1': lavaOne,
+  'lava-2': lavaTwo,
+  'river-1': riverOne,
+  'river-2': riverTwo,
+  'bay-1': bayOne,
+  'bay-2': bayTwo,
+  'deep-1': deepOne,
+  'deep-2': deepTwo,
+};
+
+/** A track, starting as its own rock or (in the Grand Prix) as the rock the racer already is. */
+export function buildTrack(id: TrackId, start?: Rock): RaceTrack {
+  return BUILDERS[id](start);
+}
+
+/** Whether a track can start as this rock (every way on it must be able to happen). */
+export function canStart(id: TrackId, start: Rock): boolean {
+  try {
+    buildTrack(id, start);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** The look preview's test track (the first Lava Run track). */

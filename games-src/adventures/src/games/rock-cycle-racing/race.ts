@@ -8,12 +8,12 @@ import { h } from '../../kit/ui/dom';
 import { portrait } from '../../kit/world/lowpoly/portrait';
 import { CAST, GUIDE, HOST_LINES, ROCK_FORMS, TRACK_WORDS, UI, type Question } from './content';
 import type { Rock } from './cycle';
-import { fill, guideLine, pathFor, raceProgress, rockFor, sideOf, steerHelp } from './guide';
+import { fill, guideLine, meterFor, pathFor, raceProgress, rockFor, sideOf, sizeFor, steerHelp } from './guide';
 import { iconEl } from './icons';
-import { anaQuispe, blaze, noorRahman, racer, steamPuff } from './models';
+import { anaQuispe, beaLindqvist, blaze, noorRahman, racer, sioneTaufa, steamPuff } from './models';
 import { PICS } from './pics';
 import { buildWorld } from './scene';
-import { buildTrack, type RaceTrack, type TrackId } from './tracks';
+import { buildTrack, type TrackId } from './tracks';
 
 /**
  * One race on any track: roll along the main road, answer the question at
@@ -47,7 +47,19 @@ export interface RaceResult {
   place: number;
   /** Gates answered right the first time. */
   stars: number;
-  action: 'pit' | 'again';
+  /** The way taken at the fork. */
+  path?: string;
+  action: RaceAction;
+}
+
+/** The finish card's buttons: back to the pit, race again, or (in the Grand Prix) the next stage. */
+export type RaceAction = 'pit' | 'again' | 'next';
+
+/** A Grand Prix stage: which one, and the chain of rocks on the Chain Card. */
+export interface RaceStage {
+  n: number;
+  of: number;
+  chain: Rock[];
 }
 
 export interface RaceOptions {
@@ -61,6 +73,10 @@ export interface RaceOptions {
   /** Gentler speed, softer walls and a double jump. */
   easy?: boolean;
   gear?: Gear;
+  /** Start as this rock instead of the track's own (the Grand Prix carries your rock on). */
+  start?: Rock;
+  /** In the Grand Prix: the stage and the Chain Card. */
+  stage?: RaceStage;
   /** The question for gate `i` (0 is on the main road). */
   ask(i: number): Question;
   onAnswer?(q: Question, info: AnswerInfo): void;
@@ -94,7 +110,7 @@ export interface RaceDebug {
   /** Answer the open question (0, 1 or 2), for a test player. */
   answer(i: number): void;
   /** Press a finish card button, for a test player. */
-  done(action: 'pit' | 'again'): void;
+  done(action: RaceAction): void;
 }
 
 export interface RaceHandle extends RaceDebug {
@@ -113,21 +129,13 @@ declare global {
 const DARK_SKY = new THREE.Color(0x140b08);
 const DEEP_SEA = new THREE.Color(0x0e3a5a);
 
-const HOSTS: Record<string, () => { group: THREE.Group }> = { ana: anaQuispe, noor: noorRahman };
+const HOSTS: Record<string, () => { group: THREE.Group }> = { ana: anaQuispe, noor: noorRahman, bea: beaLindqvist, sione: sioneTaufa };
 const portraits = new Map<string, string>();
 function hostPic(id: string): string {
   if (!portraits.has(id)) portraits.set(id, portrait((HOSTS[id] ?? anaQuispe)().group, { height: 1.18, distance: 2.2 }));
   return portraits.get(id)!;
 }
 
-/** How small the racer is on each way of the River Run (the river breaks it down). */
-function sizeFor(track: RaceTrack, path: string, frac: number): number {
-  if (track.leg !== 'river') return 1;
-  const p = track.branches.find((b) => b.path === path)?.process;
-  const goal = p === 'weather-near' ? 0.72 : p === 'weather-far' ? 0.55 : p === 'weather-farthest' ? 0.42 : 0.82;
-  if (path === track.trunk) return 1 - (1 - 0.82) * frac;
-  return 0.82 + (goal - 0.82) * frac;
-}
 
 export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions): RaceHandle {
   const lp = new LowpolyRenderer(stage, {
@@ -138,7 +146,9 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     shadowSize: 28,
   });
   lp.camera.far = 420;
-  const track = buildTrack(opts.track);
+  const track = buildTrack(opts.track, opts.start);
+  // A Grand Prix stage can start as another rock than usual, so the finish card explains the rock itself.
+  const ownStart = !opts.start || opts.start === buildTrack(opts.track).start;
   const words = TRACK_WORDS[track.id];
   const host = CAST[words.host];
   const world = buildWorld(lp, track, { low: opts.low });
@@ -182,19 +192,37 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
 
   // ── Lighting: dark in the tunnels, blue under the sea, bright in the open ──
   const base = { sun: opts.lighting.sunIntensity, hemi: opts.lighting.hemiIntensity, sky: new THREE.Color(opts.lighting.sky), fog: new THREE.Color(opts.lighting.fog) };
-  let dark = track.start === 'magma' ? 1 : 0;
+  let dark = track.graph.path(track.trunk).samples[0].kind === 'tunnel' ? 1 : 0;
   let wet = 0;
 
   // ── Screen pieces ──
   const top = h('div', { class: 'rcr-top' });
   const goalForm = ROCK_FORMS[goal];
-  const orderBox = h('div', { class: 'rcr-order rcr-panel' }, iconEl('card'), h('div', {}, h('small', {}, UI.order), h('b', {}, `Finish as ${goalForm?.name ?? goal}`), h('span', {}, goalForm?.fact ?? '')));
+  const chainLine = opts.stage ? h('span', { class: 'rcr-chain' }, ...opts.stage.chain.map((r, i) => h('i', { class: i === opts.stage!.n ? 'now' : i < opts.stage!.n ? 'done' : '' }, ROCK_FORMS[r]?.name ?? r))) : null;
+  const orderBox = h(
+    'div',
+    { class: 'rcr-order rcr-panel' },
+    iconEl('card'),
+    h('div', {}, h('small', {}, opts.stage ? `${UI.chain} · ${UI.stage(opts.stage.n, opts.stage.of)}` : UI.order), h('b', {}, `Finish as ${goalForm?.name ?? goal}`), chainLine ?? h('span', {}, goalForm?.fact ?? '')),
+  );
   const clockLabel = h('b', {}, words.clock[0]);
   const clockBox = h('div', { class: 'rcr-clock rcr-panel', role: 'status', 'aria-live': 'polite' }, iconEl('clock'), h('div', {}, h('small', {}, UI.clock), clockLabel, h('span', {}, UI.clockNote)));
   const starNum = h('b', {}, '0');
   const starBox = h('div', { class: 'rcr-stars rcr-panel', title: UI.stars }, iconEl('star'), starNum);
+  // The meter: size on the River Run, pressed and glued in Layer Bay, heat on the Deep Squeeze.
+  const meter0 = meterFor(track, track.trunk, 0);
   const sizeFill = h('i', {});
-  const sizeBox = track.leg === 'river' ? h('div', { class: 'rcr-size rcr-panel', title: UI.size }, h('small', {}, UI.size), h('span', { class: 'rcr-size-bar' }, sizeFill)) : null;
+  const meterName = meter0 ? UI.meter[meter0.kind] : '';
+  const bandEl = meter0?.band ? h('b', { class: 'rcr-band', style: `left:${meter0.band[0] * 100}%;width:${(meter0.band[1] - meter0.band[0]) * 100}%`, title: UI.changeBand }) : null;
+  const sizeBox = meter0
+    ? h(
+        'div',
+        { class: `rcr-size rcr-size-${meter0.kind} rcr-panel`, title: meterName },
+        h('small', {}, meterName),
+        h('span', { class: 'rcr-size-bar' }, bandEl, sizeFill),
+        meter0.band ? h('em', { class: 'rcr-size-note' }, UI.changeBand) : null,
+      )
+    : null;
   top.append(orderBox, h('div', { class: 'rcr-top-right' }, starBox, sizeBox, clockBox));
   ui.append(top);
 
@@ -310,12 +338,14 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
 
   // ── The intro card ──
   const orderLine = fill(HOST_LINES.order, { rock: goal, side: goalSide });
+  const startName = ROCK_FORMS[track.start]?.name ?? track.start;
+  const introLine = ownStart ? words.intro : fill(HOST_LINES.stageStart, { rock: track.start }).replace('{track}', words.title).replace('{start}', startName);
   const steps = [words.go, ...GUIDE.steps];
   const intro = h(
     'div',
     { class: 'rcr-card rcr-panel rcr-intro', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rcr-intro-title' },
-    h('div', { class: 'rcr-talk' }, h('img', { src: pic, alt: '' }), h('div', {}, h('b', {}, host.name), h('p', {}, words.intro), h('p', {}, orderLine))),
-    h('h2', { id: 'rcr-intro-title' }, `${words.title}: ${GUIDE.startTitle.toLowerCase()}`),
+    h('div', { class: 'rcr-talk' }, h('img', { src: pic, alt: '' }), h('div', {}, h('b', {}, host.name), h('p', {}, introLine), h('p', {}, orderLine))),
+    h('h2', { id: 'rcr-intro-title' }, opts.stage ? `${UI.stage(opts.stage.n, opts.stage.of)}: ${words.title}` : `${words.title}: ${GUIDE.startTitle.toLowerCase()}`),
     h(
       'ol',
       { class: 'rcr-steps' },
@@ -335,7 +365,7 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
   intro.append(go);
   ui.append(intro);
   go.focus();
-  speak(`${words.intro} ${orderLine}`);
+  speak(`${introLine} ${orderLine}`);
   go.addEventListener('click', () => {
     intro.remove();
     stopSpeaking();
@@ -443,7 +473,7 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
 
   // ── The finish ──
   const puffs: Array<{ m: THREE.Mesh; age: number; dir: THREE.Vector3 }> = [];
-  let doneFn: (a: 'pit' | 'again') => void = () => undefined;
+  let doneFn: (a: RaceAction) => void = () => undefined;
   function finish(rock: Rock): void {
     phase = 'finish';
     finished = rock;
@@ -469,7 +499,7 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
       h('small', {}, `${UI.place(place)} · ${UI.stars}: ${stars}`),
       h('h2', { id: 'rcr-finish-title' }, `You are ${form.name}!`),
       h('p', { class: 'rcr-family' }, form.family),
-      h('p', {}, way?.how ?? form.how),
+      h('p', {}, ownStart ? (way?.how ?? form.how) : form.how),
       h('p', { class: 'rcr-fact' }, form.fact),
       h('p', { class: `rcr-met ${met ? 'yes' : 'no'}` }, iconEl(met ? 'check' : 'card'), met ? HOST_LINES.finishMet : HOST_LINES.finishMissed),
       h(
@@ -479,23 +509,30 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
         h('p', {}, h('b', {}, `${host.name}: `), words.rival.fix),
       ),
     );
-    const again = h('button', { class: 'rcr-btn', type: 'button' }, iconEl('again'), UI.again);
-    const pit = h('button', { class: 'rcr-btn rcr-btn-main', type: 'button' }, iconEl('flag'), UI.pit);
+    const stage = opts.stage;
+    const last = !!stage && stage.n >= stage.of - 1;
+    const again = stage
+      ? h('button', { class: 'rcr-btn', type: 'button' }, iconEl('flag'), UI.pit)
+      : h('button', { class: 'rcr-btn', type: 'button' }, iconEl('again'), UI.again);
+    const pit = stage
+      ? h('button', { class: 'rcr-btn rcr-btn-main', type: 'button' }, iconEl('flag'), last ? UI.podium : UI.nextStage)
+      : h('button', { class: 'rcr-btn rcr-btn-main', type: 'button' }, iconEl('flag'), UI.pit);
     let sent = false;
     doneFn = (action) => {
       if (sent) return;
       sent = true;
       stopSpeaking();
-      opts.onDone?.({ track: track.id, rock, orderMet: met, place: place ?? 1, stars, action });
+      opts.onDone?.({ track: track.id, rock, orderMet: met, place: place ?? 1, stars, path, action });
     };
-    again.addEventListener('click', () => doneFn('again'));
-    pit.addEventListener('click', () => doneFn('pit'));
+    again.addEventListener('click', () => doneFn(stage ? 'pit' : 'again'));
+    pit.addEventListener('click', () => doneFn(stage ? 'next' : 'pit'));
     panel.append(h('div', { class: 'rcr-row' }, pit, again));
+    const how = ownStart ? (way?.how ?? form.how) : form.how;
     setTimeout(() => {
       if (listen.signal.aborted) return;
       ui.append(panel);
       pit.focus();
-      speak(`You are ${form.name}! ${way?.how ?? form.how} ${met ? HOST_LINES.finishMet : HOST_LINES.finishMissed}`);
+      speak(`You are ${form.name}! ${how} ${met ? HOST_LINES.finishMet : HOST_LINES.finishMissed}`);
     }, 1300);
   }
 
@@ -624,12 +661,18 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
     const pathObj = track.graph.path(path);
     const frac = Math.min(1, roll.s / pathObj.length);
     const proc = track.branches.find((b) => b.path === path)?.process;
+    const meter = meterFor(track, path, frac);
     if (phase !== 'finish' && track.start === 'magma')
       me.setHeat(path === trunkId ? 1 : proc === 'cool-slow' ? 1 - frac * 0.85 : frac < 0.3 ? 1 : Math.max(0, 1 - (frac - 0.3) * 1.3));
-    else if (track.start !== 'magma') me.setHeat(0);
+    else if (phase !== 'finish' && meter?.kind === 'heat') me.setHeat(Math.max(0, (meter.value - 0.35) / 0.65));
+    else if (phase !== 'finish') me.setHeat(0);
     const size = sizeFor(track, path, frac);
     me.group.scale.setScalar(size);
-    if (sizeBox) sizeFill.style.width = `${Math.round(size * 100)}%`;
+    if (sizeBox && meter) {
+      const w = `${Math.round(meter.value * 100)}%`;
+      if (sizeFill.style.width !== w) sizeFill.style.width = w;
+      if (meter.band) sizeBox.classList.toggle('melting', meter.value > meter.band[1]);
+    }
 
     // The rival keeps close, so the race stays exciting (he waits during questions).
     const myRoute = track.graph.routeLength(route(path === trunkId ? rivalPath : path));

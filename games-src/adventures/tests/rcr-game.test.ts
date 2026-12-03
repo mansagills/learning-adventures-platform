@@ -48,11 +48,17 @@ describe('Rock Cycle Racing save', () => {
     expect(c.seed).toBe(12);
   });
 
-  it('counts two stars a track and one per leg talk (10 in half 1)', () => {
+  it('counts two stars a track, one per leg talk and up to two in the Grand Prix (22 in all)', () => {
     const s = freshSave();
     for (const id of TRACK_IDS) s.stars[id] = 2;
-    s.debriefDone = ['lava', 'river'];
-    expect(totalStars(s)).toBe(10);
+    s.debriefDone = ['lava', 'river', 'bay', 'deep'];
+    s.gp.best = 2;
+    expect(totalStars(s)).toBe(22);
+  });
+
+  it('cleans the Grand Prix part of an old or broken save', () => {
+    expect(cleanSave({}).gp).toEqual({ runs: 0, best: 0, chains: [] });
+    expect(cleanSave({ gp: { runs: 3, best: 9, chains: [1, 7, 'x'] }, gpSeen: true })).toMatchObject({ gp: { runs: 3, best: 2, chains: [1] }, gpSeen: true });
   });
 });
 

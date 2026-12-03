@@ -59,6 +59,26 @@ export const ROCK_FORMS: Partial<Record<Rock, RockForm>> = {
   sand: { rock: 'sand', name: 'Sand', family: 'Sediment', fact: 'Sand is rock broken into tiny grains.', how: 'Weathering broke rock into grains, and erosion carried them far.' },
   mud: { rock: 'mud', name: 'Mud', family: 'Sediment', fact: 'Mud is the finest bits of rock of all.', how: 'The tiniest bits of rock were carried the farthest, to calm water.' },
   gneiss: { rock: 'gneiss', name: 'Banded gneiss', family: 'Metamorphic rock', fact: 'Gneiss has stripes from being squeezed.', how: 'Heat and pressure changed solid rock without melting it.' },
+  shells: { rock: 'shells', name: 'Shells', family: 'Sediment', fact: 'Shells pile up on the floor of a warm sea.', how: 'Sea animals made shells, and the shells piled up on the sea floor.' },
+  conglomerate: {
+    rock: 'conglomerate',
+    name: 'Conglomerate',
+    family: 'Sedimentary rock',
+    fact: 'Conglomerate is round pebbles glued together.',
+    how: 'Pebbles settled near the shore. Layers pressed them down, and minerals glued them.',
+  },
+  shale: { rock: 'shale', name: 'Shale', family: 'Sedimentary rock', fact: 'Shale is mud pressed into thin, flat layers.', how: 'Mud settled in calm, deep water. Layers pressed it down into rock.' },
+  limestone: { rock: 'limestone', name: 'Limestone', family: 'Sedimentary rock', fact: 'Limestone is made from old shells.', how: 'Shells piled up in a warm sea. Layers pressed them down, and minerals glued them.' },
+  slate: { rock: 'slate', name: 'Slate', family: 'Metamorphic rock', fact: 'Slate splits into flat sheets.', how: 'Shale was heated and squeezed deep underground. It changed without melting.' },
+  schist: { rock: 'schist', name: 'Schist', family: 'Metamorphic rock', fact: 'Schist sparkles with flat, shiny minerals.', how: 'More heat and squeezing grew shiny, flat minerals. The rock never melted.' },
+  marble: { rock: 'marble', name: 'Marble', family: 'Metamorphic rock', fact: 'Marble is limestone that was changed by heat.', how: 'Limestone was heated and squeezed deep underground. It changed without melting.' },
+  quartzite: {
+    rock: 'quartzite',
+    name: 'Quartzite',
+    family: 'Metamorphic rock',
+    fact: 'Quartzite is changed sandstone, and very hard.',
+    how: 'Sandstone was heated and squeezed until its grains grew together. It never melted.',
+  },
 };
 
 /** The racer's look for each form it can take (colors for the 3D model). */
@@ -73,6 +93,14 @@ export const FORM_LOOK: Partial<Record<Rock, { base: number; speck: number; glow
   sand: { base: 0xe8c98a, speck: 0xc79a5a },
   mud: { base: 0x7a5c44, speck: 0x5a4231 },
   gneiss: { base: 0x8c8c8c, speck: 0x2e2e33 },
+  shells: { base: 0xf1e6d0, speck: 0xd9a88a },
+  conglomerate: { base: 0xa8907a, speck: 0x5e5e5e },
+  shale: { base: 0x5d6168, speck: 0x7f848a },
+  limestone: { base: 0xe8e1cf, speck: 0xbfb59b },
+  slate: { base: 0x48535f, speck: 0x6b7887, shine: 0.1 },
+  schist: { base: 0x8f96a3, speck: 0xe0e6ef, shine: 0.35 },
+  marble: { base: 0xf3f0ec, speck: 0xb8b4c4, shine: 0.2 },
+  quartzite: { base: 0xe6c7c0, speck: 0xf8ece6, shine: 0.15 },
 };
 
 export interface Answer {
@@ -91,25 +119,23 @@ export interface Question {
   /** First a nudge, then the answer is outlined. */
   hint: string;
   /** A small picture shown on the second wrong try. */
-  pic?: 'cooling' | 'volcano' | 'river' | 'cycle' | 'wind';
+  pic?: 'cooling' | 'volcano' | 'river' | 'cycle' | 'wind' | 'layers' | 'squeeze';
 }
 
 // ── The legs and their tracks ──────────────────────────────────────────────
 
 export interface LegWords {
-  id: Leg | 'bay' | 'deep';
+  id: Leg;
   name: string;
   host: string;
   blurb: string;
-  /** Legs that come in a later update. */
-  soon?: boolean;
 }
 
 export const LEG_WORDS: LegWords[] = [
   { id: 'lava', name: 'Lava Run', host: 'ana', blurb: 'Race as melted rock up through a volcano. How it cools decides the rock you become.' },
   { id: 'river', name: 'River Run', host: 'noor', blurb: 'Race as a piece of rock carried by water and wind. How far it goes decides its size.' },
-  { id: 'bay', name: 'Layer Bay', host: 'bea', blurb: 'Pieces settle in layers and get glued into new rock.', soon: true },
-  { id: 'deep', name: 'Deep Squeeze', host: 'sione', blurb: 'Heat and pressure change rock deep inside a mountain.', soon: true },
+  { id: 'bay', name: 'Layer Bay', host: 'bea', blurb: 'Race as pieces settling in the sea. Where they settle decides the rock they are pressed into.' },
+  { id: 'deep', name: 'Deep Squeeze', host: 'sione', blurb: 'Race deep under the mountains. How much heat and squeezing decides how the rock changes.' },
 ];
 
 export interface WayWords {
@@ -154,6 +180,10 @@ const PALE = { color: 0xf2e6c8, glow: 0xd8c080 };
 const PEBBLE = { color: 0x9aa39a, glow: 0x6d786d };
 const GOLD = { color: 0xf2c232, glow: 0xd09a10 };
 const BROWN = { color: 0xb07a52, glow: 0x7a4a2a };
+const REEF = { color: 0x5fd0b8, glow: 0x24a088 };
+const SLATE = { color: 0x7d8ea8, glow: 0x4d6080 };
+const SHINY = { color: 0xc8d4e2, glow: 0x8aa0bc };
+const HOT = { color: 0xff5a3c, glow: 0xd8240f };
 
 export const TRACK_WORDS: Record<TrackId, TrackWords> = {
   'lava-1': {
@@ -304,6 +334,177 @@ export const TRACK_WORDS: Record<TrackId, TrackWords> = {
       fix: 'They are two steps. Weathering breaks the rock into pieces. Erosion carries the pieces away.',
     },
   },
+  'bay-1': {
+    id: 'bay-1',
+    title: 'Into the Bay',
+    host: 'bea',
+    intro: 'The river is carrying you out to sea as gravel. Where you settle decides what kind of layer you join, and what rock you become!',
+    go: { title: 'Float out of the river mouth', text: 'You float forward by yourself. Hold Up (or Push) to go faster, and steer to stay on the current.' },
+    climb: 'Float out into the bay to the glowing gate.',
+    clock: ['10 years', '100 years', '1,000 years'],
+    ways: {
+      shore: {
+        sign: 'Settle near the shore',
+        time: 'about a million years',
+        enter: 'You sink near the shore, where the water first slows. Pebbles settle here, and new layers pile on top.',
+        how: 'You settled as pebbles near the shore. Layer after layer pressed down on you, and minerals glued the pebbles together.',
+        clock: ['1,000 years', '100,000 years', 'about a million years'],
+        ...PEBBLE,
+      },
+      shallows: {
+        sign: 'Ride on to the shallows',
+        time: 'about a million years',
+        enter: 'On to the sandy shallows! The waves rub you into sand grains as you settle.',
+        how: 'You settled as sand in the shallow sea. Layers pressed the grains, and minerals glued them into sandstone.',
+        clock: ['1,000 years', '100,000 years', 'about a million years'],
+        ...GOLD,
+      },
+      deep: {
+        sign: 'Float out to deep, calm water',
+        time: 'a few million years',
+        enter: 'Out to the deep, calm water! Only the tiniest bits float this far, and they settle very slowly.',
+        how: 'The finest bits settled as mud in deep, calm water. The layers pressed the mud flat, into shale.',
+        clock: ['10,000 years', 'a million years', 'a few million years'],
+        ...BROWN,
+      },
+    },
+    orders: ['sandstone', 'conglomerate', 'shale'],
+    rival: {
+      path: 'shallows',
+      idea: 'Sand turns into sandstone as soon as it lands!',
+      fix: 'It takes a very long time. Thousands to millions of years of layers press the sand down, and minerals slowly glue it.',
+    },
+  },
+  'bay-2': {
+    id: 'bay-2',
+    title: 'Layer Cake Cliffs',
+    host: 'bea',
+    intro: 'You are a pile of shells on the floor of a warm sea. Look up at the cliff: every stripe is an old layer of sea floor!',
+    go: { title: 'Roll along the cliff', text: 'You roll forward by yourself. Hold Up (or Push) to go faster, and steer to stay off the cliff.' },
+    climb: 'Roll along the layered cliff to the glowing gate.',
+    clock: ['100 years', '1,000 years', '10,000 years'],
+    ways: {
+      reef: {
+        sign: 'Stay in the warm sea',
+        time: 'about a million years',
+        enter: 'You stay in the warm sea by the reef. More shells pile on top of you, layer after layer.',
+        how: 'Shells piled up in a warm sea. Layers pressed them down, and minerals glued them into limestone.',
+        clock: ['10,000 years', '100,000 years', 'about a million years'],
+        ...REEF,
+      },
+      buried: {
+        sign: 'Get buried and squeezed',
+        time: 'many millions of years',
+        enter: 'You get buried deeper and deeper, then pushed down under the mountains. It gets hot down here!',
+        how: 'The shells became limestone first. Then heat and squeezing deep underground changed it into marble, without melting it.',
+        clock: ['a million years', '10 million years', 'many millions of years'],
+        ...SHINY,
+      },
+    },
+    orders: ['limestone', 'marble'],
+    rival: {
+      path: 'reef',
+      idea: 'The top layer of the cliff is the oldest!',
+      fix: 'It is the other way round. New layers settle on top of old ones, so the bottom layer is the oldest.',
+    },
+  },
+  'deep-1': {
+    id: 'deep-1',
+    title: 'The Squeeze Tunnel',
+    host: 'sione',
+    intro: 'You are shale, deep under the mountains. The deeper you go, the hotter it gets and the harder the rock above squeezes you. You will change, but you will not melt!',
+    go: { title: 'Roll down into the mountain', text: 'You roll forward by yourself. Hold Up (or Push) to go faster, and steer to keep off the walls.' },
+    climb: 'Roll down the tunnel to the glowing gate.',
+    clock: ['1,000 years', '100,000 years', 'a million years'],
+    ways: {
+      warm: {
+        sign: 'A little heat and squeezing',
+        time: 'a few million years',
+        enter: 'A little heat and a lot of squeezing. Your tiny minerals line up flat, so you will split into sheets.',
+        how: 'Shale was heated and squeezed a little. Its minerals lined up flat and it changed into slate, without melting.',
+        clock: ['a million years', 'a few million years'],
+        ...SLATE,
+      },
+      hotter: {
+        sign: 'More heat and squeezing',
+        time: 'about 10 million years',
+        enter: 'Hotter and deeper! Shiny, flat minerals grow inside you. You will sparkle.',
+        how: 'More heat and squeezing grew shiny, flat minerals. Shale became slate, then schist, and it never melted.',
+        clock: ['a million years', '5 million years', 'about 10 million years'],
+        ...SHINY,
+      },
+      hottest: {
+        sign: 'The most heat and squeezing',
+        time: 'about 20 million years',
+        enter: 'As hot and deep as you can go without melting! Your minerals sort into stripes.',
+        how: 'The most heat and squeezing sorted the minerals into stripes. Shale became slate, schist, then gneiss, and it stayed solid the whole time.',
+        clock: ['a million years', '10 million years', 'about 20 million years'],
+        ...HOT,
+      },
+    },
+    orders: ['slate', 'gneiss', 'schist'],
+    rival: {
+      path: 'hottest',
+      idea: 'Hotter and hotter means I will melt!',
+      fix: 'Not here. Metamorphic rock changes in heat and pressure without melting. It stays solid the whole time.',
+    },
+  },
+  'deep-2': {
+    id: 'deep-2',
+    title: 'Mountain Rise',
+    host: 'sione',
+    intro: 'You are sandstone, buried deep while new mountains grow. The cycle has no set order: you could rise up, change, or melt!',
+    go: { title: 'Roll through the roots of the mountain', text: 'You roll forward by yourself. Hold Up (or Push) to go faster, and steer to keep off the walls.' },
+    climb: 'Roll through the mountain to the glowing gate.',
+    clock: ['10,000 years', '1 million years', '5 million years'],
+    ways: {
+      lift: {
+        sign: 'Get lifted up and worn away',
+        time: 'about 10 million years',
+        enter: 'The mountains push you up! The rock above you wears away, and you come out in the open air.',
+        how: 'The growing mountains lifted you up. The rock above wore away, then weathering broke you into sand.',
+        clock: ['a million years', '5 million years', 'about 10 million years'],
+        ...GOLD,
+      },
+      band: {
+        sign: 'Stay hot, but not too hot',
+        time: 'about 10 million years',
+        enter: 'Hot and squeezed, but not hot enough to melt. Your sand grains grow tight together.',
+        how: 'Sandstone was heated and squeezed until its grains grew together into quartzite. It never melted.',
+        clock: ['a million years', '5 million years', 'about 10 million years'],
+        ...SHINY,
+      },
+      melt: {
+        sign: 'Sink deep enough to melt',
+        time: 'about 20 million years',
+        enter: 'Down, down, down, until it is hot enough to melt. You are magma again!',
+        how: 'You sank so deep that the rock melted into magma. Now the cycle can start again in a volcano.',
+        clock: ['a million years', '10 million years', 'about 20 million years'],
+        ...ORANGE,
+      },
+    },
+    orders: ['quartzite', 'sand', 'magma'],
+    rival: {
+      path: 'melt',
+      idea: 'Squeezed rock and melted rock are the same thing!',
+      fix: 'They are different. Squeezed rock stays solid and changes. Melted rock turns into magma and starts the cycle again.',
+    },
+  },
+};
+
+/**
+ * Roughly how many years each way takes in nature, to add up on the Grand
+ * Prix's Deep Time Clock. Rounded, for a sense of scale.
+ */
+export const WAY_YEARS: Record<TrackId, Record<string, number>> = {
+  'lava-1': { deep: 1_000_000, erupt: 0.01 },
+  'lava-2': { sea: 0.001, gas: 0.0001, buried: 1_000_000 },
+  'river-1': { bar: 10_000, beach: 20_000, bay: 50_000 },
+  'river-2': { dunes: 5_000, playa: 10_000 },
+  'bay-1': { shore: 1_000_000, shallows: 1_000_000, deep: 3_000_000 },
+  'bay-2': { reef: 1_000_000, buried: 30_000_000 },
+  'deep-1': { warm: 3_000_000, hotter: 10_000_000, hottest: 20_000_000 },
+  'deep-2': { lift: 10_000_000, band: 10_000_000, melt: 20_000_000 },
 };
 
 /** Lines every host says, with `{rock}` and `{side}` filled in. */
@@ -316,6 +517,8 @@ export const HOST_LINES = {
   afterQuestion: 'The fork is just ahead. Go {side} to make {rock}.',
   finishMet: 'You did it! You finished as the rock on your order.',
   finishMissed: 'You finished as a different rock. That is fine: every rock is part of the cycle. Try another way next time!',
+  /** A Grand Prix stage that starts as the rock you already are. */
+  stageStart: 'Welcome to {track}! You roll in as {start}, the rock you finished as. Every rock can keep changing.',
 };
 
 /**
@@ -360,4 +563,10 @@ export const UI = {
   place: (n: number) => (n === 1 ? '1st place' : '2nd place'),
   stars: 'Cycle Stars',
   size: 'Size',
+  meter: { size: 'Size', pressed: 'Pressed and glued', heat: 'Heat' },
+  changeBand: 'Change band: changes, no melting',
+  chain: 'Chain Card',
+  stage: (n: number, of: number) => `Stage ${n + 1} of ${of}`,
+  nextStage: 'Next stage',
+  podium: 'See the podium',
 };

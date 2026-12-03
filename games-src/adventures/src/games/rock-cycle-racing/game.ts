@@ -21,11 +21,12 @@ import { GROWNUPS } from './grownups';
 import { iconEl } from './icons';
 import { LAB_IDS, openStation, STATIONS, type LabId } from './lab';
 import { buildMap } from './map';
-import { anaQuispe, noorRahman, rangerTala, scree } from './models';
-import { DESERT_SONG, LAVA_SONG, PIT_SONG, RIVER_SONG } from './music';
+import { GP_CHAINS, GP_TRACKS, gpOrder, gpPlace, gpStars, gpStart, gpYears, yearsText } from './gp';
+import { anaQuispe, beaLindqvist, noorRahman, rangerTala, scree, sioneTaufa } from './models';
+import { BAY_SONG, DEEP_SONG, DESERT_SONG, GP_SONG, LAVA_SONG, PIT_SONG, RIVER_SONG } from './music';
 import { DEBRIEFS, MISTAKES, pickQuestion, type Tier } from './problems';
 import { startRace, type RaceHandle, type RaceResult } from './race';
-import { freshSave, store, totalStars, type RockSave } from './save';
+import { freshSave, gpOpen, store, totalStars, type RockSave } from './save';
 import { buildTrack, LEG_TRACKS, LEGS, TRACK_IDS, type Leg, type TrackId } from './tracks';
 
 /**
@@ -37,14 +38,54 @@ import { buildTrack, LEG_TRACKS, LEGS, TRACK_IDS, type Leg, type TrackId } from 
 
 const RULES: SkillRules = { maxTier: 3, masteryTier: 2, masteryCount: 3 };
 const skillId = (leg: Leg) => `rcr-${leg}`;
-const SONG: Record<TrackId, string> = { 'lava-1': 'lava', 'lava-2': 'lava', 'river-1': 'river', 'river-2': 'desert' };
-const LIGHT: Record<TrackId, typeof LIGHTING.day> = { 'lava-1': LIGHTING.day, 'lava-2': LIGHTING.day, 'river-1': LIGHTING.day, 'river-2': LIGHTING.evening };
+const SONG: Record<TrackId, string> = {
+  'lava-1': 'lava',
+  'lava-2': 'lava',
+  'river-1': 'river',
+  'river-2': 'desert',
+  'bay-1': 'bay',
+  'bay-2': 'bay',
+  'deep-1': 'deep',
+  'deep-2': 'deep',
+};
+const LIGHT: Record<TrackId, typeof LIGHTING.day> = {
+  'lava-1': LIGHTING.day,
+  'lava-2': LIGHTING.day,
+  'river-1': LIGHTING.day,
+  'river-2': LIGHTING.evening,
+  'bay-1': LIGHTING.day,
+  'bay-2': LIGHTING.day,
+  'deep-1': LIGHTING.day,
+  'deep-2': LIGHTING.evening,
+};
+/** The Grand Prix races at night: a deep blue sky and moonlight. */
+const NIGHT: typeof LIGHTING.day = {
+  ...LIGHTING.evening,
+  sky: 0x1d2342,
+  fog: 0x272c4a,
+  sun: 0xc8d4ff,
+  sunIntensity: 1.5,
+  hemiSky: 0x6a74b0,
+  hemiGround: 0x3a3048,
+  hemiIntensity: 0.95,
+  sunElevation: 42,
+};
+
+type SpeakerId = 'ana' | 'noor' | 'bea' | 'sione' | 'tala' | 'scree';
+
+/** A Grand Prix run under way: the Chain Card, the stage, and what each stage did. */
+interface GrandPrix {
+  chain: number;
+  n: number;
+  prev: Rock | null;
+  results: RaceResult[];
+}
 
 type Mode = 'title' | 'pit' | 'race' | 'busy';
 
 declare global {
   interface Window {
-    __rcrGame?: { mode: Mode; save: RockSave; race(id: TrackId): void; ready: boolean };
+    __rcrGame?: { mode: Mode; save: RockSave; race(id: TrackId): void; grandPrix(): void; ready: boolean };
   }
 }
 
@@ -90,7 +131,8 @@ export class Game {
   private race: RaceHandle | null = null;
   private titleEl: HTMLElement | null = null;
   private pitEl: HTMLElement | null = null;
-  private readonly speakers: Record<'ana' | 'noor' | 'tala' | 'scree', Speaker>;
+  private readonly speakers: Record<SpeakerId, Speaker>;
+  private gp: GrandPrix | null = null;
   private screeLine = 0;
   private talaLine = 0;
 
@@ -111,7 +153,7 @@ export class Game {
       if (!pics.has(id)) pics.set(id, portrait(make(), { height, distance }));
       return pics.get(id)!;
     };
-    const who = (id: 'ana' | 'noor' | 'tala' | 'scree', get: () => string, voice: number): Speaker => ({
+    const who = (id: SpeakerId, get: () => string, voice: number): Speaker => ({
       name: CAST[id].name,
       role: CAST[id].role,
       portrait: (_e: Expression) => get(),
@@ -120,6 +162,8 @@ export class Game {
     this.speakers = {
       ana: who('ana', pic('ana', () => anaQuispe().group, 1.18, 2.2), 230),
       noor: who('noor', pic('noor', () => noorRahman().group, 1.18, 2.2), 250),
+      bea: who('bea', pic('bea', () => beaLindqvist().group, 1.18, 2.2), 240),
+      sione: who('sione', pic('sione', () => sioneTaufa().group, 1.18, 2.2), 180),
       tala: who('tala', pic('tala', () => rangerTala().group, 1.18, 2.2), 210),
       scree: who('scree', pic('scree', () => scree(), 0.35, 1.3), 520),
     };
@@ -127,6 +171,9 @@ export class Game {
     audio.addSong('lava', LAVA_SONG);
     audio.addSong('river', RIVER_SONG);
     audio.addSong('desert', DESERT_SONG);
+    audio.addSong('bay', BAY_SONG);
+    audio.addSong('deep', DEEP_SONG);
+    audio.addSong('gp', GP_SONG);
     mountToasts(host);
     window.addEventListener('keydown', (e) => this.onKey(e));
   }
@@ -134,7 +181,7 @@ export class Game {
   start(): void {
     this.buildMap();
     this.showTitleScreen();
-    window.__rcrGame = { mode: this.mode, save: this.save, race: (id) => this.startTrack(id), ready: true };
+    window.__rcrGame = { mode: this.mode, save: this.save, race: (id) => this.startTrack(id), grandPrix: () => this.startGrandPrix(), ready: true };
   }
 
   private setMode(m: Mode): void {
@@ -163,7 +210,7 @@ export class Game {
     lp.scene.fog = null;
     lp.scene.background = new THREE.Color(0x2a2030);
     const { pins } = buildMap(lp, { low: this.save.lowDetail });
-    const legFor: Record<string, Leg | null> = { lava: 'lava', canyon: 'river', river: 'river', deep: null };
+    const legFor: Record<string, Leg | null> = { lava: 'lava', canyon: 'river', river: 'river', bay: 'bay', deep: 'deep' };
     const pinEls = pins.map((pin) => {
       const el = h('button', { class: 'rcr-pin', type: 'button', 'aria-label': `${pin.label}: open the race menu` }, h('i', {}), pin.label);
       (el.firstElementChild as HTMLElement).style.background = pin.color;
@@ -194,7 +241,7 @@ export class Game {
       subtitle: UI.subtitle,
       intro: [
         'You are a rock! Start as melted magma, roll through volcanoes and down rivers, and pick your way at every fork. Where you finish decides which rock you become.',
-        'Grades 3 to 5. This first part has the Lava Run and the River Run, the Volcano Lab, the Rock Collection and the Pit Garage.',
+        'Grades 3 to 5. Four legs (the Lava Run, the River Run, Layer Bay and the Deep Squeeze), the Volcano Lab, the Rock Collection, the Pit Garage, and a Grand Prix all the way round the cycle.',
       ],
       hasSave: store.exists(),
       continueGame: () => {
@@ -262,18 +309,19 @@ export class Game {
     this.persist();
   }
 
-  /** What the pit says after a race or on return: the leg talk, or the half done. */
+  /** What the pit says after a race or on return: the leg talk, or the Grand Prix opening. */
   private async afterPit(): Promise<void> {
     const leg = LEGS.find((l) => legRaced(this.save, l) && !this.save.debriefDone.includes(l));
     if (leg) return this.debrief(leg);
-    if (!this.save.halfDoneSeen && LEGS.every((l) => this.save.debriefDone.includes(l))) {
+    if (!this.save.gpSeen && gpOpen(this.save)) {
       await this.busy(() =>
         this.talk.say(this.speakers.ana, [
-          'You raced the Lava Run and the River Run! You have been magma, granite, basalt, pumice, gravel, sand and mud.',
-          'Layer Bay and the Deep Squeeze open in the next part of the game. Until then, race any track again, finish the Volcano Lab, and fill your Rock Collection.',
+          'You have raced every track! You have been melted, cooled, broken, carried, pressed and squeezed.',
+          'Tonight is the Grand Prix: four races at night, one after another, all the way round the rock cycle. You start each race as the rock you finished the last one as.',
+          'Your Chain Card shows the rock to become in each race. Beat Blaze in most of them for the top of the podium!',
         ]),
       );
-      this.save.halfDoneSeen = true;
+      this.save.gpSeen = true;
       this.persist();
     }
   }
@@ -295,7 +343,8 @@ export class Game {
       { class: 'rcr-pit rcr-panel', role: 'region', 'aria-label': 'Canyon Raceway pit' },
       h('h1', {}, 'Canyon Raceway'),
       h('p', { class: 'rcr-pit-stars' }, iconEl('star'), h('b', {}, String(stars)), ` ${UI.stars}`),
-      button('flag', 'Race', next ? `Next: ${TRACK_WORDS[next].title}` : 'Race any track again', () => this.openRaces(), { main: true }),
+      button('flag', 'Race', next ? `Next: ${TRACK_WORDS[next].title}` : 'Race any track again', () => this.openRaces(), { main: !gpOpen(s) }),
+      gpOpen(s) ? button('star', 'Grand Prix', s.gp.runs ? `Best: ${s.gp.best} of 2 stars. Race it again!` : 'Four night races round the cycle', () => this.startGrandPrix(), { main: true }) : null,
       button('clock', 'Volcano Lab', labOpen ? `${s.lab.length} of ${LAB_IDS.length} stations done` : 'Opens after your first race', () => this.openLab(), { off: !labOpen }),
       button('card', 'Rock Collection', `${ROCK_CARDS.filter((c) => s.rocks.includes(c.rock)).length} of ${ROCK_CARDS.length} rocks, ${s.lab.length} postcards`, () => this.openCollection()),
       button('push', 'Pit Garage', gearOpen(stars).length ? `${gearOpen(stars).length} of ${GEAR.length} gear open` : 'Gear opens with stars', () => this.openGarage()),
@@ -347,16 +396,12 @@ export class Game {
       const host = CAST[l.host];
       const el = h(
         'section',
-        { class: `rcr-leg${l.soon ? ' soon' : ''}${focus === l.id ? ' focus' : ''}` },
+        { class: `rcr-leg${focus === l.id ? ' focus' : ''}` },
         h('h3', {}, l.name),
         h('p', {}, l.blurb),
         h('small', {}, `Host: ${host.name}`),
       );
-      if (l.soon) {
-        el.append(h('p', { class: 'rcr-soon' }, 'Coming in the next part of the game'));
-        return el;
-      }
-      const leg = l.id as Leg;
+      const leg = l.id;
       for (const id of LEG_TRACKS[leg]) {
         const w = TRACK_WORDS[id];
         const open = trackOpen(s, id);
@@ -389,7 +434,7 @@ export class Game {
       'div',
       { class: 'panel modal rcr-races', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
       h('header', {}, h('h2', { id: titleId, text: 'Race menu' })),
-      h('div', { class: 'content rcr-legs' }, ...LEG_WORDS.map(legCard)),
+      h('div', { class: 'content rcr-legs' }, ...LEG_WORDS.map(legCard), this.gpCard(() => modal?.close())),
     );
     modal = new Modal(this.host, root, () => void this.afterPit());
   }
@@ -398,6 +443,11 @@ export class Game {
 
   private startTrack(id: TrackId): void {
     if (!trackOpen(this.save, id)) return;
+    this.gp = null;
+    this.runRace(id, { order: nextOrder(this.save, id), lighting: LIGHT[id], song: SONG[id] });
+  }
+
+  private runRace(id: TrackId, run: { order: Rock; lighting: typeof LIGHTING.day; song: string; start?: Rock; stage?: { n: number; of: number; chain: Rock[] } }): void {
     stackTop()?.close();
     this.talk.end();
     this.race?.destroy();
@@ -408,16 +458,18 @@ export class Game {
     this.hubUi.classList.add('hide');
     this.raceStage.classList.remove('hide');
     this.raceUi.classList.remove('hide');
-    audio.play(SONG[id]);
+    audio.play(run.song);
     const s = this.save;
-    const track = buildTrack(id);
+    const track = buildTrack(id, run.start);
     const leg = track.leg;
     const rng = mulberry32((s.seed + s.raceCount[id] * 977 + TRACK_IDS.indexOf(id) * 31) >>> 0);
     const stars = totalStars(s);
     this.race = startRace(this.raceStage, this.raceUi, {
       track: id,
-      order: nextOrder(s, id),
-      lighting: LIGHT[id],
+      order: run.order,
+      start: run.start,
+      stage: run.stage,
+      lighting: run.lighting,
       low: s.lowDetail,
       easy: s.easy,
       gear: gearFor(stars, s.gearOff),
@@ -450,6 +502,7 @@ export class Game {
   }
 
   private endRace(r: RaceResult): void {
+    if (this.gp) return this.endStage(r);
     const out = recordRace(this.save, r);
     this.persist();
     if (out.newRock) toast(`New card in your Rock Collection: ${ROCK_FORMS[r.rock]?.name ?? r.rock}`, 'reward');
@@ -477,7 +530,7 @@ export class Game {
 
   private async debrief(leg: Leg): Promise<void> {
     const d = DEBRIEFS[leg];
-    const who = this.speakers[d.host === 'noor' ? 'noor' : 'ana'];
+    const who = this.speakers[(['ana', 'noor', 'bea', 'sione'] as const).find((id) => id === d.host) ?? 'ana'];
     await this.busy(async () => {
       await this.talk.say(who, d.intro);
       const right = d.question.answers.find((a) => a.right)!;
@@ -494,6 +547,117 @@ export class Game {
     toast('Cycle Star for the talk-it-through!', 'reward');
     this.renderPit();
     void this.afterPit();
+  }
+
+  // ── The Grand Prix ───────────────────────────────────────────────────────
+
+  /** The Grand Prix card at the end of the race menu. */
+  private gpCard(close: () => void): HTMLElement {
+    const s = this.save;
+    const open = gpOpen(s);
+    const el = h(
+      'section',
+      { class: 'rcr-leg rcr-gp-card' },
+      h('h3', {}, 'Grand Prix'),
+      h('p', {}, 'Four night races all the way round the rock cycle. You start each race as the rock you finished the last one as.'),
+      h('small', {}, `Host: ${CAST.ana.name}`),
+    );
+    const b = h(
+      'button',
+      { class: 'rcr-track', type: 'button', disabled: !open || undefined },
+      h('b', {}, 'Race the Grand Prix'),
+      h('span', {}, open ? `Chain Card: ${GP_CHAINS[s.gp.runs % GP_CHAINS.length].map((r) => ROCK_FORMS[r]?.name ?? r).join(', ')}` : 'Race all eight tracks to open it'),
+      h('span', { class: 'rcr-track-stars', 'aria-label': `${s.gp.best} of 2 stars` }, ...[0, 1].map((k) => h('i', { class: k < s.gp.best ? 'on' : '' }, iconEl('star')))),
+    );
+    b.addEventListener('click', () => {
+      close();
+      this.startGrandPrix();
+    });
+    el.append(b);
+    return el;
+  }
+
+  private startGrandPrix(): void {
+    if (!gpOpen(this.save)) return;
+    this.gp = { chain: this.save.gp.runs % GP_CHAINS.length, n: 0, prev: null, results: [] };
+    this.runStage();
+  }
+
+  private runStage(): void {
+    const gp = this.gp!;
+    const id = GP_TRACKS[gp.n];
+    const chain = GP_CHAINS[gp.chain];
+    const start = gpStart(gp.n, gp.prev);
+    this.runRace(id, { order: gpOrder(gp.n, start, chain), start, lighting: NIGHT, song: 'gp', stage: { n: gp.n, of: GP_TRACKS.length, chain } });
+  }
+
+  private endStage(r: RaceResult): void {
+    const gp = this.gp!;
+    gp.results.push(r);
+    gp.prev = r.rock;
+    if (!this.save.rocks.includes(r.rock)) {
+      this.save.rocks.push(r.rock);
+      toast(`New card in your Rock Collection: ${ROCK_FORMS[r.rock]?.name ?? r.rock}`, 'reward');
+    }
+    this.persist();
+    if (r.action !== 'next') {
+      this.gp = null;
+      this.backToPit();
+      return;
+    }
+    gp.n++;
+    if (gp.n < GP_TRACKS.length) this.runStage();
+    else void this.podium();
+  }
+
+  /** The finish of the Grand Prix: the podium, the chain, the Deep Time Clock, and stars. */
+  private async podium(): Promise<void> {
+    const gp = this.gp!;
+    this.gp = null;
+    const s = this.save;
+    const wins = gp.results.filter((r) => r.place === 1).length;
+    const place = gpPlace(wins);
+    const stars = gpStars(gp.results);
+    const before = s.gp.best;
+    s.gp.runs++;
+    s.gp.best = Math.max(s.gp.best, stars);
+    if (gp.results.every((r) => r.orderMet) && !s.gp.chains.includes(gp.chain)) s.gp.chains.push(gp.chain);
+    this.persist();
+    // The first finished Grand Prix tells the site the game is complete.
+    if (s.gp.runs === 1) window.parent?.postMessage({ type: 'game-complete', score: totalStars(s) }, '*');
+    this.backToPit();
+    const placeWord = place === 1 ? 'first' : place === 2 ? 'second' : 'third';
+    const years = yearsText(gpYears(gp.results));
+    const titleId = 'rcr-podium-title';
+    const rows = gp.results.map((r) =>
+      h('li', { class: r.orderMet ? 'met' : '' }, iconEl(r.orderMet ? 'check' : 'card'), h('b', {}, `${TRACK_WORDS[r.track].title}: `), `you became ${ROCK_FORMS[r.rock]?.name ?? r.rock}.`),
+    );
+    await new Promise<void>((done) => {
+      const root = h(
+        'div',
+        { class: 'panel modal rcr-races rcr-podium', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
+        h('header', {}, h('h2', { id: titleId, text: `Grand Prix: you came ${placeWord}!` })),
+        h(
+          'div',
+          { class: 'content' },
+          h('div', { class: 'rcr-podium-steps', 'aria-hidden': 'true' }, ...[2, 1, 3].map((p) => h('i', { class: p === place ? 'you' : '' }, String(p)))),
+          h('p', {}, `You beat Blaze in ${wins} of ${GP_TRACKS.length} races.`),
+          h('ul', { class: 'rcr-podium-list' }, ...rows),
+          h('p', { class: 'rcr-fact' }, `Deep Time Clock: in nature, your trip round the cycle would take ${years}.`),
+          h('p', { class: 'rcr-pit-stars' }, iconEl('star'), h('b', {}, `${stars} of 2`), ' Grand Prix stars'),
+        ),
+      );
+      new Modal(this.host, root, () => done());
+    });
+    if (s.gp.best > before) toast(`Grand Prix stars: ${s.gp.best} of 2!`, 'reward');
+    await this.busy(() =>
+      this.talk.say(this.speakers.ana, [
+        `What a night! You went all the way round the rock cycle, and in nature it would take ${years}.`,
+        stars === 2
+          ? 'You became every rock on your Chain Card. Rocks never stop changing, and neither do you, champion!'
+          : 'Race the Grand Prix again any time. Each run has a Chain Card, and there are two different cycles to try.',
+      ]),
+    );
   }
 
   // ── The Volcano Lab ──────────────────────────────────────────────────────
@@ -680,7 +844,7 @@ export class Game {
     return h(
       'div',
       {},
-      h('p', {}, `Tracks raced: ${s.tracksDone.length} of ${TRACK_IDS.length}. Cycle Stars: ${totalStars(s)}. Rocks collected: ${ROCK_CARDS.filter((c) => s.rocks.includes(c.rock)).length} of ${ROCK_CARDS.length}. Volcano Lab stations: ${s.lab.length} of ${LAB_IDS.length}.`),
+      h('p', {}, `Tracks raced: ${s.tracksDone.length} of ${TRACK_IDS.length}. Cycle Stars: ${totalStars(s)}. Rocks collected: ${ROCK_CARDS.filter((c) => s.rocks.includes(c.rock)).length} of ${ROCK_CARDS.length}. Volcano Lab stations: ${s.lab.length} of ${LAB_IDS.length}. Grand Prix: ${s.gp.runs ? `raced ${s.gp.runs} time${s.gp.runs === 1 ? '' : 's'}, best ${s.gp.best} of 2 stars` : 'not raced yet'}.`),
       h('ul', { class: 'gu-list' }, ...rows),
     );
   }

@@ -1,7 +1,7 @@
 import type { ForkSpec } from '../../kit/race/track';
 import { GUIDE, ROCK_FORMS } from './content';
 import type { Rock } from './cycle';
-import type { RaceTrack } from './tracks';
+import type { RaceTrack, TrackId } from './tracks';
 
 /**
  * The race guide, in plain code with no drawing so it can be unit tested:
@@ -104,4 +104,61 @@ export function steerHelp(o: { steer: number; x: number; vx: number; forkAhead: 
   }
   const nudge = (goal - o.x) * 0.35 - o.vx * 0.12;
   return Math.max(-0.6, Math.min(0.6, nudge));
+}
+
+/** How hot each tunnel gets, 0 (cool) to 1 (melting), on the tracks that go deep. */
+const HEAT: Partial<Record<TrackId, Record<string, number>>> = {
+  'bay-2': { foot: 0.05, reef: 0.1, buried: 0.6 },
+  'deep-1': { shaft: 0.4, warm: 0.55, hotter: 0.68, hottest: 0.82 },
+  'deep-2': { root: 0.45, lift: 0.1, band: 0.62, melt: 1 },
+};
+
+/** How hot a way gets (0 when the track has no heat). */
+export function wayHeat(track: TrackId, path: string): number {
+  return HEAT[track]?.[path] ?? 0;
+}
+
+/** On the Deep Squeeze, the heat where rock changes but does not melt. */
+export const CHANGE_BAND: [number, number] = [0.5, 0.88];
+
+/** How small the racer is on each way of the River Run (the river breaks it down). */
+export function sizeFor(track: RaceTrack, path: string, frac: number): number {
+  if (track.leg !== 'river') return 1;
+  const p = track.branches.find((b) => b.path === path)?.process;
+  const goal = p === 'weather-near' ? 0.72 : p === 'weather-far' ? 0.55 : p === 'weather-farthest' ? 0.42 : 0.82;
+  if (path === track.trunk) return 1 - (1 - 0.82) * frac;
+  return 0.82 + (goal - 0.82) * frac;
+}
+
+export interface Meter {
+  kind: 'size' | 'pressed' | 'heat';
+  /** 0 to 1. */
+  value: number;
+  /** For heat: the change band, where rock changes without melting. */
+  band?: [number, number];
+}
+
+/**
+ * The meter at the top of the screen, by leg: the River Run shows the
+ * racer's size, Layer Bay how pressed and glued it is, and the Deep
+ * Squeeze its heat, with the change band marked. `frac` is how far along
+ * the current road (0 to 1).
+ */
+export function meterFor(track: RaceTrack, path: string, frac: number): Meter | null {
+  const f = Math.max(0, Math.min(1, frac));
+  if (track.leg === 'river') return { kind: 'size', value: sizeFor(track, path, f) };
+  if (track.leg === 'bay') {
+    // Loose on the main road, then pressed and glued along the way you settle.
+    if (path === track.trunk) return { kind: 'pressed', value: 0.08 * f };
+    const b = track.branches.find((x) => x.path === path);
+    const glued = b?.steps.includes('press-glue') ?? false;
+    return { kind: 'pressed', value: glued ? 0.08 + 0.92 * f : 0.08 };
+  }
+  if (track.leg === 'deep') {
+    const start = 0.15;
+    const main = wayHeat(track.id, track.trunk);
+    if (path === track.trunk) return { kind: 'heat', value: start + (main - start) * f, band: CHANGE_BAND };
+    return { kind: 'heat', value: main + (wayHeat(track.id, path) - main) * f, band: CHANGE_BAND };
+  }
+  return null;
 }

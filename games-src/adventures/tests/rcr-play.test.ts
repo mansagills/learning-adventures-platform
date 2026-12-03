@@ -92,8 +92,9 @@ describe('Rock Cycle Racing game screens', () => {
       }
     }
     // The Volcano Lab is locked until the first race.
-    // (The race menu is open now: start the first track.)
-    expect(document.querySelectorAll('.rcr-track:disabled').length).toBe(3);
+    // (The race menu is open now: start the first track. The other seven
+    // tracks and the Grand Prix are locked.)
+    expect(document.querySelectorAll('.rcr-track:disabled').length).toBe(8);
     (document.querySelector('.rcr-track:not(:disabled)') as HTMLButtonElement).click();
     await flush();
     expect(races).toHaveLength(1);
@@ -140,5 +141,42 @@ describe('Rock Cycle Racing game screens', () => {
     await clearTalk(right);
     await flush();
     expect(store.load().debriefDone).toContain('lava');
+  });
+
+  it('runs the Grand Prix: four night stages, each starting as the last rock, then the podium', async () => {
+    const { store, freshSave } = await import('../src/games/rock-cycle-racing/save');
+    const { TRACK_IDS, LEGS } = await import('../src/games/rock-cycle-racing/tracks');
+    const { GP_TRACKS } = await import('../src/games/rock-cycle-racing/gp');
+    const save = freshSave();
+    save.openingSeen = true;
+    save.tracksDone = [...TRACK_IDS];
+    save.debriefDone = [...LEGS];
+    store.save(save);
+    const { Game } = await import('../src/games/rock-cycle-racing/game');
+    new Game(document.getElementById('app')!).start();
+    byText('Continue')!.click();
+    await clearTalk();
+    expect(store.load().gpSeen).toBe(true);
+    byText('Grand Prix', document.querySelector('.rcr-pit')!)!.click();
+    await flush();
+    const rocks = ['granite', 'sand', 'sandstone', 'quartzite'] as const;
+    for (let n = 0; n < 4; n++) {
+      expect(races).toHaveLength(n + 1);
+      const r = races[n];
+      expect(r.track).toBe(GP_TRACKS[n]);
+      expect(r.stage?.n).toBe(n);
+      expect(r.order).toBe(rocks[n]);
+      expect(r.start).toBe(n === 0 ? undefined : rocks[n - 1]);
+      r.onDone?.({ track: r.track, rock: rocks[n], orderMet: true, place: 1, stars: 2, path: 'x', action: 'next' });
+      await flush();
+    }
+    expect(document.querySelector('.rcr-podium')?.textContent).toContain('you came first');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await clearTalk();
+    const after = store.load();
+    expect(after.gp).toEqual({ runs: 1, best: 2, chains: [0] });
+    expect(after.rocks).toContain('quartzite');
+    // A Grand Prix race does not change a track's own stars or race count.
+    expect(after.raceCount['lava-1']).toBe(0);
   });
 });
