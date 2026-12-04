@@ -44,6 +44,7 @@ export function GET(): Response {
     ...(getNewsletterStatus() === 'live'
       ? [page('/newsletter', 'monthly', 0.5)]
       : []),
+    page('/teachers', 'monthly', 0.6),
     page('/about', 'monthly', 0.5),
     page('/privacy', 'yearly', 0.3),
     page('/terms', 'yearly', 0.3),

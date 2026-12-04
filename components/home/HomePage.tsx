@@ -48,12 +48,12 @@ export default function HomePage() {
             <div className="text-center lg:text-left">
               <p className="inline-flex items-center gap-2 rounded-full border-2 border-pg-border bg-white px-4 py-2 text-sm font-bold uppercase tracking-wide text-ink-800 shadow-pop">
                 <SiteIcon name="sparkle" size={22} />
-                Free learning games · Grades K–5
+                Free learning games · Grades K–5 and up
               </p>
               <h1 className="mt-6 font-display text-5xl font-extrabold leading-tight text-ink-900 md:text-6xl lg:text-7xl">
                 Play.{' '}
                 <span className="relative inline-block">
-                  <span className="relative z-10 text-pg-violet">Read.</span>
+                  <span className="relative z-10 text-pg-violet">Learn.</span>
                   <svg
                     className="absolute -bottom-2 left-0 h-4 w-full"
                     viewBox="0 0 200 12"
@@ -71,8 +71,8 @@ export default function HomePage() {
                 Explore.
               </h1>
               <p className="mx-auto mt-6 max-w-xl text-xl leading-relaxed text-ink-700 lg:mx-0">
-                Colorful mini-games for math, science, reading and history. No
-                sign-up needed.
+                Colorful mini-games for math, science and history. No sign-up
+                needed.
               </p>
               <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row lg:justify-start">
                 <Link
@@ -337,7 +337,7 @@ export default function HomePage() {
               {
                 icon: 'sparkle' as const,
                 title: 'Real skills',
-                text: 'Fractions, times tables, planets, ecosystems, spelling and more for grades K–5.',
+                text: 'Fractions, times tables, planets, ecosystems, fossils and more for grades K–5 and up.',
                 color: 'bg-sunshine-50',
               },
             ].map(({ icon, title, text, color }) => (

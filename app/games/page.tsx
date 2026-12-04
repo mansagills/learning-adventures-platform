@@ -7,7 +7,7 @@ import { generateMetadata as seoMetadata } from '@/lib/seo';
 
 export const metadata = seoMetadata({
   title: 'Free Learning Games for Kids | Learning Adventures',
-  description: `Play ${games.length} free math, science, reading and history games for grades K–5. No sign-up needed.`,
+  description: `Play ${games.length} free math, science and history games for grades K–5 and up. No sign-up needed.`,
   path: '/games',
 });
 
@@ -22,7 +22,7 @@ export default function GamesPage() {
           Pick a game and play!
         </h1>
         <p className="mt-3 max-w-2xl text-lg text-ink-600">
-          {games.length} mini-games and activities for grades K–5. Choose a
+          {games.length} mini-games and activities for grades K–5 and up. Choose a
           subject or search for a skill you want to practice.
         </p>
       </Container>
