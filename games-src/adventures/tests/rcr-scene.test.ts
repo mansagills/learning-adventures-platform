@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { LowpolyRenderer } from '../src/kit/render/lowpolyRenderer';
 import { buildMap } from '../src/games/rock-cycle-racing/map';
-import { anaQuispe, beaLindqvist, blaze, boostPad, boulder, crystals, finishArch, gateArch, hoodoo, laneArrow, noorRahman, racer, rangerTala, scree, shrub, sioneTaufa, steamPuff } from '../src/games/rock-cycle-racing/models';
+import { anaQuispe, beaLindqvist, blaze, boostPad, palm, pillow, pumiceBit, reeds, stoneArch, boulder, crystals, finishArch, gateArch, hoodoo, laneArrow, noorRahman, racer, rangerTala, scree, shrub, sioneTaufa, steamPuff } from '../src/games/rock-cycle-racing/models';
 import { buildWorld } from '../src/games/rock-cycle-racing/scene';
-import { buildTestTrack } from '../src/games/rock-cycle-racing/tracks';
+import { TRACK_IDS, buildTrack } from '../src/games/rock-cycle-racing/tracks';
 import type { Rock } from '../src/games/rock-cycle-racing/cycle';
 
 /**
@@ -37,15 +37,15 @@ function meshCount(root: THREE.Object3D): number {
 }
 
 describe('Rock Cycle Racing 3D pieces', () => {
-  it('builds the canyon, the volcano and the test track, in full and low detail', () => {
+  it.each(TRACK_IDS)('builds the %s world and track, in full and low detail', (id) => {
     for (const low of [false, true]) {
       const lp = fakeRenderer();
-      const world = buildWorld(lp, buildTestTrack(), { low });
+      const track = buildTrack(id);
+      const world = buildWorld(lp, track, { low });
       expect(meshCount(lp.scene), `low ${low}`).toBeGreaterThan(20);
       expect(badPoints(lp.scene), `low ${low}`).toBe(0);
-      expect(world.finishes.deep).toBeInstanceOf(THREE.Vector3);
-      expect(world.finishes.erupt).toBeInstanceOf(THREE.Vector3);
-      // A few seconds of moving parts (lava, steam, crystals) run without trouble.
+      for (const b of track.branches) expect(world.finishes[b.path], b.path).toBeInstanceOf(THREE.Vector3);
+      // A few seconds of moving parts (lava, water, steam, crystals) run without trouble.
       for (let i = 0; i < 30; i++) world.update(1 / 30, i / 30);
     }
   });
@@ -59,7 +59,7 @@ describe('Rock Cycle Racing 3D pieces', () => {
   });
 
   it('builds the racer in every rock form, the rival and the cast', () => {
-    const forms: Rock[] = ['magma', 'granite', 'basalt', 'obsidian', 'pumice', 'sandstone', 'gravel', 'gneiss'];
+    const forms: Rock[] = ['magma', 'granite', 'basalt', 'obsidian', 'pumice', 'sandstone', 'gravel', 'sand', 'mud', 'gneiss'];
     for (const rock of forms) {
       const r = racer(0.62, { light: true });
       r.setForm(rock);
@@ -74,7 +74,7 @@ describe('Rock Cycle Racing 3D pieces', () => {
   });
 
   it('builds the track props', () => {
-    const props: THREE.Object3D[] = [crystals(3), boostPad(), gateArch(10), finishArch(10), boulder(4, 1.5, 0xa8462a), hoodoo(5, 6), shrub(6), steamPuff(), laneArrow(0x9b7bff, 0x6a48ff)];
+    const props: THREE.Object3D[] = [crystals(3), boostPad(), gateArch(10), finishArch(10), boulder(4, 1.5, 0xa8462a), hoodoo(5, 6), shrub(6), steamPuff(), laneArrow(0x9b7bff, 0x6a48ff), palm(1), pillow(2, 1.2), pumiceBit(3), reeds(4), stoneArch()];
     for (const o of props) expect(badPoints(o)).toBe(0);
   });
 });

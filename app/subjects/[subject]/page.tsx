@@ -27,7 +27,7 @@ export function generateMetadata({ params }: SubjectPageProps) {
   if (!subject) return {};
   return seoMetadata({
     title: `${subject.name} Games for Kids | Learning Adventures`,
-    description: `${subject.description} Free to play, grades K–5.`,
+    description: `${subject.description} Free to play, no sign-up needed.`,
     path: `/subjects/${subject.id}`,
   });
 }

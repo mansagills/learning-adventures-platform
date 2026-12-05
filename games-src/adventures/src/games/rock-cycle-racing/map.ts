@@ -12,7 +12,7 @@ import { rand } from '../../kit/world/lowpoly/shapes';
  */
 
 export interface MapPin {
-  id: 'lava' | 'canyon' | 'river' | 'deep';
+  id: 'lava' | 'canyon' | 'river' | 'bay' | 'deep';
   label: string;
   color: string;
   pos: THREE.Vector3;
@@ -211,6 +211,7 @@ export function buildMap(lp: LowpolyRenderer, opts: { low?: boolean } = {}): { p
     { id: 'lava', label: 'Lava Run', color: '#e8622a', pos: above(VOLC.x, VOLC.z, 2.4) },
     { id: 'canyon', label: 'Canyon Run', color: '#d9a04a', pos: above(7, -11, 5) },
     { id: 'river', label: 'River Run', color: '#3f8fc0', pos: above(-14, -3, 2.5) },
+    { id: 'bay', label: 'Layer Bay', color: '#3aa6a0', pos: above(-24, 4, 2) },
     { id: 'deep', label: 'Deep Squeeze', color: '#8a7fa8', pos: above(22, 4, 2) },
   ];
   const labels: MapLabel[] = [

@@ -29,11 +29,11 @@ export interface BlogPost {
 
 export const posts: BlogPost[] = [
   {
-    slug: 'welcome-to-learning-adventures',
-    title: 'Welcome to Learning Adventures!',
+    slug: 'meet-learning-adventures',
+    title: 'Meet Learning Adventures: Games, Stories and Smarter Screen Time',
     excerpt:
-      'Who we are, why we believe learning should feel like play, and what you and your kids can explore on the site today.',
-    publishedAt: '2026-09-27',
+      "Learning Adventures makes free, story-driven math, science and history games for kids. Here's who we are, who we build for, and what this blog will cover.",
+    publishedAt: '2026-12-02',
     author: 'The Learning Adventures Team',
     icon: 'high-five',
     status: 'published',

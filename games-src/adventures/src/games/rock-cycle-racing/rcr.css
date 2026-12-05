@@ -890,3 +890,550 @@ body {
     font-size: 13px;
   }
 }
+
+/* ───────────── The full game (half 1) ───────────── */
+
+/* The kit panels (title, talk, settings, grown-ups) in canyon colors. */
+:root {
+  --paper: #fff6ec;
+  --paper-2: #fbeadb;
+  --paper-3: #f2d9c2;
+  --ink: #2a1c16;
+  --ink-soft: #5e4638;
+  --wood: #b5582a;
+  --wood-dark: #7a3a1c;
+  --gold: #ffb36b;
+  --gold-dark: #8a4a12;
+  --focus: #6b4fd6;
+  --font-pixel: 'Fredoka', 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+.panel {
+  border-radius: var(--rcr-radius);
+  border-width: 2px;
+  box-shadow: var(--rcr-shadow);
+}
+.btn {
+  border-radius: 14px;
+}
+.title-card .logo {
+  color: var(--rcr-lava);
+  font-weight: 600;
+}
+
+.rcr-stage.hide,
+.rcr-ui.hide,
+.rcr-pic.hide {
+  display: none !important;
+}
+
+/* The pit panel over the turning race map */
+.rcr-pit {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  bottom: 12px;
+  width: min(330px, calc(100% - 24px));
+  box-sizing: border-box;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+}
+.rcr-pit h1 {
+  font: 600 26px var(--rcr-display);
+  color: var(--rcr-lava);
+  margin: 0;
+}
+.rcr-pit-stars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.rcr-pit-stars b {
+  font: 600 22px var(--rcr-display);
+}
+.rcr-pit-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 2px solid var(--rcr-edge);
+  background: #fff;
+  border-radius: 14px;
+  color: var(--rcr-ink);
+  cursor: pointer;
+}
+.rcr-pit-btn b {
+  display: block;
+  font: 600 18px var(--rcr-display);
+}
+.rcr-pit-btn small {
+  display: block;
+  font-size: 14px;
+  color: var(--rcr-ink-soft);
+}
+.rcr-pit-btn svg {
+  flex: none;
+}
+.rcr-pit-btn.main {
+  background: var(--rcr-lava);
+  border-color: var(--rcr-lava);
+  color: #fff;
+}
+.rcr-pit-btn.main small {
+  color: #fff;
+}
+.rcr-pit-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.rcr-pit-btn:focus-visible,
+.rcr-track:focus-visible,
+.rcr-switch:focus-visible {
+  outline: 3px solid var(--rcr-crystal);
+  outline-offset: 2px;
+}
+.rcr-pit-row {
+  display: flex;
+  gap: 8px;
+}
+.rcr-pit-row > * {
+  flex: 1;
+}
+.rcr-pit-row .rcr-pit-btn {
+  padding: 8px 10px;
+}
+
+/* The race menu, the lab list, the collection and the garage */
+.rcr-races {
+  width: min(760px, calc(100vw - 24px));
+}
+.rcr-legs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.rcr-leg {
+  border: 2px solid var(--rcr-edge);
+  border-radius: 14px;
+  padding: 12px;
+  background: #fff;
+}
+.rcr-leg.focus {
+  border-color: var(--rcr-lava);
+}
+/* The Grand Prix card spans the whole menu, in night colors. */
+.rcr-gp-card {
+  grid-column: 1 / -1;
+  background: #1f2546;
+  border-color: #3a4378;
+  color: #f4f1ff;
+}
+.rcr-gp-card h3 {
+  color: #ffd27a;
+}
+.rcr-gp-card small {
+  color: #c9cdf0;
+}
+.rcr-podium-steps {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.rcr-podium-steps i {
+  font: 600 22px var(--rcr-display);
+  font-style: normal;
+  width: 64px;
+  display: grid;
+  place-items: start center;
+  padding-top: 6px;
+  border-radius: 10px 10px 0 0;
+  background: var(--paper-3);
+  color: var(--rcr-ink);
+}
+.rcr-podium-steps i:nth-child(1) {
+  height: 56px;
+}
+.rcr-podium-steps i:nth-child(2) {
+  height: 76px;
+}
+.rcr-podium-steps i:nth-child(3) {
+  height: 42px;
+}
+.rcr-podium-steps i.you {
+  background: var(--rcr-lava);
+  color: #fff;
+}
+.rcr-podium-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  display: grid;
+  gap: 6px;
+}
+.rcr-podium-list li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.rcr-podium-list li.met {
+  color: var(--rcr-green);
+}
+.rcr-leg h3 {
+  font: 600 20px var(--rcr-display);
+  margin: 0 0 4px;
+  color: var(--rcr-lava);
+}
+.rcr-leg p {
+  margin: 4px 0;
+  font-size: 15px;
+}
+.rcr-leg small {
+  color: var(--rcr-ink-soft);
+}
+.rcr-leg-done {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--rcr-green);
+  font-weight: 700;
+}
+.rcr-track {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--rcr-edge);
+  background: var(--paper);
+  color: var(--rcr-ink);
+  cursor: pointer;
+}
+.rcr-track b {
+  font: 600 17px var(--rcr-display);
+}
+.rcr-track span {
+  font-size: 14px;
+  color: var(--rcr-ink-soft);
+  grid-column: 1;
+}
+.rcr-track.done {
+  border-color: var(--rcr-green);
+}
+.rcr-track:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.rcr-track-stars {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.rcr-track-stars i {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+.rcr-track-stars i.on {
+  opacity: 1;
+  filter: none;
+}
+.rcr-lab-list {
+  display: grid;
+  gap: 4px;
+}
+.rcr-rock-grid,
+.rcr-gear-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.rcr-rock-card,
+.rcr-gear {
+  border: 2px solid var(--rcr-edge);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: #fff;
+}
+.rcr-rock-card h3,
+.rcr-gear h3 {
+  font: 600 19px var(--rcr-display);
+  margin: 0;
+  color: var(--rcr-crystal);
+}
+.rcr-rock-card p,
+.rcr-gear p {
+  font-size: 15px;
+  margin: 6px 0;
+  line-height: 1.4;
+}
+.rcr-rock-card small,
+.rcr-gear small {
+  color: var(--rcr-ink-soft);
+  font-weight: 700;
+}
+.rcr-rock-card.locked,
+.rcr-gear.locked {
+  background: var(--paper-2);
+}
+.rcr-rock-card.locked h3,
+.rcr-gear.locked h3 {
+  color: var(--rcr-ink-soft);
+}
+.rcr-postcards {
+  display: grid;
+  gap: 8px;
+}
+.rcr-postcard {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: #fbefe2;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.rcr-postcard b {
+  font-family: var(--rcr-display);
+  font-weight: 600;
+}
+.rcr-postcard p {
+  margin: 2px 0 0;
+  font-size: 15px;
+}
+.rcr-switch {
+  appearance: none;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--rcr-edge);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--rcr-ink);
+  cursor: pointer;
+}
+.rcr-switch i {
+  flex: none;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: #c9b4a4;
+  position: relative;
+  transition: background 0.2s;
+}
+.rcr-switch i::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.2s;
+}
+.rcr-switch[aria-checked='true'] i {
+  background: var(--rcr-green);
+}
+.rcr-switch[aria-checked='true'] i::after {
+  left: 21px;
+}
+.rcr-switch b {
+  display: block;
+}
+.rcr-switch small {
+  display: block;
+  font-size: 14px;
+  color: var(--rcr-ink-soft);
+}
+
+/* The Volcano Lab */
+.rcr-lab {
+  width: min(620px, calc(100vw - 24px));
+}
+.rcr-lab-body {
+  display: grid;
+  gap: 8px;
+}
+.rcr-lab-prog {
+  font-weight: 700;
+  color: var(--rcr-ink-soft);
+  margin: 0;
+}
+.rcr-lab-pic {
+  display: flex;
+  justify-content: center;
+  background: #fbefe2;
+  border-radius: 12px;
+  padding: 8px;
+}
+.rcr-lab-pic svg {
+  max-width: 100%;
+  height: auto;
+  max-height: 220px;
+}
+.rcr-mix-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* New race pieces: three-way signs, the size meter, the quit button */
+.rcr-signs-3 {
+  gap: 10px;
+}
+.rcr-signs-3 .rcr-sign {
+  min-width: 140px;
+}
+.rcr-sign-left,
+.rcr-sign-middle,
+.rcr-sign-right {
+  background: var(--way, #5b43bf);
+}
+.rcr-sign-middle .rcr-sign-dir {
+  justify-content: center;
+}
+.rcr-size {
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 90px;
+}
+.rcr-size small {
+  font: 600 12px var(--rcr-display);
+  color: var(--rcr-ink-soft);
+}
+.rcr-size-bar {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: #e9d6c5;
+  overflow: hidden;
+}
+.rcr-size-bar {
+  position: relative;
+}
+.rcr-size-bar > i {
+  position: relative;
+  display: block;
+  height: 100%;
+  background: var(--rcr-crystal);
+  transition: width 0.3s;
+}
+.rcr-size-pressed .rcr-size-bar > i {
+  background: #d7914f;
+}
+.rcr-size-heat .rcr-size-bar > i {
+  background: linear-gradient(90deg, #f2c232, #ef7d22 60%, #d8240f);
+  opacity: 0.9;
+}
+.rcr-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, rgba(124, 92, 255, 0.35) 0 4px, rgba(124, 92, 255, 0.15) 4px 8px);
+  border-left: 2px solid #5b43bf;
+  border-right: 2px solid #5b43bf;
+}
+.rcr-size-note {
+  font: 600 10px var(--rcr-display);
+  font-style: normal;
+  color: var(--rcr-ink-soft);
+}
+.rcr-size.melting .rcr-size-note {
+  color: #b8250f;
+}
+.rcr-chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 2px;
+}
+.rcr-chain i {
+  font: 600 11px var(--rcr-display);
+  font-style: normal;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #efe2d2;
+  color: var(--rcr-ink-soft);
+}
+.rcr-chain i.done {
+  background: #cfe9d4;
+  color: #245a33;
+}
+.rcr-chain i.now {
+  background: #5b43bf;
+  color: #fff;
+}
+.rcr-pic {
+  display: flex;
+  justify-content: center;
+  background: #fbefe2;
+  border-radius: 12px;
+  padding: 6px;
+  margin: 8px 0;
+}
+.rcr-pic svg {
+  max-width: 100%;
+  height: auto;
+  max-height: 160px;
+}
+.rcr-row-quiet .rcr-btn {
+  font-size: 14px;
+  padding: 6px 12px;
+}
+.rcr-rival-note {
+  background: #f0ebff;
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.rcr-quit {
+  margin: 0;
+  align-self: stretch;
+  box-shadow: var(--rcr-shadow);
+}
+
+@media (max-width: 720px) {
+  .rcr-pit {
+    top: auto;
+    bottom: 8px;
+    left: 8px;
+    width: calc(100% - 16px);
+    max-height: 58%;
+    padding: 10px;
+    gap: 6px;
+  }
+  .rcr-pit h1 {
+    font-size: 21px;
+  }
+  .rcr-pit-btn {
+    padding: 8px 10px;
+  }
+  .rcr-pit-btn b {
+    font-size: 16px;
+  }
+  .rcr-signs-3 .rcr-sign {
+    min-width: 0;
+    max-width: 31vw;
+  }
+  .rcr-size {
+    min-width: 60px;
+  }
+}
