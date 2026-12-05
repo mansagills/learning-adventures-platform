@@ -9,6 +9,7 @@ const columns = [
     title: 'Play',
     links: [
       { href: '/games', label: 'All games' },
+      { href: '/arcade', label: 'High scores' },
       ...subjects.map((subject) => ({
         href: `/subjects/${subject.id}`,
         label: subject.name,

@@ -12,7 +12,8 @@ Disallow: /api/
 Disallow: /_next/
 Disallow: /internal/
 Disallow: /staging/
-Disallow: /dev/`;
+Disallow: /dev/
+Disallow: /arcade/admin`;
 
   return new Response(robotsTxt, {
     headers: {

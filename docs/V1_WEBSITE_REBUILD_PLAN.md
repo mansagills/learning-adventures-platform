@@ -561,3 +561,17 @@ Follows the same pattern as games and books, so it stays backend-free:
   - Removed the twitter `site` handle; added `metadataBase` so preview pictures have full addresses.
   - Privacy (analytics described, demo, ebook and video lines removed) and Terms (ebook section removed), both dated December 2026.
 - **Owner steps:** turn on Web Analytics for the project in the Vercel dashboard (Analytics tab). Page views work on the Hobby plan (50,000 events a month, collection pauses past that, no charge). Custom events (game opened/finished, sign-ups) need the Pro plan; UTM campaign tracking needs the Web Analytics Plus add-on ($10/month on Pro).
+
+#### UX-6: Arcade high scores (three-letter initials): IN REVIEW (draft PR, 2026-12-05)
+
+- **Request (owner, 2026-12-04):** a leaderboard for the games, "similar to an arcade where you can enter in 3 letters to save your score".
+- **Owner decisions (2026-12-04, plan doc "Game Leaderboard Plan"):** eight boards (the six games with a timed or scored mode, plus finish scores for Math Race Rally and Rock Cycle Racing); This week and All time on each game, plus an Arcade page with every game's top 3; Upstash Redis on its free plan through the Vercel Marketplace (the owner signs up; Supabase stays off); a private remove page behind a secret key (`ARCADE_ADMIN_KEY`).
+- **Built:**
+  - The boards: Library Rush (points), Forum Fraction Feast Frenzy (loaves), Time Attack Clock (clocks), Multiplication Space Quest Meteor Run (right answers), Animal Kingdom Match Speed Match (animals), Shape Town Builders Rush (shapes), Math Race Rally (average speed in mph), Rock Cycle Racing Grand Prix (total race time, lowest wins).
+  - Math Race Rally ranks **average speed**, not finish time, because its tracks get longer at higher levels; a plain time would punish children who level up. Rock Cycle Racing adds up the four Grand Prix races' driving time (question stops don't count).
+  - In each game: when a run beats the 10th score, the results show three letter slots, Save and Skip, then This week and All time with the new score highlighted.
+  - On the site: a high scores box on those eight game pages, `/arcade` (header "Arcade", footer "High scores", sitemap), `/arcade/admin` (hidden), and a "High score boards" section on the Privacy page.
+  - Safety: one-use tickets with time limits, score caps per game, a blocked-words list, a rate limit per address (only a hashed address, kept an hour).
+- **Owner steps:** `docs/ARCADE_SETUP.md` (add Upstash for Redis, add `ARCADE_ADMIN_KEY`, redeploy). Until then the arcade stays hidden and the site works as before.
+- **Checked:** tsc, lint (0 errors), `npm test`, games `npm test`, `npm run build` with no env vars; on a production build with the in-memory store, a save, a reused ticket (refused), the wrong key (refused) and a removal.
+

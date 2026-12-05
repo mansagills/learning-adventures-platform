@@ -1,3 +1,4 @@
+import { arcadePanel, arcadeStart, type ArcadeRun } from '../../kit/arcade/arcade';
 import type { CharacterLook } from '../../kit/art/characters';
 import { iconImg } from '../../kit/art/icons';
 import { paintPortrait, type Expression } from '../../kit/art/portraits';
@@ -61,6 +62,21 @@ interface RaceState {
   place: number;
   seed: number;
   elapsed: number;
+  /** Where the finish line is, in road segments. */
+  finishS: number;
+  /** The high-score run (average speed). */
+  arcade: ArcadeRun | null;
+}
+
+/**
+ * Road segments per second shown as miles per hour: top speed is about 155
+ * mph and a boost about 200. A race's average speed is fair at every level,
+ * where a plain finish time is not (harder levels have longer tracks).
+ */
+const MPH_PER_SEGMENT = 7;
+
+export function averageMph(finishS: number, seconds: number): number {
+  return seconds > 0 ? Math.round(((finishS - 2) / seconds) * MPH_PER_SEGMENT) : 0;
 }
 
 export class Game {
@@ -253,7 +269,7 @@ export class Game {
     this.scene.build({ theme, seed, finishS, playerLook: this.save.look, rivalLook: RIVAL_LOOK });
     // the rival gets a little quicker with each win (up to a point)
     this.scene.rivalSpeed = speedFor(3.6 + Math.min(0.9, this.save.wins * 0.12) + t * 0.05);
-    this.race = { theme, tier, spacing, firstGate, q: 0, problem: null, gate: null, correct: 0, streak: 0, bestStreak: 0, missStreak: 0, hinted: false, missed: [], seen: [], playerDone: false, rivalDone: false, place: 0, seed, elapsed: 0 };
+    this.race = { theme, tier, spacing, firstGate, q: 0, problem: null, gate: null, correct: 0, streak: 0, bestStreak: 0, missStreak: 0, hinted: false, missed: [], seen: [], playerDone: false, rivalDone: false, place: 0, seed, elapsed: 0, finishS, arcade: arcadeStart('math-race-rally') };
     this.hud.hidden = false;
     this.feedEl.hidden = true;
     this.hintEl.hidden = true;
@@ -460,6 +476,7 @@ export class Game {
     this.hud.hidden = true;
     const unlocked = TRACKS.find((t) => t.wins === this.save.wins && r.place === 1 && t.wins > 0);
     const line = resultLine(r.place, r.correct);
+    const mph = averageMph(r.finishS, r.elapsed);
     const review = r.missed.length
       ? h(
           'div',
@@ -482,8 +499,10 @@ export class Game {
           { class: 'rr-stats' },
           h('div', { class: 'rr-stat' }, h('strong', { text: `${r.correct} of ${QUESTIONS_PER_RACE}` }), h('span', { text: 'right answers' })),
           h('div', { class: 'rr-stat' }, h('strong', { text: String(r.bestStreak) }), h('span', { text: 'best streak' })),
+          h('div', { class: 'rr-stat' }, h('strong', { text: `${mph} mph` }), h('span', { text: 'average speed' })),
           h('div', { class: 'rr-stat' }, h('strong', { text: r.place === 1 ? `+${WIN_BOLTS}` : '0' }), h('span', { text: 'bolts for winning' })),
         ),
+        arcadePanel(r.arcade, mph, { unit: 'mph' }),
         unlocked ? h('p', { class: 'rr-unlock', text: `New track open: ${unlocked.name}!` }) : '',
         review,
       ),

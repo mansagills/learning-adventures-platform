@@ -53,9 +53,26 @@ export default function PrivacyPage() {
       <h2>What&apos;s saved on your device</h2>
       <p>
         Some games remember progress (for example, a saved game, a name typed
-        into a game, or a high score) using your browser&apos;s local storage.
+        into a game, or a personal best) using your browser&apos;s local storage.
         This stays on your device and is never sent to us. You can clear it at
         any time from your browser settings.
+      </p>
+
+      <h2>High score boards</h2>
+      <p>
+        A few games have arcade-style high score boards. Saving a score is
+        always a choice: a player who makes the top 10 can type three letters,
+        like an arcade. We keep only those three letters, the score and when it
+        was saved, and anyone can see them on the game&apos;s page and on the
+        Arcade page. Please use initials, not a name. We take off any score with
+        rude letters.
+      </p>
+      <p>
+        To stop people flooding the boards, the site counts how many scores come
+        from each internet address in an hour. It stores a scrambled code made
+        from the address, never the address itself, and forgets it after an
+        hour. The scores are kept with Upstash, a storage service that runs on
+        our hosting provider&apos;s platform.
       </p>
 
       <h2>Other services</h2>
@@ -63,6 +80,9 @@ export default function PrivacyPage() {
         <li>
           A few games load fonts from Google Fonts, which means your browser
           contacts Google&apos;s servers to download them.
+        </li>
+        <li>
+          Upstash stores the high score boards described above.
         </li>
         <li>
           Our hosting provider, Vercel, runs the website and the analytics

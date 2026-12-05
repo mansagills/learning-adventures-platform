@@ -1,0 +1,234 @@
+/*
+ * The arcade high-score box. It brings its own look (a dark cabinet screen
+ * with gold letters) so it reads the same in every game and world.
+ */
+.arc {
+  --arc-bg: #17153a;
+  --arc-panel: #241f57;
+  --arc-ink: #f4f1ff;
+  --arc-soft: #c9c3f2;
+  --arc-gold: #ffd166;
+  --arc-me: #3ddc97;
+  margin: 12px auto 4px;
+  max-width: 420px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px 10px;
+  border-radius: 12px;
+  background: var(--arc-bg);
+  color: var(--arc-ink);
+  border: 3px solid #3a3380;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  font-family: var(--font-body, 'Atkinson Hyperlegible', system-ui, sans-serif);
+  font-size: 16px;
+  text-align: left;
+}
+.arc[hidden] {
+  display: none;
+}
+.arc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.arc-title {
+  margin: 0 0 6px;
+  font-family: var(--font-pixel, 'Pixelify Sans', ui-monospace, monospace);
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  color: var(--arc-gold);
+}
+.arc-unit {
+  color: var(--arc-soft);
+  font-size: 14px;
+}
+.arc-yours {
+  margin: 8px 0 0;
+  color: var(--arc-soft);
+}
+.arc-yours strong {
+  color: var(--arc-ink);
+}
+.arc-win {
+  color: var(--arc-me);
+  font-weight: 700;
+}
+.arc-help {
+  margin: 6px 0 8px;
+  color: var(--arc-soft);
+  font-size: 14px;
+}
+.arc-field {
+  position: relative;
+  display: block;
+  width: max-content;
+  margin: 0 auto;
+  cursor: text;
+}
+.arc-slots {
+  display: flex;
+  gap: 10px;
+}
+.arc-slot {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 60px;
+  border-radius: 8px;
+  background: var(--arc-panel);
+  border-bottom: 4px solid var(--arc-soft);
+  font-family: var(--font-pixel, 'Pixelify Sans', ui-monospace, monospace);
+  font-size: 38px;
+  color: var(--arc-gold);
+}
+.arc-slot.now {
+  border-bottom-color: var(--arc-gold);
+  animation: arc-blink 1s steps(2) infinite;
+}
+@keyframes arc-blink {
+  50% {
+    border-bottom-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arc-slot.now {
+    animation: none;
+  }
+}
+/* The real text box sits over the three slots, invisible, so typing and
+   phone keyboards work as usual. */
+.arc-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px; /* stops phones zooming in */
+  border: 0;
+  padding: 0;
+  cursor: text;
+}
+.arc-field:focus-within .arc-slots {
+  outline: 3px solid var(--arc-gold);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+.arc-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.arc-btn {
+  min-height: 44px;
+  min-width: 96px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 2px solid var(--arc-soft);
+  background: transparent;
+  color: var(--arc-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.arc-save {
+  background: var(--arc-gold);
+  border-color: var(--arc-gold);
+  color: #241a00;
+}
+.arc-btn[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.arc-btn:focus-visible,
+.arc-tab:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.arc-msg {
+  min-height: 1.3em;
+  margin: 8px 0 0;
+  text-align: center;
+  color: var(--arc-gold);
+}
+.arc-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.arc-tab {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 8px;
+  border: 2px solid #3a3380;
+  background: transparent;
+  color: var(--arc-soft);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.arc-tab[aria-selected='true'] {
+  background: var(--arc-panel);
+  border-color: var(--arc-gold);
+  color: var(--arc-ink);
+}
+.arc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.arc-li {
+  display: grid;
+  grid-template-columns: 2.2em 3.6em 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-family: var(--font-pixel, 'Pixelify Sans', ui-monospace, monospace);
+  font-size: 18px;
+}
+.arc-li:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.04);
+}
+.arc-rank {
+  color: var(--arc-soft);
+}
+.arc-li.top1 .arc-rank,
+.arc-li.top1 .arc-ini {
+  color: var(--arc-gold);
+}
+.arc-ini {
+  letter-spacing: 0.12em;
+}
+.arc-score {
+  text-align: right;
+}
+.arc-li.me {
+  background: rgba(61, 220, 151, 0.18);
+  outline: 2px solid var(--arc-me);
+}
+.arc-empty {
+  padding: 10px 8px;
+  color: var(--arc-soft);
+}
+.arc-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--arc-soft);
+}
+/* arcadeShow's own window, for games with no results card. */
+.arc-window {
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 16px;
+  background: #0f0d2a;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.arc-window .arc {
+  margin: 0 auto;
+}
