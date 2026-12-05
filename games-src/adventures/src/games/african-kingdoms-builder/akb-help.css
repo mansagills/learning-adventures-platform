@@ -1,0 +1,204 @@
+/* Kingdom Builders: Africa, the tutorial and the Help panel ("Ask Jeli Awa"). */
+
+/* Tutorial */
+.akb-tut {
+  border: 2px solid var(--akb-gold) !important;
+}
+.akb-tut b small {
+  font: 500 13px var(--akb-body);
+  color: var(--akb-ink-soft);
+}
+.akb-tut-dots {
+  display: flex;
+  gap: 5px;
+  margin: 6px 0 2px;
+}
+.akb-tut-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e8dcc4;
+}
+.akb-tut-dots i.done {
+  background: #3f8f5a;
+}
+.akb-tut-dots i.now {
+  background: var(--akb-gold);
+  box-shadow: 0 0 0 3px rgba(226, 178, 60, 0.35);
+}
+.akb-tut-ok,
+.akb-tut-wait,
+.akb-tut-note {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 15px !important;
+  font-weight: 700;
+  margin: 6px 0 0 !important;
+}
+.akb-tut-ok {
+  color: #1f6a32;
+}
+.akb-tut-ok svg {
+  width: 20px;
+  height: 20px;
+}
+.akb-tut-wait {
+  color: var(--akb-indigo);
+}
+.akb-tut-note {
+  color: #9a3412;
+  background: #fff0e6;
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+.akb-card.akb-tut-off {
+  opacity: 0.35;
+  filter: grayscale(0.7);
+}
+.akb-card.akb-glow-card {
+  border-color: var(--akb-gold);
+  animation: akb-card-glow 1.4s ease-in-out infinite;
+}
+@keyframes akb-card-glow {
+  50% {
+    box-shadow: 0 0 0 6px rgba(226, 178, 60, 0.55);
+  }
+}
+.akb-speed.akb-glow {
+  animation: akb-card-glow 1.4s ease-in-out infinite;
+}
+
+/* Help */
+.akb-help-btn {
+  appearance: none;
+  border: none;
+  border-radius: 12px;
+  background: var(--akb-indigo);
+  color: #fff;
+  font: 600 15px var(--akb-display);
+  height: 40px;
+  padding: 0 12px 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.akb-help-btn svg {
+  width: 24px;
+  height: 24px;
+}
+.akb-help-btn svg circle:first-child {
+  fill: #fff;
+}
+.akb-help-btn svg path {
+  stroke: var(--akb-indigo);
+}
+.akb-help-btn svg circle:last-child {
+  fill: var(--akb-indigo);
+}
+.akb-help-btn:hover,
+.akb-help-btn:focus-visible {
+  outline: 3px solid var(--akb-gold);
+  outline-offset: 2px;
+}
+.akb-help {
+  width: min(560px, 100%);
+  padding: 16px 18px;
+  max-height: calc(100% - 16px);
+  overflow: auto;
+}
+.akb-help-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.akb-help-q {
+  appearance: none;
+  text-align: left;
+  border: 2px solid #eadcc0;
+  background: #fff;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font: 600 16px/1.3 var(--akb-body);
+  color: var(--akb-ink);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+}
+.akb-help-q svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.akb-help-q span {
+  flex: 1;
+}
+.akb-help-q small {
+  font: 600 12px var(--akb-display);
+  color: #8a5a0e;
+  background: #fff3cf;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.akb-help-q.now {
+  border-color: var(--akb-gold);
+  background: #fffaf0;
+}
+.akb-help-q:hover,
+.akb-help-q:focus-visible {
+  border-color: var(--akb-indigo);
+  outline: none;
+}
+.akb-help-asked {
+  font: 600 17px var(--akb-display);
+  color: var(--akb-indigo);
+  margin: 14px 0 8px;
+}
+.akb-help-says {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  align-items: start;
+  background: #fff6dc;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.akb-help-says img {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #f6dcae, #e2a866);
+  border: 3px solid #fff;
+}
+.akb-help-says p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+}
+:root[data-text-size='large'] .akb-help-says p,
+:root[data-text-size='large'] .akb-help-q {
+  font-size: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .akb-card.akb-glow-card,
+  .akb-speed.akb-glow {
+    animation: none;
+    box-shadow: 0 0 0 4px rgba(226, 178, 60, 0.6);
+  }
+}
+
+@media (max-width: 720px) {
+  .akb-help-btn span {
+    display: none;
+  }
+  .akb-help-btn {
+    height: 34px;
+    padding: 0 6px;
+  }
+  .akb-help-says p {
+    font-size: 15px;
+  }
+}

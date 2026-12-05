@@ -102,6 +102,10 @@ export class LowpolyRenderer {
   private readonly keys = new Set<string>();
   private raf = 0;
   private elapsed = 0;
+  private readonly abort = new AbortController();
+  private readonly resizer: ResizeObserver;
+  /** Arrow keys and WASD pan the map; turn off while the keys do something else (placing a building). */
+  keysEnabled = true;
 
   constructor(
     readonly host: HTMLElement,
@@ -139,14 +143,22 @@ export class LowpolyRenderer {
     this.sun.castShadow = !this.opts.lowDetail;
     this.sun.shadow.mapSize.set(2048, 2048);
     const s = this.opts.shadowSize;
-    Object.assign(this.sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 200 });
+    Object.assign(this.sun.shadow.camera, {
+      left: -s,
+      right: s,
+      top: s,
+      bottom: -s,
+      near: 1,
+      far: 200,
+    });
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.setLighting(options.lighting ?? LIGHTING.day);
 
     if (this.builder) this.bindInput();
-    new ResizeObserver(() => this.resize()).observe(host);
+    this.resizer = new ResizeObserver(() => this.resize());
+    this.resizer.observe(host);
     this.resize();
   }
 
@@ -220,6 +232,18 @@ export class LowpolyRenderer {
     cancelAnimationFrame(this.raf);
   }
 
+  /** Stop drawing, let go of the canvas and the listeners, and free the GPU memory. */
+  dispose(): void {
+    this.stop();
+    this.abort.abort();
+    this.resizer.disconnect();
+    this.scene.traverse((o) => {
+      if (o instanceof THREE.Mesh || o instanceof THREE.InstancedMesh) o.geometry.dispose();
+    });
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+
   /** Draw one frame now (also used by tests and screenshots). */
   frame(): void {
     const dt = Math.min(this.clock.getDelta(), 0.1);
@@ -258,6 +282,7 @@ export class LowpolyRenderer {
   }
 
   private keyPan(dt: number): void {
+    if (!this.keysEnabled) return;
     const speed = this.view.distance * 0.9 * dt;
     let r = 0;
     let f = 0;
@@ -285,7 +310,11 @@ export class LowpolyRenderer {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('pointerdown', (e) => {
       el.setPointerCapture(e.pointerId);
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button });
+      pointers.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY,
+        button: e.button,
+      });
       pinch = 0;
     });
     el.addEventListener('pointermove', (e) => {
@@ -327,15 +356,22 @@ export class LowpolyRenderer {
       },
       { passive: false },
     );
-    window.addEventListener('keydown', (e) => {
-      const k = e.key.toLowerCase();
-      if (k === 'q') this.turn(-1);
-      else if (k === 'e') this.turn(1);
-      else if (k === '+' || k === '=') this.zoom(1 / 1.15);
-      else if (k === '-') this.zoom(1.15);
-      else this.keys.add(k);
-    });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => this.keys.clear());
+    const sig = { signal: this.abort.signal };
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+        if (document.querySelector('.modal-back')) return;
+        const k = e.key.toLowerCase();
+        if (k === 'q') this.turn(-1);
+        else if (k === 'e') this.turn(1);
+        else if (k === '+' || k === '=') this.zoom(1 / 1.15);
+        else if (k === '-') this.zoom(1.15);
+        else if (this.keysEnabled) this.keys.add(k);
+      },
+      sig,
+    );
+    window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()), sig);
+    window.addEventListener('blur', () => this.keys.clear(), sig);
   }
 }
