@@ -1,3 +1,4 @@
+import { arcadePanel, arcadeStart, type ArcadeRun } from '../../kit/arcade/arcade';
 import { lookFromAppearance, type CharacterLook } from '../../kit/art/characters';
 import { iconImg } from '../../kit/art/icons';
 import { paintPortrait, type Expression } from '../../kit/art/portraits';
@@ -329,12 +330,16 @@ export class Game {
     };
   }
 
+  /** The high-score run for the shift being played. */
+  private arcade: ArcadeRun | null = null;
+
   private async beginShift(): Promise<void> {
     this.titleEl?.remove();
     this.titleEl = null;
     this.world.reset();
     const run = this.freshRun(this.save.startStage);
     this.run = run;
+    this.arcade = arcadeStart('math-dash');
     this.world.setShelves(run.shelves.map((s) => s.sign));
     for (let i = 0; i < 7; i++) this.spawnBook();
     this.hud.hidden = false;
@@ -719,6 +724,7 @@ export class Game {
           stat('Time', `${mins}:${String(secs).padStart(2, '0')}`),
         ),
         top ? h('p', { class: 'md-tip' }, iconImg('bulb', '', 22), h('span', { text: PRACTICE_TIP[top] })) : null,
+        arcadePanel(this.arcade, run.score, { unit: 'points' }),
       ),
       h('footer', { class: 'md-over-foot' }, h('button', { class: 'btn', type: 'button', text: 'Title screen', onclick: () => {
         modal.close();

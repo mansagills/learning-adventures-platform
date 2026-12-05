@@ -1,3 +1,4 @@
+import { arcadeShow, arcadeStart, type ArcadeRun } from '../../kit/arcade/arcade';
 import { iconImg } from '../../kit/art/icons';
 import type { Expression } from '../../kit/art/portraits';
 import { bus } from '../../kit/core/events';
@@ -116,6 +117,8 @@ interface Flight {
   timeLeft: number;
   score: number;
   boss: Boss | null;
+  /** Meteor Run's high-score run. */
+  arcade: ArcadeRun | null;
 }
 
 /** Keeps each math fact on one line ("2 × ? = 12" never breaks after a sign) by joining it with no-break spaces. */
@@ -598,7 +601,7 @@ export class Game {
     this.bannerFace.src = who.portrait('smile');
     this.bannerFace.alt = who.name;
     this.fhud.dataset.kind = kind;
-    this.flight = { kind, sector, q: 0, problem: null as unknown as Problem, step: 0, tries: 0, hintRung: 0, recorded: false, between: true, stars: 0, rescued: 0, dust: 0, seed: this.save.seed, hint: null, pause: null, ended: false, timeLeft: kind === 'meteor' ? METEOR_SECONDS : Infinity, score: 0, boss: null };
+    this.flight = { kind, sector, q: 0, problem: null as unknown as Problem, step: 0, tries: 0, hintRung: 0, recorded: false, between: true, stars: 0, rescued: 0, dust: 0, seed: this.save.seed, hint: null, pause: null, ended: false, timeLeft: kind === 'meteor' ? METEOR_SECONDS : Infinity, score: 0, boss: null, arcade: kind === 'meteor' ? arcadeStart('multiplication-space-quest') : null };
     this.renderFlightHud();
     if (kind === 'boss') setTimeout(() => this.startBoss(), 700);
     else setTimeout(() => this.nextQuestion(), kind === 'meteor' ? 600 : 900);
@@ -898,6 +901,7 @@ export class Game {
       else audio.correct();
       await this.talk.say(this.speakers.rafi, towed ? TOWED : `Time! ${f.score} right ${f.score === 1 ? 'answer' : 'answers'} in ${METEOR_SECONDS} seconds.${isBest && f.score > 0 ? ' That is your new best!' : ` Your best is ${this.save.best}.`}`, 'proud');
       this.talk.end();
+      await arcadeShow(this.host, f.arcade, f.score, { unit: 'right answers' });
       this.leaveFlight();
       return;
     }

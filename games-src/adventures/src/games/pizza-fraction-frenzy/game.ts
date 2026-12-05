@@ -1,3 +1,4 @@
+import { arcadePanel, arcadeStart, type ArcadeRun } from '../../kit/arcade/arcade';
 import { iconImg } from '../../kit/art/icons';
 import type { Expression } from '../../kit/art/portraits';
 import { bus } from '../../kit/core/events';
@@ -107,6 +108,8 @@ interface Frenzy {
   locked: boolean;
   done: boolean;
   seed: number;
+  /** The high-score run, from the moment Go! is pressed. */
+  arcade: ArcadeRun | null;
 }
 
 export class Game {
@@ -870,7 +873,7 @@ export class Game {
       h('div', { class: 'fff-body' }, intro, play),
     );
     const modal = new Modal(this.host, root, () => this.closeFrenzy(), { closeOnBackdrop: false });
-    this.frenzy = { modal, score: 0, endsAt: Infinity, order: null as unknown as ServeProblem, target, choices, bar, scoreEl, locked: true, done: false, seed: this.save.seed };
+    this.frenzy = { modal, score: 0, endsAt: Infinity, order: null as unknown as ServeProblem, target, choices, bar, scoreEl, locked: true, done: false, seed: this.save.seed, arcade: null };
     speak(FRENZY_INTRO);
     startBtn.addEventListener('click', () => {
       const f = this.frenzy;
@@ -879,6 +882,7 @@ export class Game {
       intro.hidden = true;
       play.hidden = false;
       f.endsAt = performance.now() + FRENZY_SECONDS * 1000;
+      f.arcade = arcadeStart('pizza-fraction-frenzy');
       audio.play('frenzy');
       this.nextOrder();
       const tick = () => {
@@ -951,7 +955,7 @@ export class Game {
     const done = h('button', { class: 'btn', type: 'button', text: 'Done' });
     const line = `Time! You served ${score} loa${score === 1 ? 'f' : 'ves'}.${isBest && score > 0 ? ' That is your new best!' : ` Your best is ${this.save.best}.`}`;
     const body = f.modal.root.querySelector('.fff-body')!;
-    body.replaceChildren(h('div', { class: 'fff-frenzy-result' }, pix('loaf-icon-big', () => paintLoafIcon(), 5), h('p', { class: 'fff-result-line', text: line }), h('div', { class: 'fff-result-buttons' }, again, done)));
+    body.replaceChildren(h('div', { class: 'fff-frenzy-result' }, pix('loaf-icon-big', () => paintLoafIcon(), 5), h('p', { class: 'fff-result-line', text: line }), arcadePanel(f.arcade, score, { unit: 'loaves' }), h('div', { class: 'fff-result-buttons' }, again, done)));
     speak(line);
     again.addEventListener('click', () => {
       f.modal.close();

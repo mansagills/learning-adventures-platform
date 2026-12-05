@@ -29,6 +29,7 @@ export function GET(): Response {
   const sitemap: MetadataRoute.Sitemap = [
     page('', 'weekly', 1),
     page('/games', 'weekly', 0.9),
+    page('/arcade', 'daily', 0.6),
     ...subjects.map((subject) =>
       page(`/subjects/${subject.id}`, 'weekly', 0.8)
     ),

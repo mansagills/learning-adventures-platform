@@ -49,6 +49,8 @@ export interface RaceResult {
   stars: number;
   /** The way taken at the fork. */
   path?: string;
+  /** Seconds spent racing, from the start to the finish line (question stops don't count). */
+  seconds?: number;
   action: RaceAction;
 }
 
@@ -175,6 +177,7 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
   let path = trunkId;
   let phase: Phase = 'intro';
   let finished: Rock | null = null;
+  let raceSeconds = 0;
   let place: number | null = null;
   let stars = 0;
   let gatesAnswered = 0;
@@ -522,7 +525,7 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
       if (sent) return;
       sent = true;
       stopSpeaking();
-      opts.onDone?.({ track: track.id, rock, orderMet: met, place: place ?? 1, stars, path, action });
+      opts.onDone?.({ track: track.id, rock, orderMet: met, place: place ?? 1, stars, path, seconds: raceSeconds, action });
     };
     again.addEventListener('click', () => doneFn(stage ? 'pit' : 'again'));
     pit.addEventListener('click', () => doneFn(stage ? 'next' : 'pit'));
@@ -599,6 +602,7 @@ export function startRace(stage: HTMLElement, ui: HTMLElement, opts: RaceOptions
 
   lp.onFrame((dt, t) => {
     world.update(dt, t);
+    if (phase === 'race') raceSeconds += dt;
     frames++;
     fpsTime += dt;
     if (fpsTime > 1) {

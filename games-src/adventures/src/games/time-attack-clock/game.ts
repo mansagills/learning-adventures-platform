@@ -23,6 +23,7 @@ import { ATTACK_INTRO, ATTACK_SECONDS, CONTROLS_TIP_KEYS, CONTROLS_TIP_TOUCH, FI
 import { ATTACK_SONG, EVENING_SONG, TOWN_SONG } from './music';
 import { pix } from './pix';
 import { attackProblem, countOn, diagnoseSet, fmt, fmtDuration, makeProblem, medalFor, STATIONS, words, type Choice, type Misconception, type Problem, type Station, type Tier } from './problems';
+import { arcadePanel, arcadeStart, type ArcadeRun } from '../../kit/arcade/arcade';
 import { freshSave, store, type ClockSave } from './save';
 import { TownWorld, type Target } from './world';
 
@@ -111,6 +112,8 @@ interface Attack {
   locked: boolean;
   done: boolean;
   seed: number;
+  /** The high-score run, from the moment Go! is pressed. */
+  arcade: ArcadeRun | null;
 }
 
 export class Game {
@@ -717,7 +720,7 @@ export class Game {
       h('div', { class: 'tac-body' }, intro, play),
     );
     const modal = new Modal(this.host, root, () => this.closeAttack(), { closeOnBackdrop: false });
-    this.attack = { modal, score: 0, endsAt: Infinity, problem: null as unknown as Problem, clock, choices, bar, scoreEl, locked: true, done: false, seed: this.save.seed };
+    this.attack = { modal, score: 0, endsAt: Infinity, problem: null as unknown as Problem, clock, choices, bar, scoreEl, locked: true, done: false, seed: this.save.seed, arcade: null };
     speak(ATTACK_INTRO);
     startBtn.addEventListener('click', () => {
       const a = this.attack;
@@ -726,6 +729,7 @@ export class Game {
       intro.hidden = true;
       play.hidden = false;
       a.endsAt = performance.now() + ATTACK_SECONDS * 1000;
+      a.arcade = arcadeStart('time-attack-clock');
       audio.play('attack');
       this.nextAttack();
     });
@@ -804,7 +808,7 @@ export class Game {
     const line = `Time! You read ${score} clock${score === 1 ? '' : 's'}.${isBest && score > 0 ? ' That is your new best!' : ` Your best is ${this.save.best}.`}`;
     const note = medal ? `You win a ${medal} medal!` : 'Read 6 clocks to win a bronze medal.';
     const body = a.modal.root.querySelector('.tac-body')!;
-    body.replaceChildren(h('div', { class: 'tac-attack-result' }, medal ? pix(`medal-${medal}`, () => paintMedal(medal), 5, `${medal} medal`) : pix('clock-icon', () => paintClockIcon(), 5), h('p', { class: 'tac-result-line', text: line }), h('p', { text: note }), h('div', { class: 'tac-result-buttons' }, again, done)));
+    body.replaceChildren(h('div', { class: 'tac-attack-result' }, medal ? pix(`medal-${medal}`, () => paintMedal(medal), 5, `${medal} medal`) : pix('clock-icon', () => paintClockIcon(), 5), h('p', { class: 'tac-result-line', text: line }), h('p', { text: note }), arcadePanel(a.arcade, score, { unit: 'clocks' }), h('div', { class: 'tac-result-buttons' }, again, done)));
     speak(`${line} ${note}`);
     again.addEventListener('click', () => {
       a.modal.close();

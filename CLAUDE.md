@@ -50,6 +50,7 @@
 - Speed lesson: build big glows (256 pixels or wider) with ImageData, not one pixel at a time (see `feverPool` in `flight.ts`), and free each dive's graphics.
 
 Question wording rule (owner, 2026-10-10): short sentences, facts first, then one plain question, in words that match the picture and with no game jargon. `docs/M7_STAR_STATION_HANDOFF.md` (M7 is done) still has useful practical lessons for building a game in a world. Details: sections 2a, 4b, 6, 7, 7a and 7b of `docs/GAME_WORLDS_PROPOSAL.md`. The look development pages are in `games-src/adventures/lookdev/` and `src/lookdev/` (dev server only, left out of the build).
+- **UX-6 (arcade high scores, in review)**: eight games save top 10 scores with three letters (This week and All time), `/arcade` shows every top 3, `/arcade/admin` removes a score with `ARCADE_ADMIN_KEY`. Off until Upstash Redis is connected in Vercel (`docs/ARCADE_SETUP.md`). Code: `lib/arcade/`, `app/api/arcade/`, `components/arcade/`, and the kit's `src/kit/arcade/`. To give another game a board, see "Adding a game" in that doc.
 - **Open follow-ups** (not UX; do only when asked):
   - retire `demo/la-campus-demo` and its Vercel project `learning-adventures-platform-2mxb` in a separate PR
   - the owner will rotate the flagged `GEMINI_API_KEY` in Vercel
