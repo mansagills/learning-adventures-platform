@@ -7,6 +7,7 @@ import type { PlayableGame } from '@/lib/content/games';
 import type { Book } from '@/lib/content/books';
 import UiIcon from '@/components/icons/UiIcon';
 import SiteIcon from '@/components/icons/SiteIcon';
+import { trackEvent } from '@/lib/siteAnalytics';
 
 interface GamePlayerProps {
   game: PlayableGame;
@@ -26,6 +27,10 @@ export default function GamePlayer({ game, book }: GamePlayerProps) {
   const [loaded, setLoaded] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [finished, setFinished] = useState<{ score?: number } | null>(null);
+  // Count each game at most once per visit to its page, even if the frame
+  // reloads or the game reports finishing twice.
+  const countedOpen = useRef(false);
+  const countedFinish = useRef(false);
 
   // Track fullscreen changes (including the user pressing Escape)
   useEffect(() => {
@@ -41,13 +46,20 @@ export default function GamePlayer({ game, book }: GamePlayerProps) {
       if (event.origin !== window.location.origin) return;
       const data = event.data as { type?: string; score?: unknown } | null;
       if (data?.type !== 'game-complete') return;
+      if (!countedFinish.current) {
+        countedFinish.current = true;
+        trackEvent({
+          name: 'Game Finished',
+          data: { game: game.slug, subject: game.subject },
+        });
+      }
       setFinished({
         score: typeof data.score === 'number' ? data.score : undefined,
       });
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, []);
+  }, [game.slug, game.subject]);
 
   const toggleFullscreen = async () => {
     const el = frameWrapRef.current;
@@ -91,7 +103,16 @@ export default function GamePlayer({ game, book }: GamePlayerProps) {
             src={game.htmlPath}
             title={`${game.title} game`}
             className="absolute inset-0 h-full w-full border-0 bg-white"
-            onLoad={() => setLoaded(true)}
+            onLoad={() => {
+              setLoaded(true);
+              if (!countedOpen.current) {
+                countedOpen.current = true;
+                trackEvent({
+                  name: 'Game Opened',
+                  data: { game: game.slug, subject: game.subject },
+                });
+              }
+            }}
             allow="autoplay; fullscreen"
           />
         </div>

@@ -20,6 +20,7 @@ const NAV_LINKS = [
   ...(siteConfig.features.techPrep
     ? [{ href: '/tech-prep', label: 'Tech Prep' }]
     : []),
+  { href: '/teachers', label: 'Teachers' },
   { href: '/blog', label: 'Blog' },
   { href: '/about', label: 'About' },
 ];

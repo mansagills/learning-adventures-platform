@@ -29,6 +29,9 @@ export function generateMetadata({ params }: GamePageProps) {
     title: `${game.title} | Free ${getSubject(game.subject)?.name ?? ''} Game | Learning Adventures`,
     description: `${game.description} Free to play for grades ${game.grades}.`,
     path: `/games/${game.slug}`,
+    // Share a game and the link preview shows that game's own picture.
+    image: game.thumbnail,
+    imageSize: { width: 640, height: 400 },
   });
 }
 

@@ -8,7 +8,7 @@
 
 export const siteConfig = {
   name: 'Learning Adventures',
-  tagline: 'Play. Read. Explore.',
+  tagline: 'Play. Learn. Explore.',
 
   features: {
     /**
