@@ -7,19 +7,25 @@ import * as THREE from 'three';
 import { LIGHTING, type Lighting, LowpolyRenderer } from '../kit/render/lowpolyRenderer';
 import { h } from '../kit/ui/dom';
 import { ModelBuilder } from '../kit/world/lowpoly/shapes';
-import { CAST, ROCK_FORMS } from '../games/rock-cycle-racing/content';
+import { CAST, ROCK_FORMS, TRACK_WORDS } from '../games/rock-cycle-racing/content';
 import type { Rock } from '../games/rock-cycle-racing/cycle';
 import { buildMap } from '../games/rock-cycle-racing/map';
 import { anaQuispe, beaLindqvist, blaze, noorRahman, racer, rangerTala, scree, sioneTaufa } from '../games/rock-cycle-racing/models';
 import { startRace } from '../games/rock-cycle-racing/race';
 import { buildWorld } from '../games/rock-cycle-racing/scene';
-import { buildTestTrack } from '../games/rock-cycle-racing/tracks';
+import { pickQuestion } from '../games/rock-cycle-racing/problems';
+import { buildTestTrack, buildTrack, type TrackId } from '../games/rock-cycle-racing/tracks';
+import { mulberry32 } from '../kit/core/rng';
 
 /**
  * Look preview for Rock Cycle Racing (not shipped; open with
  * `npx vite --port 5179` at /lookdev/rocks/):
- *   #play             the test track (the Lava Run's vent and its fork)
+ *   #play             Inside the Volcano (the Lava Run's first track)
  *   #play-basalt      the same, with the basalt Order Card
+ *   #play-island      Island Volcano (the Lava Run's second track)
+ *   #play-canyon      Down the Canyon (the River Run's first track)
+ *   #play-desert      Desert Winds (the River Run's second track)
+ *   Add a rock name (-pumice, -mud) to change the Order Card, -easy for easy mode.
  *   #cast             the cast and the racer's rock forms
  *   #canyon           the canyon and the volcano from above
  *   #canyon-dusk, #canyon-night
@@ -31,6 +37,9 @@ import { buildTestTrack } from '../games/rock-cycle-racing/tracks';
 const PAGES: Array<[string, string]> = [
   ['play', 'Test track'],
   ['play-basalt', 'Test track, basalt order'],
+  ['play-island', 'Island Volcano'],
+  ['play-canyon', 'Down the Canyon'],
+  ['play-desert', 'Desert Winds'],
   ['cast', 'The cast and rock forms'],
   ['canyon', 'The canyon by day'],
   ['canyon-dusk', 'The canyon at dusk'],
@@ -234,8 +243,28 @@ function showMap(): void {
 
 // ── The test track ──
 
+const PLAY_TRACKS: Record<string, TrackId> = { island: 'lava-2', canyon: 'river-1', desert: 'river-2' };
+
 function showPlay(): void {
-  const debug = startRace(stage, ui, { order: flags.has('basalt') ? 'basalt' : 'granite', lighting, low, steady: flags.has('steady') });
+  const id = ([...flags].map((f) => PLAY_TRACKS[f]).find(Boolean) ?? 'lava-1') as TrackId;
+  const track = buildTrack(id);
+  const words = TRACK_WORDS[id];
+  const order = words.orders.find((r) => flags.has(r)) ?? (id === 'lava-1' ? 'granite' : words.orders[0]);
+  const r = mulberry32(7);
+  const recent: string[] = [];
+  const debug = startRace(stage, ui, {
+    track: id,
+    order,
+    lighting,
+    low,
+    steady: flags.has('steady'),
+    easy: flags.has('easy'),
+    ask: () => {
+      const q = pickQuestion(track.leg, 1, r, recent);
+      recent.push(q.id);
+      return q;
+    },
+  });
   window.__rcr = debug;
   // The page switcher folds into one small button, so it stays out of the race.
   const fold = h('details', { class: 'rcr-nav-fold rcr-panel' }, h('summary', {}, 'Pages'), nav());

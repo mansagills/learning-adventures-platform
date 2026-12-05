@@ -37,7 +37,7 @@ const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => add(a, scale(sub(b, a), t));
 export const vec = { add, sub, scale, dot, cross, len, norm, lerp };
 
 /** What kind of ground a stretch of track is (it changes how it is drawn). */
-export type TrackKind = 'tunnel' | 'surface' | 'lava';
+export type TrackKind = 'tunnel' | 'surface' | 'lava' | 'water';
 
 export interface PathSpec {
   id: string;

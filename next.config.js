@@ -78,6 +78,11 @@ const nextConfig = {
         destination: '/games/pollution-solution-squad',
         permanent: true,
       },
+      {
+        source: '/games/volcano-explorer-lab',
+        destination: '/games/rock-cycle-racing',
+        permanent: true,
+      },
     ];
   },
   async headers() {
