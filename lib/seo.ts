@@ -28,8 +28,7 @@ export function generateOrganizationSchema(): OrganizationSchema {
     name: 'Learning Adventures',
     url: 'https://learningadventures.org',
     logo: 'https://learningadventures.org/logo.png',
-    description:
-      'Free educational mini-games for kids in grades K–5.',
+    description: 'Free educational mini-games for kids in grades K–5 and up.',
     foundingDate: '2024',
   };
 }
@@ -40,8 +39,7 @@ export function generateWebSiteSchema(): WebSiteSchema {
     '@type': 'WebSite',
     name: 'Learning Adventures',
     url: 'https://learningadventures.org',
-    description:
-      'Free math, science, reading and history games for grades K–5.',
+    description: 'Free math, science and history games for grades K–5 and up.',
     publisher: {
       '@type': 'Organization',
       name: 'Learning Adventures',
@@ -57,29 +55,34 @@ export function createJSONLD(
 
 // SEO metadata helpers
 export const seoConfig = {
-  defaultTitle:
-    'Learning Adventures | Free Learning Games for Kids',
+  defaultTitle: 'Learning Adventures | Free Learning Games for Kids',
   defaultDescription:
-    'Free math, science, reading and history mini-games for grades K–5. No sign-up needed.',
+    'Free math, science and history mini-games for grades K–5 and up. No sign-up needed.',
   defaultImage: '/og-image.png',
   siteUrl: 'https://learningadventures.org',
-  twitterHandle: '@learningadventures',
 };
 
 export function generateMetadata({
   title = seoConfig.defaultTitle,
   description = seoConfig.defaultDescription,
   image = seoConfig.defaultImage,
+  imageSize = { width: 1200, height: 630 },
   path = '',
 }: {
   title?: string;
   description?: string;
+  /** The picture shown when the page is shared (a link preview) */
   image?: string;
+  /** Its size in pixels (game card pictures are 640 by 400) */
+  imageSize?: { width: number; height: number };
   path?: string;
 } = {}) {
   const url = `${seoConfig.siteUrl}${path}`;
 
   return {
+    // Turns picture paths like /og-image.png into full addresses, which
+    // link previews on other sites need.
+    metadataBase: new URL(seoConfig.siteUrl),
     title,
     description,
     openGraph: {
@@ -90,8 +93,8 @@ export function generateMetadata({
       images: [
         {
           url: image,
-          width: 1200,
-          height: 630,
+          width: imageSize.width,
+          height: imageSize.height,
           alt: title,
         },
       ],
@@ -103,7 +106,6 @@ export function generateMetadata({
       title,
       description,
       images: [image],
-      site: seoConfig.twitterHandle,
     },
     alternates: {
       canonical: url,

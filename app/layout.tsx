@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import localFont from 'next/font/local';
 import './globals.css';
 import GameRegistryInitializer from '@/components/GameRegistryInitializer';
@@ -116,16 +117,10 @@ export default function RootLayout({
           </div>
         </Providers>
 
-        {/* Analytics initialization stub */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              // Analytics initialization would go here
-              // Example: gtag('config', 'GA_MEASUREMENT_ID');
-              console.log('Analytics initialized');
-            `,
-          }}
-        />
+        {/* Vercel Web Analytics: anonymous page counts with no cookies.
+            It only collects on the live site after Web Analytics is
+            turned on for the project in the Vercel dashboard. */}
+        <Analytics />
       </body>
     </html>
   );

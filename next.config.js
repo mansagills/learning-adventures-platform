@@ -14,6 +14,11 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/blog/welcome-to-learning-adventures',
+        destination: '/blog/meet-learning-adventures',
+        permanent: true,
+      },
+      {
         source: '/games/number-monster-feeding',
         destination: '/games/counting-carnival',
         permanent: true,
