@@ -13,7 +13,7 @@ import { Paint, ramp, type DrawOpts, type Ramp } from '../shade';
  * player's creature faces right and the wild one faces left (a flipped copy).
  */
 
-export type BodyShape = 'drop' | 'snail' | 'bun' | 'moth' | 'owl' | 'dino';
+export type BodyShape = 'drop' | 'snail' | 'bun' | 'moth' | 'owl' | 'dino' | 'hopper' | 'beetle' | 'bird' | 'sprout' | 'fox' | 'newt';
 
 export interface BodyPlan {
   shape: BodyShape;
@@ -316,7 +316,197 @@ function dino(c: Ctx, plan: BodyPlan): void {
   cheek(c, 24.2, 9.6);
 }
 
-const SHAPES: Record<BodyShape, (c: Ctx, plan: BodyPlan) => void> = { drop, snail, bun, moth, owl, dino };
+/** Puddlehop: a round pond hopper with big back legs and a lily-pad cap. */
+function hopper(c: Ctx, plan: BodyPlan): void {
+  const skin = ramp(plan.colors[0]);
+  const belly = ramp(plan.colors[1]);
+  const cap = ramp(plan.colors[2] ?? '#4f9a4a');
+  // folded back legs on both sides
+  E(c, 8, 25, 4.6, 3.6, skin, { form: 'sphere', sep: true });
+  E(c, 24, 25.5, 3.6, 3, skin, { form: 'sphere', sep: true });
+  foot(c, 5.5, skin);
+  foot(c, 26.5, skin);
+  // a wide, squat body
+  E(c, 16, 21, 10, 7.5, skin, { sep: true });
+  E(c, 17, 24, 6.5, 4, belly, { form: 'sphere', bias: 0.2 });
+  // eye bumps on top of the head
+  E(c, 11.5, 12.5, 3.8, 3.6, skin);
+  E(c, 21, 12.5, 3.8, 3.6, skin);
+  // the lily pad cap, with its notch
+  E(c, 16.5, 9, 6.5, 1.8, cap, { form: 'sphere', bias: 0.2, sep: true });
+  const { p, s } = c;
+  for (let i = 0; i < 2.2; i += 0.5) p.pix((17 + i) * s, (8.6 + c.bob) * s, '#2a5a2a');
+  // a little drip falling off the cap
+  E(c, 23.5, 7.4, 0.8, 1, ramp('#9fd0ee'), { form: 'flat', level: 3 });
+  if (plan.pattern !== 'none')
+    for (const [x, y] of [[9, 18.5], [11, 21], [22.5, 18]]) E(c, x, y, 0.9, 0.7, cap, { form: 'flat', level: 2 });
+  eye(c, 11.5, 12.5, 2.3, plan.eyes);
+  eye(c, 21, 12.5, 2.3, plan.eyes);
+  cheek(c, 10, 18);
+  cheek(c, 23, 18);
+  smile(c, 13.5, 17.5, 5);
+}
+
+/** Thimblebug: a small beetle whose shell is a sewing thimble, with a thread tail. */
+function beetle(c: Ctx, plan: BodyPlan): void {
+  const shell = ramp(plan.colors[0], { spread: 1.1 });
+  const face = ramp(plan.colors[1]);
+  const thread = ramp(plan.colors[2] ?? '#c2417a');
+  const leg = ramp('#3a2a40');
+  // six little legs
+  for (const x of [9, 15, 21]) C(c, x, 25, x - 1, 29, 0.7, leg);
+  foot(c, 8, leg);
+  foot(c, 20, leg);
+  // a loop of thread trailing behind
+  C(c, 5, 23, 2.5, 26, 0.6, thread);
+  C(c, 2.5, 26, 4, 28.5, 0.6, thread);
+  // head at the front (right)
+  E(c, 24, 20, 5, 4.8, face, { sep: true });
+  // antennae with little bobbles
+  C(c, 24, 15.5, 25.5, 11, 0.45, leg);
+  C(c, 26.5, 16, 29, 12.5, 0.45, leg);
+  E(c, 25.5, 10.6, 1, 1, thread, { form: 'sphere' });
+  E(c, 29, 12, 1, 1, thread, { form: 'sphere' });
+  // the thimble shell: a tall rounded dome with rows of dimples
+  E(c, 14, 19, 9, 8, shell, { sep: true });
+  E(c, 14, 25.5, 9.4, 1.6, shell, { form: 'cylH', bias: -0.2 });
+  const { p, s } = c;
+  for (let row = 0; row < 4; row++)
+    for (let x = 8 + (row % 2); x <= 20; x += 2.2) {
+      const y = 15 + row * 2.6;
+      const dx = (x - 14) / 9;
+      const dy = (y - 19) / 8;
+      if (dx * dx + dy * dy < 0.8) p.pix(x * s, (y + c.bob) * s, 'rgba(28,20,48,0.45)');
+    }
+  eye(c, 23, 19, 1.7, plan.eyes);
+  eye(c, 27, 19, 1.7, plan.eyes);
+  cheek(c, 27.5, 22.5);
+  smile(c, 23.5, 22, 2.4);
+}
+
+/** Commawren: a tiny round bird whose tail curls like a comma. */
+function bird(c: Ctx, plan: BodyPlan): void {
+  const feather = ramp(plan.colors[0]);
+  const breast = ramp(plan.colors[1]);
+  const accent = ramp(plan.colors[2] ?? '#2c4a8c');
+  const beak = ramp('#f0a83a');
+  // thin legs
+  C(c, 14, 25, 13, 29, 0.5, beak);
+  C(c, 18, 25, 18.5, 29, 0.5, beak);
+  foot(c, 12.5, beak);
+  foot(c, 19, beak);
+  // the comma tail: a round blob with a curling stroke, up behind the body
+  E(c, 6, 9.5, 3.4, 3.4, accent, { form: 'sphere', sep: true });
+  C(c, 5.5, 12, 7, 16.5, 1.3, accent);
+  C(c, 7, 16.5, 9.5, 19, 1.3, accent);
+  // round body
+  E(c, 15.5, 18, 9, 8.5, feather, { dither: true, sep: true });
+  E(c, 18, 21, 5.5, 5, breast, { form: 'sphere', bias: 0.2 });
+  // a folded wing
+  E(c, 12, 18.5, 4.5, 3.4, feather, { form: 'sphere', bias: -0.15, sep: true });
+  const { p, s } = c;
+  for (let i = 0; i < 3; i++) p.pix((10 + i * 1.5) * s, (19.5 + c.bob) * s, 'rgba(28,20,48,0.4)');
+  // a little head crest
+  P(c, [[15, 10.5], [16.5, 6.5], [18.5, 10]], accent);
+  // beak at the front
+  P(c, [[23.5, 14], [27.5, 15.4], [23.5, 16.6]], beak, { form: 'flat', level: 3 });
+  eye(c, 19, 14, 1.9, plan.eyes);
+  cheek(c, 21, 17.5);
+}
+
+/** Fernling: a little sprout with a curled fern on its head and leaf arms. */
+function sprout(c: Ctx, plan: BodyPlan): void {
+  const leaf = ramp(plan.colors[0]);
+  const body = ramp(plan.colors[1]);
+  const flower = ramp(plan.colors[2] ?? '#f2c14e');
+  // root feet
+  foot(c, 12, body);
+  foot(c, 20, body);
+  // the curled fern frond growing from the top, rolling forward
+  C(c, 15, 11, 13.5, 4.5, 1.1, leaf);
+  const { p, s } = c;
+  for (let a = 0; a < Math.PI * 2.4; a += 0.1) {
+    const rr = 3.4 - a * 0.42;
+    p.dot((16.5 + Math.cos(a + Math.PI) * rr) * s, (4.5 + c.bob - Math.sin(a + Math.PI) * rr) * s, leaf, 1);
+  }
+  // little leaflets along the frond
+  for (const [x, y] of [[12, 8], [15.5, 7], [12.5, 5.5]]) E(c, x, y, 1.4, 0.8, leaf, { form: 'sphere' });
+  // a seed-shaped body
+  E(c, 16, 20, 7.5, 8.5, body, { sep: true });
+  E(c, 17, 23, 4.5, 4, body, { form: 'sphere', bias: 0.25 });
+  // leaf arms
+  P(c, [[9, 19], [3.5, 16.5], [8.5, 22]], leaf, { form: 'sphere' });
+  P(c, [[23, 19], [28.5, 16.5], [23.5, 22]], leaf, { form: 'sphere' });
+  // a tiny flower bud
+  E(c, 20.5, 12.5, 1.3, 1.3, flower, { form: 'sphere' });
+  if (plan.pattern !== 'none') for (const [x, y] of [[11, 22], [12.5, 25]]) E(c, x, y, 0.6, 0.9, leaf, { form: 'flat', level: 2 });
+  eye(c, 13.5, 18, 1.9, plan.eyes);
+  eye(c, 19.5, 18, 1.9, plan.eyes);
+  cheek(c, 11.5, 21.5);
+  cheek(c, 21.5, 21.5);
+  smile(c, 15, 21, 2.5);
+}
+
+/** Hushfox: a quiet fox with tall ears, a night-sky tail and a lantern-glow tail tip. */
+function fox(c: Ctx, plan: BodyPlan): void {
+  const fur = ramp(plan.colors[0]);
+  const cream = ramp(plan.colors[1]);
+  const tip = ramp(plan.colors[2] ?? '#f2c14e');
+  // a big fluffy tail curling up behind
+  E(c, 6, 19, 4.6, 7, fur, { form: 'sphere', sep: true, dither: true });
+  E(c, 5, 11.5, 3.2, 3.2, tip, { form: 'sphere', bias: 0.2 });
+  foot(c, 12, fur);
+  foot(c, 20, fur);
+  // sitting body
+  E(c, 15, 21.5, 7.5, 7, fur, { sep: true });
+  E(c, 17, 23, 4, 4.8, cream, { form: 'sphere', bias: 0.2 });
+  // head with tall ears
+  P(c, [[13, 10], [13.5, 2.5], [17.5, 8]], fur);
+  P(c, [[20, 8], [24, 2.5], [24.5, 10]], fur);
+  P(c, [[14.2, 8.8], [14.4, 4.8], [16.3, 8]], cream, { form: 'flat', level: 2 });
+  P(c, [[21.3, 8], [23.4, 4.8], [23.4, 8.8]], cream, { form: 'flat', level: 2 });
+  E(c, 19, 12, 6.5, 5, fur, { sep: true });
+  // a pointed cream snout
+  P(c, [[19, 12.5], [27.5, 14], [19, 16.5]], cream, { form: 'sphere' });
+  const { p, s } = c;
+  p.pix(27 * s, (13.6 + c.bob) * s, INK);
+  p.pix(27.5 * s, (13.6 + c.bob) * s, INK);
+  if (plan.pattern !== 'none') for (const [x, y] of [[8, 16], [6.5, 21], [9, 24]]) p.pix(x * s, (y + c.bob) * s, '#fff2a0');
+  eye(c, 17, 11.5, 1.6, plan.eyes);
+  eye(c, 21.5, 11.5, 1.6, plan.eyes);
+  cheek(c, 16, 14.5);
+  smile(c, 21.5, 15.4, 2);
+}
+
+/** Mistnewt: a long little newt with frilly gills and a wisp of mist for a tail. */
+function newt(c: Ctx, plan: BodyPlan): void {
+  const skin = ramp(plan.colors[0]);
+  const belly = ramp(plan.colors[1]);
+  const frill = ramp(plan.colors[2] ?? '#e58a7a');
+  const mist = ramp('#dfe6f4');
+  // the misty tail trailing off to the left
+  C(c, 10, 24, 3, 22, 2.2, skin, { form: 'cylH' });
+  for (const [x, y, r] of [[2, 20.5, 1.8], [-0.2, 18.5, 1.3], [1.6, 17, 0.9]] as const) E(c, x, y, r, r, mist, { form: 'flat', level: 3 });
+  // four little legs
+  for (const x of [10, 14, 19, 23]) C(c, x, 25, x + (x < 16 ? -1 : 1), 28.5, 0.9, skin);
+  foot(c, 9, skin);
+  foot(c, 24, skin);
+  // long low body
+  C(c, 9, 23, 22, 22, 4.4, skin, { form: 'cylH', sep: true });
+  C(c, 11, 25.5, 21, 25, 2, belly, { form: 'cylH', bias: 0.2 });
+  // round head up front
+  E(c, 23.5, 17, 5.6, 5, skin, { sep: true });
+  // frilly gills behind the head
+  for (const [x, y] of [[18.5, 12], [17, 14.5], [17.5, 17.5]]) E(c, x, y, 2, 1, frill, { form: 'sphere' });
+  if (plan.pattern !== 'none')
+    for (const [x, y] of [[12, 20.5], [15.5, 20], [19, 20.5]]) E(c, x, y, 0.9, 0.9, belly, { form: 'flat', level: 3 });
+  eye(c, 22.5, 15.5, 1.8, plan.eyes);
+  eye(c, 26.5, 15.5, 1.8, plan.eyes);
+  cheek(c, 27.5, 19);
+  smile(c, 22.5, 19, 3);
+}
+
+const SHAPES: Record<BodyShape, (c: Ctx, plan: BodyPlan) => void> = { drop, snail, bun, moth, owl, dino, hopper, beetle, bird, sprout, fox, newt };
 
 /**
  * Paint a creature. `size` is the sprite's width and height in pixels

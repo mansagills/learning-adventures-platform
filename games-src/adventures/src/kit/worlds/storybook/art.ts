@@ -326,7 +326,7 @@ export function paintLantern(lit = true): PixelBuffer {
 }
 
 /** The giant open book on the horizon (two page hills and a ribbon). */
-function paintGiantBook(w: number, h: number): PixelBuffer {
+export function paintGiantBook(w: number, h: number): PixelBuffer {
   const p = new Paint(w, h);
   const page = ramp('#f4ead0', { spread: 0.7 });
   const cover = ramp('#8a3a3a');
@@ -355,8 +355,12 @@ function paintGiantBook(w: number, h: number): PixelBuffer {
 /**
  * Meadow Margins, the first region: a meadow in the margin of a giant open
  * book, with two battle spots in trimmed grass. 320 x 180.
+ *
+ * `region` 'woods' paints Whisper Woods instead: a mossy glade under tall ink
+ * trees, with mist, ferns and glowing mushrooms, and a lantern-lit path.
  */
-export function paintMeadowBackdrop(w = 320, h = 180, time: 'day' | 'evening' = 'day'): BattleBackdrop {
+export function paintMeadowBackdrop(w = 320, h = 180, time: 'day' | 'evening' = 'day', region: 'meadow' | 'woods' = 'meadow'): BattleBackdrop {
+  if (region === 'woods') return paintWoodsBackdrop(w, h, time);
   const b = new PixelBuffer(w, h);
   const evening = time === 'evening';
   const horizon = Math.round(h * 0.5);
@@ -436,6 +440,65 @@ export function paintMeadowBackdrop(w = 320, h = 180, time: 'day' | 'evening' = 
   b.blit(paintLantern(evening), Math.round(w * 0.04), ground - 22);
   b.blit(paintLantern(evening), Math.round(w * 0.93), ground - 18);
   // the two battle spots: rings of trimmed grass with an ink border
+  const you = { x: Math.round(w * 0.27), y: Math.round(h * 0.86) };
+  const foe = { x: Math.round(w * 0.72), y: Math.round(h * 0.63) };
+  paintPad(b, you.x, you.y, 46, 12, evening);
+  paintPad(b, foe.x, foe.y, 40, 10, evening);
+  return { art: b, you, foe };
+}
+
+/** Whisper Woods: a glade inside tall ink trees (see paintMeadowBackdrop). */
+function paintWoodsBackdrop(w: number, h: number, time: 'day' | 'evening'): BattleBackdrop {
+  const b = new PixelBuffer(w, h);
+  const evening = time === 'evening';
+  const horizon = Math.round(h * 0.5);
+  // a green-gold sky through the leaves
+  bands(b, evening ? ['#24264e', '#2c3060', '#343a6a', '#3e4a6e', '#4a5a6e', '#5a6a6a'] : ['#7fae8a', '#92bc90', '#a6c896', '#bcd29c', '#d2dca6', '#e6e4b6'], 0, horizon + 6);
+  // the far trees: a wall of soft round crowns with an ink edge
+  const far = evening ? '#2e4a48' : '#5f8a5a';
+  for (let x = 0; x < w; x++) {
+    const top = Math.round(horizon - 34 + Math.sin(x / 9) * 6 + Math.sin(x / 3.7) * 3 + hash(Math.floor(x / 5), 3, 4) * 4);
+    for (let y = top; y < horizon + 12; y++) b.set(x, y, y === top ? INK : far);
+  }
+  // light shafts between the trees (day) or floating motes (evening)
+  for (let k = 0; k < 5; k++) {
+    const x0 = Math.round(w * (0.1 + k * 0.2 + hash(k, 1, 8) * 0.06));
+    for (let y = 0; y < horizon + 10; y++)
+      for (let d = 0; d < 6; d++) {
+        const x = x0 + d + Math.round(y * 0.35);
+        if ((x + y) % 2 === 0 && x < w) b.set(x, y, evening ? (y % 9 === 0 ? '#7fb2ff' : b.get(x, y) ?? far) : mixHex(b.get(x, y) ?? '#d2dca6', '#fff6c8', 0.35));
+      }
+  }
+  // the near trees: big ink trees at both sides
+  const trees: Array<[number, number, number, string]> = [
+    [-0.06, horizon - 56, 62, '#3f7a3a'],
+    [0.16, horizon - 40, 44, '#4f8a36'],
+    [0.5, horizon - 44, 46, '#3f7a3a'],
+    [0.82, horizon - 58, 64, '#4f8a36'],
+  ];
+  trees.forEach(([fx, y, tw, c], i) => b.blit(paintInkTree(tw, evening ? mixHex(c, '#2a3a68', 0.45) : c, i + 3), Math.round(fx * w), y));
+  // the mossy floor
+  const ground = horizon + 18;
+  bands(b, evening ? ['#2e4a40', '#2a453a', '#264036', '#223a30'] : ['#5f9a4e', '#58924a', '#508a44', '#4a8240'], ground, h);
+  b.hline(0, w - 1, ground, mixHex(INK, '#4f8a44', 0.3));
+  // ferns: little fans of strokes
+  for (let i = 0; i < 26; i++) {
+    const x = Math.floor(hash(i, 6, 41) * w);
+    const y = ground + 6 + Math.floor(hash(i, 7, 41) * (h - ground - 8));
+    for (let a = -3; a <= 3; a++) for (let k = 0; k < 6; k++) b.set(x + a * k * 0.35, y - k, evening ? '#1e3a2c' : '#3f7a34');
+  }
+  // glowing mushrooms (blue at lantern time, pale by day)
+  for (let i = 0; i < 12; i++) {
+    const x = Math.floor(hash(i, 8, 43) * w);
+    const y = ground + 5 + Math.floor(hash(i, 9, 43) * (h - ground - 8));
+    b.vline(x, y - 2, y, '#efe2c4');
+    b.hline(x - 2, x + 2, y - 3, evening ? '#7fb2ff' : '#e58a7a');
+    b.hline(x - 1, x + 1, y - 4, evening ? '#bcd6ff' : '#f2a89a');
+  }
+  // low mist over the floor
+  for (let y = ground; y < ground + 14; y++)
+    for (let x = 0; x < w; x++) if ((x + y) % 3 === 0 && Math.sin(x / 17 + y / 4) > 0.2) b.set(x, y, mixHex(b.get(x, y) ?? '#508a44', evening ? '#8a9ac8' : '#e8efe0', 0.4));
+  b.blit(paintLantern(evening), Math.round(w * 0.42), ground - 24);
   const you = { x: Math.round(w * 0.27), y: Math.round(h * 0.86) };
   const foe = { x: Math.round(w * 0.72), y: Math.round(h * 0.63) };
   paintPad(b, you.x, you.y, 46, 12, evening);

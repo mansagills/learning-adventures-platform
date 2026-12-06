@@ -2,6 +2,7 @@ import { audio } from '../../kit/systems/audio';
 import { speak } from '../../kit/systems/speech';
 import { h } from '../../kit/ui/dom';
 import { paintMeadowBackdrop, type BattleBackdrop } from '../../kit/worlds/storybook/art';
+import type { BodyPlan } from '../../kit/worlds/storybook/creatures';
 import { creatureShadow, paintCreature, type CreatureFrame } from '../../kit/worlds/storybook/creatures';
 import { CREATURE, RARITY } from './creatures';
 import * as R from './rules';
@@ -15,7 +16,20 @@ import { WORD, type Word } from './words';
 
 export interface BattleSetup {
   team: string[];
-  foe: string;
+  /** One wild creature, or a trainer's team (two or three, one after another). */
+  foe: string | string[];
+  /** A trainer battle: no befriending, the trainer's name on the foe's tag. */
+  trainer?: string;
+  /** The wild creature is already on your team: a friendly practice battle, no bond words. */
+  owned?: boolean;
+  /** Where the battle is (the backdrop). */
+  region?: 'meadow' | 'woods';
+  /** Nicknames for your creatures (Inkpip can be given one when it hatches). */
+  names?: Record<string, string>;
+  /** Different colors for your creatures (Inkpip's ink color). */
+  bodies?: Record<string, BodyPlan>;
+  /** Every answer, for the Word Book (mastery) and the Rare Glow. `clean` = right first time with no hint. */
+  onAnswer?: (wordId: string, skill: R.Skill, right: boolean, clean: boolean) => void;
   /** Fix the question level (the preview's level buttons), or let the learner model choose. */
   level?: R.Level;
   learner?: R.Learner;
@@ -23,7 +37,8 @@ export interface BattleSetup {
   time?: 'day' | 'evening';
 }
 
-export type BattleEnd = 'befriended' | 'lost';
+/** befriended: a wild creature joined; won: a trainer (or a creature you already have) was beaten; lost: your team napped. */
+export type BattleEnd = 'befriended' | 'won' | 'lost';
 
 type Side = 'you' | 'foe';
 
@@ -103,9 +118,9 @@ export class BattleScreen {
     this.b = R.newBattle(setup.team, setup.foe);
     this.learner = setup.learner ?? R.newLearner();
     this.rnd = R.seeded(setup.seed ?? (Date.now() & 0xffff));
-    this.bd = paintMeadowBackdrop(W, H, setup.time ?? 'day');
+    this.bd = paintMeadowBackdrop(W, H, setup.time ?? 'day', setup.region ?? 'meadow');
     this.bg = this.bd.art.toCanvas(1);
-    this.canvas = h('canvas', { class: 'wb-canvas', width: W, height: H, role: 'img', 'aria-label': 'The battle in the meadow' });
+    this.canvas = h('canvas', { class: 'wb-canvas', width: W, height: H, role: 'img', 'aria-label': setup.region === 'woods' ? 'The battle in Whisper Woods' : 'The battle in the meadow' });
     this.ctx = this.canvas.getContext('2d')!;
     this.ctx.imageSmoothingEnabled = false;
     this.pops = h('div', { class: 'wb-pops', 'aria-hidden': 'true' });
@@ -137,12 +152,19 @@ export class BattleScreen {
 
   // ------------------------------------------------------------------ drawing
 
+  /** A creature's name: your creatures can have nicknames. */
+  private nameOf(id: string, side: Side = 'you'): string {
+    return (side === 'you' && this.setup.names?.[id]) || CREATURE[id].name;
+  }
+
   private sprite(id: string, frame: CreatureFrame, facing: 'left' | 'right'): HTMLCanvasElement {
+    const mine = facing === 'right';
     const key = `${id}-${frame}-${facing}`;
     let c = this.sprites.get(key);
     if (!c) {
       const size = CREATURE[id].rarity === 'legendary' ? 64 : 48;
-      c = paintCreature(CREATURE[id].body, size, frame, facing).toCanvas(1);
+      const body = (mine && this.setup.bodies?.[id]) || CREATURE[id].body;
+      c = paintCreature(body, size, frame, facing).toCanvas(1);
       this.sprites.set(key, c);
     }
     return c;
@@ -242,12 +264,13 @@ export class BattleScreen {
       const c = CREATURE[f.id];
       const r = RARITY[c.rarity];
       const pct = Math.round((f.energy / f.max) * 100);
-      const bar = h('div', { class: `wb-bar ${pct <= 25 ? 'low' : pct <= 50 ? 'mid' : ''}`, role: 'meter', 'aria-label': `${c.name}'s energy`, 'aria-valuemin': 0, 'aria-valuemax': f.max, 'aria-valuenow': f.energy }, h('i', {}));
+      const bar = h('div', { class: `wb-bar ${pct <= 25 ? 'low' : pct <= 50 ? 'mid' : ''}`, role: 'meter', 'aria-label': `${this.nameOf(f.id, side)}'s energy`, 'aria-valuemin': 0, 'aria-valuemax': f.max, 'aria-valuenow': f.energy }, h('i', {}));
       (bar.firstChild as HTMLElement).style.width = `${pct}%`;
-      const rar = h('span', { class: 'wb-rarity', text: side === 'foe' ? `Wild · ${r.name}` : r.name });
+      const who = side === 'you' ? '' : this.setup.trainer ? `${this.setup.trainer}'s · ` : 'Wild · ';
+      const rar = h('span', { class: 'wb-rarity', text: `${who}${r.name}` });
       rar.style.background = r.color;
       rar.style.color = r.text;
-      this.tags[side].replaceChildren(h('div', { class: 'top' }, h('span', { class: 'nm', text: c.name }), rar), bar, h('div', { class: 'num', text: `Energy ${f.energy} / ${f.max}` }));
+      this.tags[side].replaceChildren(h('div', { class: 'top' }, h('span', { class: 'nm', text: this.nameOf(f.id, side) }), rar), bar, h('div', { class: 'num', text: `Energy ${f.energy} / ${f.max}` }));
     };
     tag('foe', this.b.foe);
     tag('you', R.activeFighter(this.b));
@@ -372,7 +395,10 @@ export class BattleScreen {
   async run(): Promise<BattleEnd> {
     const foe = CREATURE[this.b.foe.id];
     this.clear();
-    this.say(`A wild <strong>${foe.name}</strong> wants to test your words!`);
+    if (this.setup.trainer)
+      this.say(`<strong>${this.setup.trainer}</strong> wants a word battle! ${this.setup.trainer} sends out <strong>${foe.name}</strong>.`);
+    else if (this.setup.owned) this.say(`A wild <strong>${foe.name}</strong> wants to practice! You already have one, so this is a friendly battle.`);
+    else this.say(`A wild <strong>${foe.name}</strong> wants to test your words!`);
     await this.next('Battle!');
     for (;;) {
       const move = await this.chooseMove();
@@ -380,16 +406,49 @@ export class BattleScreen {
       if (move === 'attack' && !(await this.attack())) continue;
       if (move === 'rest') await this.rest();
       this.b.turns++;
-      if (R.outcome(this.b) === 'won') return this.befriend();
+      let end = await this.foeDown();
+      if (end) return end;
       await this.foeTurn();
+      end = await this.foeDown();
+      if (end) return end;
       if (R.outcome(this.b) === 'lost') return this.lost();
     }
   }
 
+  /** When the foe naps: the trainer's next creature comes out, or the battle is over. */
+  private async foeDown(): Promise<BattleEnd | null> {
+    if (!R.napping(this.b.foe)) return null;
+    const was = CREATURE[this.b.foe.id].name;
+    if (R.nextFoe(this.b)) {
+      this.clear();
+      this.say(`<strong>${was}</strong> needs a nap.`);
+      await this.wait(900);
+      this.fx.foe.swap = performance.now();
+      this.updateTags();
+      this.say(`${this.setup.trainer ?? 'The other side'} sends out <strong>${CREATURE[this.b.foe.id].name}</strong>!`);
+      await this.next();
+      return null;
+    }
+    if (this.setup.trainer || this.setup.owned) return this.won();
+    return this.befriend();
+  }
+
+  private async won(): Promise<BattleEnd> {
+    this.fx.foe.happy = true;
+    this.b.foe.energy = Math.max(1, Math.round(this.b.foe.max / 3));
+    this.updateTags();
+    this.splash('you', ['#f2c14e', '#fffaf0', '#9fc2f2'], 24, true);
+    this.clear();
+    audio.levelUp();
+    if (this.setup.trainer) this.say(`You won the word battle against <strong>${this.setup.trainer}</strong>! Great words.`);
+    else this.say(`<strong>${CREATURE[this.b.foe.id].name}</strong> had fun practicing and hops back into the grass. Your Rare Glow got brighter!`);
+    return 'won';
+  }
+
   private async chooseMove(): Promise<'attack' | 'rest' | 'swap'> {
     this.clear();
-    const me = CREATURE[R.activeFighter(this.b).id];
-    this.say(`What will <strong>${me.name}</strong> do?`);
+    const me = R.activeFighter(this.b);
+    this.say(`What will <strong>${this.nameOf(me.id)}</strong> do?`);
     const canSwap = this.b.team.some((f, i) => i !== this.b.active && !R.napping(f));
     const a = this.btn('Attack', 'move attack', 1, 'Pick a word, then its meaning');
     const r = this.btn('Rest', 'move rest', 2, 'Pick the right sentence to heal');
@@ -408,7 +467,7 @@ export class BattleScreen {
     this.clear();
     const me = R.activeFighter(this.b);
     const words = R.wordsOf(me.id);
-    this.say(`Which word will <strong>${CREATURE[me.id].name}</strong> use? More stars hit harder.`);
+    this.say(`Which word will <strong>${this.nameOf(me.id)}</strong> use? More stars hit harder.`);
     const cards = words.map((w, i) => {
       const b = h('button', { class: 'wb-btn wb-card', type: 'button', 'aria-label': `${w.word}, ${w.pos}, ${w.stars} power stars` });
       b.append(h('span', { class: 'k', text: String(i + 1), 'aria-hidden': 'true' }), wordCard(w, { hear: false }));
@@ -428,6 +487,7 @@ export class BattleScreen {
       wrongNote: (c) => `${c.note ?? ''} ${cap(w.word)} means ${w.meaning}.`,
     });
     R.record(this.learner, 'meaning', right, right && !hinted, w.id);
+    this.setup.onAnswer?.(w.id, 'meaning', right, right && !hinted);
     if (right) {
       const dmg = R.attackDamage(w.stars, hinted);
       this.fx.you.lunge = performance.now();
@@ -457,12 +517,13 @@ export class BattleScreen {
       wrongNote: (c) => c.note ?? '',
     });
     R.record(this.learner, 'context', right, right, w.id);
+    this.setup.onAnswer?.(w.id, 'context', right, right);
     if (right) {
       const got = R.heal(me, R.REST_HEAL);
       this.splash('you', ['#b8f0a0', '#fffaf0'], 10, true);
       this.pop('you', `+${got}`, 'heal');
       this.updateTags();
-      this.say(`<strong>${CREATURE[me.id].name}</strong> rests and gets back ${got} energy.`);
+      this.say(`<strong>${this.nameOf(me.id)}</strong> rests and gets back ${got} energy.`);
     } else this.say(`No rest this time. Try that word again later.`);
     await this.next();
   }
@@ -474,12 +535,12 @@ export class BattleScreen {
     let to = opts[0]?.i ?? -1;
     if (!forced) {
       this.say('Who will you swap in?');
-      const btns = opts.map(({ f }) => this.btn(CREATURE[f.id].name, '', undefined, `Energy ${f.energy} / ${f.max}`));
+      const btns = opts.map(({ f }) => this.btn(this.nameOf(f.id), '', undefined, `Energy ${f.energy} / ${f.max}`));
       const back = this.btn('Back', 'quill');
       this.area.append(...btns, back);
       to = await this.pick([...btns.map((el, k) => ({ el, value: opts[k].i })), { el: back, value: -1 }]);
       if (to < 0) return false;
-      this.say(`Come back, <strong>${CREATURE[R.activeFighter(this.b).id].name}</strong>!`);
+      this.say(`Come back, <strong>${this.nameOf(R.activeFighter(this.b).id)}</strong>!`);
     }
     if (to < 0) return false;
     this.clear();
@@ -489,7 +550,7 @@ export class BattleScreen {
     this.fx.you.swapOut = false;
     this.fx.you.swap = performance.now();
     this.updateTags();
-    this.say(`Go, <strong>${CREATURE[R.activeFighter(this.b).id].name}</strong>!`);
+    this.say(`Go, <strong>${this.nameOf(R.activeFighter(this.b).id)}</strong>!`);
     await this.wait(700);
     return true;
   }
@@ -508,6 +569,7 @@ export class BattleScreen {
       wrongNote: (c) => `${c.note ?? ''} ${cap(w.word)} means ${w.meaning}.`,
     });
     R.record(this.learner, 'relation', right, right && !hinted, w.id);
+    this.setup.onAnswer?.(w.id, 'relation', right, right && !hinted);
     const me = R.activeFighter(this.b);
     const full = R.foeDamage(w.stars);
     this.fx.foe.lunge = performance.now();
@@ -522,27 +584,27 @@ export class BattleScreen {
         this.fx.foe.hurt = performance.now();
         this.pop('foe', `-${back}`);
         this.say(`Countered! ${foe.name}'s word bounces back for ${back}.`);
-      } else this.say(`Blocked! ${CREATURE[me.id].name} takes no damage.`);
+      } else this.say(`Blocked! ${this.nameOf(me.id)} takes no damage.`);
     } else {
       const dmg = right ? Math.round(full / 2) : full;
       R.hit(me, dmg);
       this.fx.you.hurt = performance.now();
       this.splash('you', ['#7a6a5a', '#2a2140']);
       this.pop('you', `-${dmg}`);
-      this.say(right ? `Half blocked: ${CREATURE[me.id].name} takes ${dmg}.` : `${CREATURE[me.id].name} takes ${dmg}.`);
+      this.say(right ? `Half blocked: ${this.nameOf(me.id)} takes ${dmg}.` : `${this.nameOf(me.id)} takes ${dmg}.`);
     }
     this.updateTags();
     await this.next();
     if (R.napping(me) && R.outcome(this.b) !== 'lost') {
       this.clear();
-      this.say(`<strong>${CREATURE[me.id].name}</strong> needs a nap.`);
+      this.say(`<strong>${this.nameOf(me.id)}</strong> needs a nap.`);
       await this.wait(900);
       const i = R.nextAwake(this.b);
       if (i >= 0) {
         this.b.active = i;
         this.fx.you.swap = performance.now();
         this.updateTags();
-        this.say(`Go, <strong>${CREATURE[R.activeFighter(this.b).id].name}</strong>!`);
+        this.say(`Go, <strong>${this.nameOf(R.activeFighter(this.b).id)}</strong>!`);
         await this.wait(800);
       }
     }
@@ -564,6 +626,7 @@ export class BattleScreen {
     await this.next("I'm ready");
     const queue = bond.slice();
     const done = new Set<string>();
+    const missed = new Set<string>();
     while (queue.length) {
       const w = queue.shift()!;
       const dots = h('div', { class: 'wb-progress', 'aria-label': `${done.size} of 3 bond words` }, ...bond.map((b) => h('i', { class: done.has(b.id) ? 'done' : '' })));
@@ -575,6 +638,8 @@ export class BattleScreen {
         wrongNote: (c) => `${c.note ?? ''} ${cap(w.word)} means ${w.meaning}. We'll come back to it.`,
       });
       this.area.prepend(dots);
+      this.setup.onAnswer?.(w.id, 'meaning', right, right && !missed.has(w.id));
+      if (!right) missed.add(w.id);
       if (right) {
         done.add(w.id);
         (dots.children[bond.indexOf(w)] as HTMLElement).className = 'done';
@@ -592,7 +657,7 @@ export class BattleScreen {
   private async lost(): Promise<BattleEnd> {
     this.clear();
     const foe = CREATURE[this.b.foe.id];
-    this.say(`Your team needs a nap, and ${foe.name} wanders off. That's OK: every battle teaches you words.`);
+    this.say(`Your team needs a nap${this.setup.trainer ? '' : `, and ${foe.name} wanders off`}. That's OK: every battle teaches you words.`);
     const review = this.learner.review.slice(-3);
     if (review.length) {
       this.area.append(h('p', { class: 'wb-note try', text: 'Words to practice:' }));

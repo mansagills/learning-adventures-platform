@@ -124,14 +124,36 @@ export function blockChoices(w: Word, level: Level, rnd: () => number): Choice[]
   const opts: Choice[] = [{ text: right, right: true, kind: 'right' }];
   if (counter) opts.push({ text: w.synonyms[0], right: false, kind: 'opposite', note: `${cap(w.synonyms[0])} means almost the same as ${w.word}, not the opposite.` });
   else if (w.antonyms.length) opts.push({ text: w.antonyms[0], right: false, kind: 'opposite', note: `${cap(w.antonyms[0])} means the opposite of ${w.word}.` });
-  // a filler: another word's synonym that has nothing to do with this one
-  const others = Object.values(WORD).filter((o) => o.id !== w.id && !w.synonyms.includes(o.synonyms[0]) && !w.antonyms.includes(o.synonyms[0]) && o.synonyms[0] !== right);
+  // a filler: another word's synonym that has nothing to do with this one (and is not close in meaning)
+  const others = Object.values(WORD).filter((o) => o.id !== w.id && !w.synonyms.includes(o.synonyms[0]) && !w.antonyms.includes(o.synonyms[0]) && o.synonyms[0] !== right && !tooClose(o.synonyms[0], [...w.synonyms, ...w.antonyms]));
   while (opts.length < 3 && others.length) {
     const o = others.splice(Math.floor(rnd() * others.length), 1)[0];
     if (opts.some((c) => c.text === o.synonyms[0])) continue;
     opts.push({ text: o.synonyms[0], right: false, kind: 'far', note: `${cap(o.synonyms[0])} goes with ${o.word}, not ${w.word}.` });
   }
   return shuffle(opts, rnd);
+}
+
+/**
+ * Synonyms of different words that are too close to be a fair wrong choice
+ * for each other (sneak and creep, soaked and moist). Add a group when a new
+ * word pack brings a near twin.
+ */
+export const CLOSE: readonly string[][] = [
+  ['sneak', 'creep', 'scamper'],
+  ['soaked', 'moist'],
+  ['careful', 'watchful'],
+  ['silent', 'soft'],
+  ['bold', 'strong'],
+  ['fix', 'solve'],
+  ['disappear', 'hide'],
+  ['roam', 'trip'],
+  ['jump', 'glide'],
+];
+
+/** Is `a` close in meaning to any of `to` (the same CLOSE group)? */
+export function tooClose(a: string, to: string[]): boolean {
+  return CLOSE.some((g) => g.includes(a) && to.some((t) => t !== a && g.includes(t)));
 }
 
 /** The two sentences for a Rest: one uses the word right, one wrong. */
@@ -160,7 +182,11 @@ export interface Fighter {
 export interface Battle {
   team: Fighter[];
   active: number;
+  /** The creature you face now. */
   foe: Fighter;
+  /** All the other side's creatures (one for a wild battle, two or three for a trainer). */
+  foes: Fighter[];
+  foeAt: number;
   /** Which of the foe's words it uses next. */
   foeNext: number;
   turns: number;
@@ -179,8 +205,23 @@ export function wildFighter(id: string): Fighter {
   return { id, energy: max, max };
 }
 
-export function newBattle(team: string[], foe: string): Battle {
-  return { team: team.map(fighter), active: 0, foe: wildFighter(foe), foeNext: 0, turns: 0 };
+/**
+ * A new battle. One foe is a wild creature (with a little more energy, so
+ * there is time to learn its words); a list is a trainer's team, at normal
+ * energy, one after another.
+ */
+export function newBattle(team: string[], foe: string | string[]): Battle {
+  const foes = typeof foe === 'string' ? [wildFighter(foe)] : foe.map(fighter);
+  return { team: team.map(fighter), active: 0, foe: foes[0], foes, foeAt: 0, foeNext: 0, turns: 0 };
+}
+
+/** After a foe naps, the trainer sends the next one. False when there is no one left. */
+export function nextFoe(b: Battle): boolean {
+  if (b.foeAt >= b.foes.length - 1) return false;
+  b.foeAt++;
+  b.foe = b.foes[b.foeAt];
+  b.foeNext = 0;
+  return true;
 }
 
 export function activeFighter(b: Battle): Fighter {
@@ -223,7 +264,7 @@ export function nextAwake(b: Battle): number {
 export type Outcome = 'won' | 'lost' | null;
 
 export function outcome(b: Battle): Outcome {
-  if (napping(b.foe)) return 'won';
+  if (b.foes.every(napping)) return 'won';
   if (b.team.every(napping)) return 'lost';
   return null;
 }

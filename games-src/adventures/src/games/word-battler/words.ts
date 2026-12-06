@@ -15,6 +15,8 @@
  * Rare 4, Epic 5, Legendary 6 to 7. Power stars (1 to 5) set the damage.
  */
 
+import { INKWOOD_WORDS } from './words-inkwood';
+
 export type PartOfSpeech = 'noun' | 'verb' | 'adjective';
 
 /** The mix-up behind a wrong meaning. */
@@ -44,7 +46,7 @@ export interface Word {
   parts?: string;
 }
 
-export const WORDS: Word[] = [
+const BASE_WORDS: Word[] = [
   // ---------------------------------------------------------------- Inkpip (starter, grade 2)
   {
     id: 'gentle',
@@ -461,5 +463,8 @@ export const WORDS: Word[] = [
     ],
   },
 ];
+
+/** Every word: the first pack plus the Inkwood pack (half 1). */
+export const WORDS: Word[] = [...BASE_WORDS, ...INKWOOD_WORDS];
 
 export const WORD: Record<string, Word> = Object.fromEntries(WORDS.map((w) => [w.id, w]));
