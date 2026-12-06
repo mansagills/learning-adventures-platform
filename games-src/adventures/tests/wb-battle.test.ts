@@ -139,4 +139,34 @@ describe('Word Battler: the battle screen', () => {
     expect(quill.disabled).toBe(true);
     s.destroy();
   });
+
+  it('a word that was just used rests: its card cannot be picked again until the others have had a turn', async () => {
+    const { s, host, WORD } = await setup();
+    void s.run();
+    await press(host, (b) => /Battle!/.test(b.textContent!), 'Battle!');
+    const usedOrder: string[] = [];
+    for (let turn = 0; turn < 5; turn++) {
+      await press(host, (b) => /Attack/.test(b.textContent!), 'Attack');
+      for (let i = 0; i < 400 && !host.querySelector('.wb-area .wb-card'); i++) await new Promise((r) => setTimeout(r, 5));
+      const cards = [...host.querySelectorAll<HTMLButtonElement>('.wb-area button.wb-card')];
+      const resting = cards.filter((c) => c.disabled).map((c) => c.querySelector('.w')!.textContent!);
+      // every word used since the last full round is resting, and nothing else
+      const sinceRound = turn < 4 ? usedOrder : usedOrder.slice(-1);
+      expect(resting.sort()).toEqual([...sinceRound].sort());
+      if (turn > 0) expect(text(host)).toMatch(/rest until the other words/);
+      const pick = cards.find((c) => !c.disabled)!;
+      usedOrder.push(pick.querySelector('.w')!.textContent!);
+      pick.click();
+      await tick();
+      await press(host, rightChoice(host, WORD), 'the right meaning');
+      // through the hit and the foe's turn, back to the move menu
+      for (let i = 0; i < 800 && !/What will/.test(text(host)); i++) {
+        if (/Block it|Counter it/.test(text(host))) await tryPress(host, rightChoice(host, WORD));
+        else await tryPress(host, (b) => b.classList.contains('next'));
+      }
+    }
+    expect(new Set(usedOrder.slice(0, 4)).size).toBe(4);
+    expect(usedOrder[4]).not.toBe(usedOrder[3]);
+    s.destroy();
+  }, 30000);
 });

@@ -467,10 +467,23 @@ export class BattleScreen {
     this.clear();
     const me = R.activeFighter(this.b);
     const words = R.wordsOf(me.id);
-    this.say(`Which word will <strong>${this.nameOf(me.id)}</strong> use? More stars hit harder.`);
+    const anyResting = words.some((w) => R.resting(me, w.id));
+    this.say(
+      `Which word will <strong>${this.nameOf(me.id)}</strong> use? More stars hit harder.` +
+        (anyResting ? ' Used words rest until the other words have had a turn.' : ''),
+    );
     const cards = words.map((w, i) => {
-      const b = h('button', { class: 'wb-btn wb-card', type: 'button', 'aria-label': `${w.word}, ${w.pos}, ${w.stars} power stars` });
+      const tired = R.resting(me, w.id);
+      const b = h('button', {
+        class: `wb-btn wb-card${tired ? ' resting' : ''}`,
+        type: 'button',
+        'aria-label': `${w.word}, ${w.pos}, ${w.stars} power stars${tired ? ', resting' : ''}`,
+      });
       b.append(h('span', { class: 'k', text: String(i + 1), 'aria-hidden': 'true' }), wordCard(w, { hear: false }));
+      if (tired) {
+        b.disabled = true;
+        b.append(h('span', { class: 'wb-rest', text: 'Resting' }));
+      }
       return b;
     });
     const back = this.btn('Back', 'quill');
@@ -478,6 +491,7 @@ export class BattleScreen {
     const pickIdx = await this.pick([...cards.map((el, i) => ({ el, value: i })), { el: back, value: -1 }]);
     if (pickIdx < 0) return false;
     const w = words[pickIdx];
+    R.useWord(me, w.id);
     const lv = this.level('meaning');
     const { right, hinted } = await this.question(`What does <strong>${w.word}</strong> mean?`, R.meaningChoices(w, lv, this.rnd), {
       word: w,

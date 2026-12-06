@@ -177,6 +177,12 @@ export interface Fighter {
   id: string;
   energy: number;
   max: number;
+  /**
+   * Words this creature has attacked with since its words last all had a
+   * turn. A used word rests until the others have been used, so a child
+   * cannot win by picking the one word they already know over and over.
+   */
+  used: string[];
 }
 
 export interface Battle {
@@ -195,14 +201,14 @@ export interface Battle {
 export function fighter(id: string): Fighter {
   const c: Creature = CREATURE[id];
   const max = RARITY[c.rarity].energy;
-  return { id, energy: max, max };
+  return { id, energy: max, max, used: [] };
 }
 
 /** A wild creature's energy is set so easy words still win: about five 1 or 2 star hits. */
 export function wildFighter(id: string): Fighter {
   const c = CREATURE[id];
   const max = Math.max(48, RARITY[c.rarity].energy + 12);
-  return { id, energy: max, max };
+  return { id, energy: max, max, used: [] };
 }
 
 /**
@@ -267,6 +273,21 @@ export function outcome(b: Battle): Outcome {
   if (b.foes.every(napping)) return 'won';
   if (b.team.every(napping)) return 'lost';
   return null;
+}
+
+/** True when a word is resting: it was used and the creature's other words have not all had a turn yet. */
+export function resting(f: Fighter, wordId: string): boolean {
+  return CREATURE[f.id].words.length > 1 && f.used.includes(wordId);
+}
+
+/**
+ * Mark a word as used for an attack (right or wrong). Once every word has had
+ * a turn they all wake up again, except the one just used, so no word is ever
+ * picked twice in a row.
+ */
+export function useWord(f: Fighter, wordId: string): void {
+  if (!f.used.includes(wordId)) f.used.push(wordId);
+  if (f.used.length >= CREATURE[f.id].words.length) f.used = [wordId];
 }
 
 /** The words a creature attacks with. */

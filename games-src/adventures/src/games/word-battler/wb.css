@@ -291,6 +291,26 @@
   font-style: italic;
   color: #5a4a5a;
 }
+.wb-btn.wb-card.resting {
+  position: relative;
+  cursor: not-allowed;
+  background: #ece4d6;
+  border-style: dashed;
+  box-shadow: none;
+}
+.wb-btn.wb-card.resting .wb-word {
+  opacity: 0.55;
+}
+.wb-rest {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 1px 8px;
+  font: 600 13px var(--font-body);
+  color: #fffaf0;
+  background: #5a4a5a;
+  border-radius: 999px;
+}
 .wb-card {
   padding: 10px 12px;
   background: #fffaf0;

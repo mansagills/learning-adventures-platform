@@ -134,6 +134,7 @@ export const QUILL_LINES = [
   'Right the first time, with no hint, fills your Rare Glow. A full glow brings out shy creatures.',
   'Losing a battle never loses anything. Your team just has a nap at camp.',
   'Words with more stars hit harder in battle, but they are trickier too.',
+  'After a word attacks, it rests until your creature has used its other words. Every word gets a turn!',
 ];
 
 export const GROWNUPS: GrownupsContent = {
@@ -163,6 +164,7 @@ export const GROWNUPS: GrownupsContent = {
   ],
   help: [
     'Each skill (meanings, same and opposite words, sentences) goes up a level after two clean answers in a row and down after two misses, so the questions stay at the right difficulty.',
+    'A word used for an attack rests until the creature’s other words have had a turn, so your child uses every word, not just the one they already know.',
     'Nothing is timed. A wrong answer only makes an attack fizzle; the word goes on the Practice list.',
     'Every answer can be picked with the number keys, and every word card has a Hear it button.',
     'Progress is saved in this browser. The Save button on the toolbar downloads a copy you can load on another computer.',

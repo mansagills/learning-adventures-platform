@@ -216,3 +216,31 @@ describe('Word Battler: a battle', () => {
     expect(bondWords('mossnib').map((w) => w.id)).toEqual(['tidy', 'glance', 'sturdy']);
   });
 });
+
+describe('Word Battler: words take turns', () => {
+  it('a used word rests until every other word has had a turn, and never goes twice in a row', async () => {
+    const { resting, useWord } = await import('../src/games/word-battler/rules');
+    const b = newBattle(['inkpip'], 'mossnib');
+    const f = b.team[0];
+    const [a, c, d, e] = CREATURE.inkpip.words;
+    expect(CREATURE.inkpip.words.some((w) => resting(f, w))).toBe(false);
+    useWord(f, a);
+    expect(resting(f, a)).toBe(true);
+    expect(resting(f, c)).toBe(false);
+    useWord(f, c);
+    useWord(f, d);
+    expect([a, c, d].every((w) => resting(f, w))).toBe(true);
+    useWord(f, e);
+    // all four had a turn: they wake up, except the one just used
+    expect(resting(f, e)).toBe(true);
+    expect([a, c, d].some((w) => resting(f, w))).toBe(false);
+  });
+
+  it('each creature keeps its own resting words', async () => {
+    const { resting, useWord } = await import('../src/games/word-battler/rules');
+    const b = newBattle(['inkpip', 'nookbun'], 'mossnib');
+    useWord(b.team[0], CREATURE.inkpip.words[0]);
+    expect(resting(b.team[0], CREATURE.inkpip.words[0])).toBe(true);
+    expect(CREATURE.nookbun.words.some((w) => resting(b.team[1], w))).toBe(false);
+  });
+});
