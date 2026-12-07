@@ -6,7 +6,7 @@ import { generateMetadata as seoMetadata } from '@/lib/seo';
 export const metadata = seoMetadata({
   title: 'About | Learning Adventures',
   description:
-    'Learning Adventures makes free learning games for kids in grades K–5.',
+    'Learning Adventures makes free learning games for kids in grades K–5 and up.',
   path: '/about',
 });
 
@@ -17,8 +17,8 @@ export default function AboutPage() {
       title="Learning that feels like an adventure"
       intro={
         <p>
-          Learning Adventures makes games and stories that help kids in grades
-          K–5 practice real skills while they play.
+          Learning Adventures makes games that help kids practice real skills
+          while they play. Most are for grades K–5, and a few go up to grade 7.
         </p>
       }
     >
@@ -27,8 +27,8 @@ export default function AboutPage() {
         <li>
           <strong>Mini-games by subject.</strong>{' '}
           <Link href="/games">{games.length} free games and activities</Link>{' '}
-          for math, science, reading and history. Every one is quick to start
-          and teaches a real skill, with no sign-up needed.
+          for math, science and history. Every one is quick to start and teaches
+          a real skill, with no sign-up needed.
         </li>
       </ul>
 

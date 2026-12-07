@@ -19,6 +19,7 @@ const columns = [
     title: 'About',
     links: [
       { href: '/about', label: 'About us' },
+      { href: '/teachers', label: 'For teachers' },
       { href: '/blog', label: 'Blog' },
       { href: '/privacy', label: 'Privacy' },
       { href: '/terms', label: 'Terms' },
@@ -42,7 +43,7 @@ export default function Footer() {
               <span>Learning Adventures</span>
             </Link>
             <p className="text-sm leading-relaxed text-gray-300">
-              Free learning games for kids in grades K–5.
+              Free learning games for kids in grades K–5 and up.
             </p>
             {contactEmail && (
               <a

@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { cn } from '@/lib/utils';
 import SiteIcon from '@/components/icons/SiteIcon';
+import { trackEvent } from '@/lib/siteAnalytics';
 
 interface NewsletterFormProps {
   /**
@@ -115,6 +116,11 @@ export default function NewsletterForm({
         return;
       }
       if (!response.ok) throw new Error(`Sign-up failed (${response.status})`);
+      // Counts that a sign-up happened and on which page; never the email.
+      trackEvent({
+        name: 'Newsletter Sign-up',
+        data: { page: window.location.pathname },
+      });
       setState({ step: 'done' });
     } catch {
       setState({

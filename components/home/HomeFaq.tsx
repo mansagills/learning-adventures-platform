@@ -5,7 +5,7 @@ import UiIcon from '@/components/icons/UiIcon';
 const faqs = [
   {
     question: 'What is Learning Adventures?',
-    answer: `A collection of ${games.length} free mini-games and activities for kids in grades K–5, organized by subject: math, science, reading and history.`,
+    answer: `A collection of ${games.length} free mini-games and activities for kids in grades K–5, with a few games up to grade 7, organized by subject: math, science and history.`,
   },
   {
     question: 'Is it really free? Do we need an account?',

@@ -396,14 +396,14 @@ export const allGames: PlayableGame[] = [
     title: 'Rock Cycle Racing',
     subject: 'science',
     kind: 'game',
-    grades: '4–5',
-    difficulty: 'hard',
+    grades: '3–5',
+    difficulty: 'medium',
     description:
-      'Race rocks through the rock cycle as they melt, cool and change.',
-    skills: ['Geology', 'Rock Cycle'],
-    estimatedTime: '15–20 min',
-    htmlPath: '/games/rock-cycle-racing.html',
-    hidden: true,
+      'Race as a rock in 3D! Roll out of a volcano, down a river, onto the sea floor and deep under the mountains. Every fork is a real change in the rock cycle, so the way you pick decides the rock you become. Then try the Volcano Lab and the night Grand Prix all the way round the cycle.',
+    skills: ['Rock Cycle', 'Volcanoes', 'Weathering and Erosion', 'Rock Layers'],
+    estimatedTime: '45–75 min',
+    // Rebuilt with the Adventure Kit in low-poly 3D in the Wild Lands world (UX-4 Phase 2, Science); Volcano Explorer Lab is merged in
+    htmlPath: '/games/play/rock-cycle-racing/index.html',
     thumbnail: '/games/thumbnails/rock-cycle-racing.jpg',
   },
   {
@@ -464,20 +464,6 @@ export const allGames: PlayableGame[] = [
     // Rebuilt with the Adventure Kit in the Wild Lands world (UX-4 Phase 2, Science); Ocean Conservation Heroes is merged in
     htmlPath: '/games/play/pollution-solution-squad/index.html',
     thumbnail: '/games/thumbnails/pollution-solution-squad.jpg',
-  },
-  {
-    slug: 'volcano-explorer-lab',
-    title: 'Volcano Explorer Lab',
-    subject: 'science',
-    kind: 'activity',
-    grades: '3–5',
-    difficulty: 'medium',
-    description: 'Explore volcanoes up close and set off your own eruptions.',
-    skills: ['Volcanoes', 'Earth Science'],
-    estimatedTime: '25–30 min',
-    htmlPath: '/lessons/volcano-explorer-lab.html',
-    hidden: true,
-    thumbnail: '/games/thumbnails/volcano-explorer-lab.jpg',
   },
   {
     slug: 'simple-machines-lab',

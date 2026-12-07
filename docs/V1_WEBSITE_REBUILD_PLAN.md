@@ -560,3 +560,16 @@ Follows the same pattern as games and books, so it stays backend-free:
 - **Change:** rebuild each game with Three.js and original art, and make its learning challenges fit its grade level. One subject at a time (Math, then Science, then English and History). Each game must score 8.5/10 or higher on the Seeds of Genius rubric, and each batch needs the owner's approval.
 - **Owner decisions (2026-10-01):** 2D retro pixel art, merge overlapping games (43 become 27), Math first, a host character per game.
 - **Plan and status:** `docs/GAMES_3D_UPGRADE_PLAN.md`. Code: `games-src/adventures/` (the Adventure Kit and the rebuilt games).
+
+#### UX-5: Launch prep before promoting the site: IN REVIEW (draft PR, 2026-12-04)
+
+- **Problem (owner, 2026-12-04):** before sharing the site widely, a review found an out-of-date link preview picture, no analytics, homepage copy promising reading games that don't exist yet, no page for teachers, a made-up X handle in the preview tags, Privacy and Terms text about the hidden demo and ebooks, and "K–5" while two games go up to grade 7.
+- **Owner decisions:** fix them all on one PR; hold the founder bios on the About page; the Privacy page's "we don't use analytics" line can go.
+- **Changes:**
+  - New `public/og-image.png` (game screenshots, no Jaylen, ebooks or world). `scripts/make-og-image.py` redraws it. Each game page now shares its own card picture.
+  - Vercel Web Analytics (`@vercel/analytics`, `<Analytics />` in `app/layout.tsx`): anonymous, no cookies. Custom events in `lib/siteAnalytics.ts`: "Game Opened" and "Game Finished" (game and subject) from `components/play/GamePlayer.tsx`, and "Newsletter Sign-up" (page) once the live newsletter form succeeds. Nothing about a person is ever sent. Events fail silently.
+  - Copy: "Play. Learn. Explore.", "math, science and history", and grades written as "K–5 and up" (or "most are K–5, a few go up to grade 7").
+  - `/teachers`: how to use the games in class, every game by subject with grades and time; linked in the header, footer and sitemap.
+  - Removed the twitter `site` handle; added `metadataBase` so preview pictures have full addresses.
+  - Privacy (analytics described, demo, ebook and video lines removed) and Terms (ebook section removed), both dated December 2026.
+- **Owner steps:** turn on Web Analytics for the project in the Vercel dashboard (Analytics tab). Page views work on the Hobby plan (50,000 events a month, collection pauses past that, no charge). Custom events (game opened/finished, sign-ups) need the Pro plan; UTM campaign tracking needs the Web Analytics Plus add-on ($10/month on Pro).

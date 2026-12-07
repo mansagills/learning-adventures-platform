@@ -41,6 +41,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
+  // The Powered by Tech Prep page is hidden until it's ready.
+  if (!siteConfig.features.techPrep && matchesRoute(pathname, '/tech-prep')) {
+    return NextResponse.redirect(new URL('/', request.url));
+  }
+
   // With accounts switched off, account-only pages send visitors home.
   if (!siteConfig.features.accounts && isAccountOnlyRoute(pathname)) {
     return NextResponse.redirect(new URL('/', request.url));

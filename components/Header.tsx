@@ -13,9 +13,14 @@ import { analytics } from '@/lib/analytics';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
 
+// The Tech Prep link shows only while its page is switched on
+// (siteConfig.features.techPrep).
 const NAV_LINKS = [
   { href: '/games', label: 'Games' },
-  { href: '/tech-prep', label: 'Tech Prep' },
+  ...(siteConfig.features.techPrep
+    ? [{ href: '/tech-prep', label: 'Tech Prep' }]
+    : []),
+  { href: '/teachers', label: 'Teachers' },
   { href: '/blog', label: 'Blog' },
   { href: '/about', label: 'About' },
 ];

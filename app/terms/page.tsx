@@ -22,7 +22,7 @@ export default function TermsPage() {
           you&apos;re a child, please read them with a parent or guardian.
         </p>
       }
-      updated="September 2026"
+      updated="December 2026"
     >
       <h2>Using the site</h2>
       <p>
@@ -33,16 +33,9 @@ export default function TermsPage() {
 
       <h2>Our content</h2>
       <p>
-        The games, stories, characters, artwork and
-        other content on this site belong to Learning Adventures or its
-        licensors. You may not reproduce or sell them without permission.
-      </p>
-
-      <h2>Interactive ebooks</h2>
-      <p>
-        Interactive ebooks are bought and read in a separate ebook reader. Your
-        purchase and use of an ebook are also covered by that service&apos;s own
-        terms.
+        The games, stories, characters, artwork and other content on this site
+        belong to Learning Adventures or its licensors. You may not reproduce or
+        sell them without permission.
       </p>
 
       <h2>No warranties</h2>
