@@ -1,3 +1,4 @@
+import { arcadePanel, arcadeStart, type ArcadeRun } from '../../kit/arcade/arcade';
 import { lookFromAppearance, type CharacterLook } from '../../kit/art/characters';
 import { iconImg } from '../../kit/art/icons';
 import type { PixelBuffer } from '../../kit/art/pixel';
@@ -126,6 +127,8 @@ interface Rush {
   locked: boolean;
   done: boolean;
   seed: number;
+  /** The high-score run, from the moment Go! is pressed. */
+  arcade: ArcadeRun | null;
 }
 
 /** A pixel picture as a crisp, scaled-up image. */
@@ -858,7 +861,7 @@ export class Game {
       h('div', { class: 'st-body' }, intro, play),
     );
     const modal = new Modal(this.host, root, () => this.closeRush(), { closeOnBackdrop: false });
-    this.rush = { modal, score: 0, startedAt: 0, endsAt: Infinity, problem: null, belt, bins, bar, youEl, chipEl, locked: true, done: false, seed: this.save.seed };
+    this.rush = { modal, score: 0, startedAt: 0, endsAt: Infinity, problem: null, belt, bins, bar, youEl, chipEl, locked: true, done: false, seed: this.save.seed, arcade: null };
     if (!this.save.introduced.includes('rush')) {
       this.save.introduced.push('rush');
       this.persist();
@@ -872,6 +875,7 @@ export class Game {
       play.hidden = false;
       r.startedAt = performance.now();
       r.endsAt = r.startedAt + RUSH_SECONDS * 1000;
+      r.arcade = arcadeStart('geometry-builder-challenge');
       audio.play('rush');
       this.nextRush();
     });
@@ -951,7 +955,7 @@ export class Game {
     const note = isBest && r.score > 0 ? 'That is your new best!' : `Your best is ${this.save.rushBest}.`;
     const again = h('button', { class: 'btn primary', type: 'button', text: 'Play again', 'data-autofocus': true });
     const done = h('button', { class: 'btn', type: 'button', text: 'Done' });
-    r.modal.root.querySelector('.st-body')!.replaceChildren(h('div', { class: 'st-rush-intro' }, won ? pix('hat-gold', () => paintHardHat(), 5, 'Gold hard hat') : h('img', { src: this.speakers.chip.portrait('proud'), alt: 'Chip', width: 72, height: 72, class: 'st-chip-face' }), h('p', { class: 'st-result-line', text: line }), h('p', { text: note }), h('div', { class: 'st-result-buttons' }, again, done)));
+    r.modal.root.querySelector('.st-body')!.replaceChildren(h('div', { class: 'st-rush-intro' }, won ? pix('hat-gold', () => paintHardHat(), 5, 'Gold hard hat') : h('img', { src: this.speakers.chip.portrait('proud'), alt: 'Chip', width: 72, height: 72, class: 'st-chip-face' }), h('p', { class: 'st-result-line', text: line }), h('p', { text: note }), arcadePanel(r.arcade, r.score, { unit: 'shapes' }), h('div', { class: 'st-result-buttons' }, again, done)));
     speak(`${line} ${note}`);
     again.addEventListener('click', () => {
       r.modal.close();

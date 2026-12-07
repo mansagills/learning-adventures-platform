@@ -3,6 +3,8 @@ import Container from '@/components/Container';
 import GamePlayer from '@/components/play/GamePlayer';
 import PlayableGameCard from '@/components/play/PlayableGameCard';
 import BookCard from '@/components/books/BookCard';
+import GameHighScores from '@/components/arcade/GameHighScores';
+import { getBoard } from '@/lib/arcade/boards';
 import { cn } from '@/lib/utils';
 import { games, getGame, getGamesBySubject } from '@/lib/content/games';
 import { getBooksForGame } from '@/lib/content/books';
@@ -43,6 +45,8 @@ export default function GamePage({ params }: GamePageProps) {
 
   const subject = getSubject(game.subject);
   const [book] = getBooksForGame(game.slug);
+  // Games with an arcade board show their high scores beside the player.
+  const arcadeBoard = getBoard(game.slug);
   const moreGames = getGamesBySubject(game.subject)
     .filter((other) => other.slug !== game.slug)
     .slice(0, 4);
@@ -128,6 +132,8 @@ export default function GamePage({ params }: GamePageProps) {
                 Level: {difficultyLabel[game.difficulty]}
               </p>
             </div>
+
+            {arcadeBoard && <GameHighScores boardId={arcadeBoard.id} />}
 
             {book && (
               <div>

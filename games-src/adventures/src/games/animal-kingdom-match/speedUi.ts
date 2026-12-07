@@ -1,3 +1,4 @@
+import { arcadePanel, arcadeStart, type ArcadeRun } from '../../kit/arcade/arcade';
 import { mulberry32 } from '../../kit/core/rng';
 import { audio } from '../../kit/systems/audio';
 import { isTouchDevice } from '../../kit/systems/settings';
@@ -47,6 +48,7 @@ export function openSpeed(host: HTMLElement, o: SpeedOptions): SpeedHandle {
   let started = false;
   let left = SPEED_SECONDS;
   let timer = 0;
+  let arcade: ArcadeRun | null = null;
   const clock = h('span', { class: 'akm-speed-clock', role: 'timer', 'aria-live': 'off' });
   const scoreEl = h('span', { class: 'akm-level' });
   const card = h('div', { class: 'akm-rescue-card' });
@@ -107,6 +109,7 @@ export function openSpeed(host: HTMLElement, o: SpeedOptions): SpeedHandle {
   function start(): void {
     if (started) return;
     started = true;
+    arcade = arcadeStart('animal-kingdom-match');
     startBtn.remove();
     audio.levelUp();
     next();
@@ -147,7 +150,7 @@ export function openSpeed(host: HTMLElement, o: SpeedOptions): SpeedHandle {
     audio.itemGet();
     o.onDone(score);
     const text = `Time! You sent ${score} ${score === 1 ? 'animal' : 'animals'} home.${best ? ' A new best!' : ''}`;
-    body.replaceChildren(h('p', { class: 'akm-speed-result', text }));
+    body.replaceChildren(h('div', {}, h('p', { class: 'akm-speed-result', text }), arcadePanel(arcade, score, { unit: 'animals' })));
     fb.hidden = true;
     const done = h('button', { class: 'btn primary', type: 'button', text: 'Done', onclick: () => modal.close() });
     root.querySelector('.akm-foot')!.append(done);

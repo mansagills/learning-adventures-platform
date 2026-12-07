@@ -1,3 +1,4 @@
+import { arcadePanel, arcadeStart, formatScore, type ArcadeRun } from '../../kit/arcade/arcade';
 import * as THREE from 'three';
 import type { Expression } from '../../kit/art/portraits';
 import { mulberry32 } from '../../kit/core/rng';
@@ -79,6 +80,8 @@ interface GrandPrix {
   n: number;
   prev: Rock | null;
   results: RaceResult[];
+  /** The high-score run: the four stages' race time added up. */
+  arcade: ArcadeRun | null;
 }
 
 type Mode = 'title' | 'pit' | 'race' | 'busy';
@@ -579,7 +582,7 @@ export class Game {
 
   private startGrandPrix(): void {
     if (!gpOpen(this.save)) return;
-    this.gp = { chain: this.save.gp.runs % GP_CHAINS.length, n: 0, prev: null, results: [] };
+    this.gp = { chain: this.save.gp.runs % GP_CHAINS.length, n: 0, prev: null, results: [], arcade: arcadeStart('rock-cycle-racing') };
     this.runStage();
   }
 
@@ -629,6 +632,7 @@ export class Game {
     const placeWord = place === 1 ? 'first' : place === 2 ? 'second' : 'third';
     const years = yearsText(gpYears(gp.results));
     const titleId = 'rcr-podium-title';
+    const raceTime = Math.round(gp.results.reduce((n, r) => n + (r.seconds ?? 0), 0) * 10) / 10;
     const rows = gp.results.map((r) =>
       h('li', { class: r.orderMet ? 'met' : '' }, iconEl(r.orderMet ? 'check' : 'card'), h('b', {}, `${TRACK_WORDS[r.track].title}: `), `you became ${ROCK_FORMS[r.rock]?.name ?? r.rock}.`),
     );
@@ -645,6 +649,8 @@ export class Game {
           h('ul', { class: 'rcr-podium-list' }, ...rows),
           h('p', { class: 'rcr-fact' }, `Deep Time Clock: in nature, your trip round the cycle would take ${years}.`),
           h('p', { class: 'rcr-pit-stars' }, iconEl('star'), h('b', {}, `${stars} of 2`), ' Grand Prix stars'),
+          h('p', {}, 'Total race time: ', h('b', {}, formatScore(raceTime, 'time', 1)), ' (stops for questions don’t count).'),
+          arcadePanel(gp.arcade, raceTime, { kind: 'time' }),
         ),
       );
       new Modal(this.host, root, () => done());
