@@ -8,3 +8,8 @@
 **Power/Spark tie-in:** Recording and remembering. Not tied to one subject.
 **Appears in:** *The Plant Doctor* (travels), *Tracks in Time* (minds the Gate, draws the fox at the end).
 **Open threads:** None yet.
+
+**Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
+
+![Rift Suit](reference/leo-navarro-rift-suit.jpg)
+![Everyday clothes](reference/leo-navarro-everyday.jpg)

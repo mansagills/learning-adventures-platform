@@ -8,3 +8,7 @@
 **Power/Spark tie-in:** Questions. Not tied to one subject.
 **Appears in:** *The Plant Doctor* (minds the Gate), *Tracks in Time* (travels).
 **Open threads:** None yet.
+
+**Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
+
+![Rift Suit](reference/tobi-adeyemi-rift-suit.jpg)

@@ -6,3 +6,7 @@
 **Relationships:** Professor Moon's oldest companion; the model for Volt and Dot; deadpan friend to the whole crew.
 **Power/Spark tie-in:** In-world, S.P.A.R.K. is built around a fragment of the very first Spark. In the current draft Professor Moon caught it in her tower in the Founder's Era and built S.P.A.R.K. around it.
 **Open threads:** Whose Spark it carries is the Season 1 finale mystery.
+
+**Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
+
+![Reference](reference/spark.jpg)

@@ -11,3 +11,8 @@
 **Power/Spark tie-in:** Observation. Her Spark is the kind that wakes up when she looks closely. Not tied to one subject.
 **Appears in:** *The Plant Doctor* (travels), *Tracks in Time* (minds the Gate).
 **Open threads:** None yet.
+
+**Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
+
+![Rift Suit](reference/imani-hart-rift-suit.jpg)
+![Everyday clothes](reference/imani-hart-everyday.jpg)

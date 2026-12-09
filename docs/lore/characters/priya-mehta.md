@@ -8,3 +8,8 @@
 **Power/Spark tie-in:** Building and testing. Not tied to one subject.
 **Appears in:** *The Plant Doctor* (travels), *Tracks in Time* (minds the Gate).
 **Open threads:** None yet.
+
+**Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
+
+![Rift Suit](reference/priya-mehta-rift-suit.jpg)
+![Everyday clothes](reference/priya-mehta-everyday.jpg)

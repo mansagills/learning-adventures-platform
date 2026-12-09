@@ -8,3 +8,7 @@
 **Power/Spark tie-in:** Listening. Because the Hush works by making things go quiet, Kenji may be the first to notice when a place sounds wrong. (A possibility, not canon yet.)
 **Appears in:** *The Plant Doctor* (minds the Gate), *Tracks in Time* (travels).
 **Open threads:** None yet.
+
+**Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
+
+![Rift Suit](reference/kenji-watanabe-rift-suit.jpg)

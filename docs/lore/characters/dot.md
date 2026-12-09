@@ -6,3 +6,7 @@
 **Relationships:** Built by Professor Moon after S.P.A.R.K.
 **Running joke:** In *Tracks in Time* Dot rolls into the dinosaur mud, so a neat line of small round dents sits beside the fossil footprints, and "nobody can explain" them.
 **Open threads:** None yet.
+
+**Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
+
+![Reference](reference/dot.jpg)

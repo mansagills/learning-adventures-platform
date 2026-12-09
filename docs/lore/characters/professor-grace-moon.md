@@ -11,3 +11,7 @@
 **Open threads:**
 - Whose Spark that first one was is deliberately left open. The Season 1 finale reveals how the Hush is tied to the origin of the first Spark.
 - How long she has been noticing the Hush, and whether she built the Rift Gate partly to fight it, is open.
+
+**Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
+
+![Reference](reference/professor-grace-moon.jpg)

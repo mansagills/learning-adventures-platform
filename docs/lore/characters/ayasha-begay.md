@@ -8,3 +8,8 @@
 **Power/Spark tie-in:** Mapping, patterns and finding the way. Not tied to one subject.
 **Appears in:** *The Plant Doctor* (minds the Gate), *Tracks in Time* (travels).
 **Open threads:** Before her pages are published, have a Diné reader look over how she's drawn and written.
+
+**Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
+
+![Rift Suit](reference/ayasha-begay-rift-suit.jpg)
+![Everyday clothes](reference/ayasha-begay-everyday.jpg)
