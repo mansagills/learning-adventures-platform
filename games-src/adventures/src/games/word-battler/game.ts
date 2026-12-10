@@ -21,8 +21,8 @@ import { AFTER_HATCH, amaraHint, CONTROLS_TIP_KEYS, CONTROLS_TIP_TOUCH, ENDING, 
 import { CREATURE, CREATURES, HOME_NAME, RARITY } from './creatures';
 import { BATTLE_SONG, INKWOOD_SONG, TRAINER_SONG } from './music';
 import { pix } from './pix';
-import { canBattle, GLOW_FULL, GLOW_PRACTICE, INK_COLORS, mastered, MASTER_BATTLES, NICKNAMES, noteAnswer, pickEncounter, practiced, SKILL_NAME, stepsToNext, TEAM_MAX, teamWords, TRAINERS, type Region, type TrainerId } from './progress';
-import { cap, meaningChoices, seeded, type Skill } from './rules';
+import { canBattle, GLOW_FULL, GLOW_PRACTICE, grewInto, growers, INK_COLORS, mastered, MASTER_WAYS, NICKNAMES, noteAnswer, pickEncounter, practiced, SKILL_NAME, stepsToNext, TEAM_MAX, TRAINERS, type Region, type TrainerId } from './progress';
+import { cap, meaningChoices, seeded, WAY_NAME, type Skill } from './rules';
 import { freshSave, readSaveFile, saveFileText, START, store, type WordSave } from './save';
 import { InkWorld, type PersonId, type Target } from './world';
 import { WORD } from './words';
@@ -592,9 +592,9 @@ export class Game {
     this.touch?.setVisible(false);
     audio.play(o.trainer ? 'trainer' : 'battle');
     s.battles++;
-    const num = s.battles;
     for (const f of Array.isArray(o.foe) ? o.foe : [o.foe]) if (!s.met.includes(f)) s.met.push(f);
     const glowWas = s.glow;
+    let grew = false;
     const layer = h('div', { class: 'wbg-layer', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.trainer ? `Word battle with ${o.trainer}` : 'Word battle' });
     this.host.append(layer);
     const screen = new BattleScreen(layer, {
@@ -606,16 +606,22 @@ export class Game {
       names: { inkpip: s.nickname },
       bodies: { inkpip: this.bodyOf('inkpip') },
       learner: s.learner,
+      words: s.words,
       seed: s.seed++,
       time: s.evening ? 'evening' : 'day',
-      onAnswer: (wordId, _skill, right, clean) => {
+      onAnswer: (wordId, _skill, right, clean, way) => {
         const before = mastered(s.words, wordId);
-        noteAnswer(s.words, num, wordId, right, clean);
+        noteAnswer(s.words, wordId, right, clean, way);
         if (clean) practiced(s.words, wordId, true);
         if (clean && s.glow < GLOW_FULL) s.glow++;
         if (!before && mastered(s.words, wordId)) {
           toast(`Mastered: ${WORD[wordId]?.word ?? wordId}!`, 'reward');
           if (!s.said.includes('mastered')) s.said.push('mastered');
+          for (const g of grewInto(s.owned, wordId)) {
+            const name = g.creature === 'inkpip' ? s.nickname : CREATURE[g.creature].name;
+            toast(`${name} learned a new word: ${WORD[g.word].word}!`, 'reward');
+            grew = true;
+          }
         }
       },
     });
@@ -644,6 +650,11 @@ export class Game {
         await this.talk.say(this.speakers.quill, QUILL_TIPS.glowFull, 'smile');
         this.talk.end();
       } else toast('Your Rare Glow is full! Something shy is in the grass.', 'reward');
+    }
+    if (grew && !s.said.includes('grew')) {
+      s.said.push('grew');
+      await this.talk.say(this.speakers.quill, QUILL_TIPS.grew, 'smile');
+      this.talk.end();
     }
     return end;
   }
@@ -756,25 +767,45 @@ export class Game {
 
   private bookWords(): HTMLElement {
     const s = this.save;
-    const ids = teamWords(s.owned);
     const wrap = h('div', {});
-    if (!ids.length) {
-      wrap.append(h('p', { text: 'Your creatures’ words will be written here.' }));
+    const row = (id: string, locked = '') => {
+      const w = WORD[id];
+      const ways = s.words.ways[id] ?? [];
+      const m = mastered(s.words, id);
+      const status = locked || (m ? '★ Mastered' : `${Math.min(ways.length, MASTER_WAYS)} of ${MASTER_WAYS} ways${ways.length ? `: ${ways.map((x) => WAY_NAME[x]).join(', ')}` : ''}`);
+      return h('div', { class: `wbg-wordrow${m ? ' mastered' : ''}${locked ? ' locked' : ''}`, 'data-word': id }, locked ? wordCard(w, { hear: false }) : wordCard(w, { meaning: true, example: true }), h('span', { class: 'wbg-mastery', text: status }));
+    };
+    const seen = s.words.seen.filter((id) => WORD[id]);
+    if (!seen.length && !growers(s.owned).length) {
+      wrap.append(h('p', { text: 'Words you meet in battles will be written here.' }));
       return wrap;
     }
-    const n = ids.filter((id) => mastered(s.words, id)).length;
-    wrap.append(h('p', { class: 'wbg-lead', text: `Words mastered: ${n} of ${ids.length}. A word is mastered when you get it right the first time, with no hint, in ${MASTER_BATTLES} different battles.` }));
-    for (const owner of s.owned) {
+    const n = seen.filter((id) => mastered(s.words, id)).length;
+    wrap.append(
+      h('p', {
+        class: 'wbg-lead',
+        text: `Words mastered: ${n} of ${seen.length} met. A word is mastered when you get it right the first time, with no hint, in ${MASTER_WAYS} different ways: Define it, Fill the blank, Use it in a sentence, name its Opposite, or Block with a word that means the same.`,
+      }),
+    );
+    for (const owner of growers(s.owned)) {
       const c = CREATURE[owner];
       const list = h('div', { class: 'wbg-words' });
-      for (const id of c.words) {
-        const w = WORD[id];
-        if (!w) continue;
-        const got = s.words.clean[id]?.length ?? 0;
-        const m = mastered(s.words, id);
-        list.append(h('div', { class: `wbg-wordrow${m ? ' mastered' : ''}`, 'data-word': id }, wordCard(w, { meaning: true, example: true }), h('span', { class: 'wbg-mastery', text: m ? '★ Mastered' : `${Math.min(got, MASTER_BATTLES)} of ${MASTER_BATTLES} battles` })));
-      }
-      wrap.append(h('h3', { class: 'wbg-owner' }, this.creaturePic(owner, 0, 48, 1), h('span', { text: `${this.nameOf(owner)}’s words` })), list);
+      c.words.forEach((base, i) => {
+        const next = c.grows![i];
+        list.append(row(base));
+        list.append(mastered(s.words, base) ? row(next) : row(next, `Grows when you master ${WORD[base].word}`));
+      });
+      wrap.append(
+        h('h3', { class: 'wbg-owner' }, this.creaturePic(owner, 0, 48, 1), h('span', { text: `${this.nameOf(owner)} grows` })),
+        h('p', { class: 'wbg-note', text: `Rare creatures learn harder words. When you master one of ${c.name}’s words, it learns the word under it, and that word comes up in its hand.` }),
+        list,
+      );
+    }
+    const grades = [...new Set(seen.map((id) => WORD[id].grade))].sort((a, b) => a - b);
+    for (const g of grades) {
+      const list = h('div', { class: 'wbg-words' });
+      for (const id of seen.filter((x) => WORD[x].grade === g)) list.append(row(id));
+      wrap.append(h('h3', { text: `${['', '', 'Meadow', 'Woods', 'Rare', 'Epic', 'Legendary', 'Legendary'][g] ?? 'More'} words (grade ${g})` }), list);
     }
     return wrap;
   }
@@ -967,7 +998,7 @@ export class Game {
 
   private progressReport(): HTMLElement {
     const s = this.save;
-    const ids = teamWords(s.owned);
+    const seen = s.words.seen.filter((id) => WORD[id]);
     const skills: Skill[] = ['meaning', 'relation', 'context'];
     const rows = skills.map((k) => h('tr', {}, h('th', { scope: 'row', text: SKILL_NAME[k] }), h('td', { text: `Level ${s.learner.level[k]} of 3` })));
     const review = s.words.review.map((id) => WORD[id]?.word).filter(Boolean);
@@ -975,7 +1006,7 @@ export class Game {
       'div',
       {},
       h('p', {
-        text: `This summary is kept only in this browser. Creatures befriended: ${s.owned.length}. Battles played: ${s.battles}. Words seen: ${s.words.seen.length}. Words mastered: ${ids.filter((id) => mastered(s.words, id)).length} of ${ids.length} on the team. Guides beaten: ${s.beaten.length} of 4. Story pages found: ${s.pages.length} of 2.`,
+        text: `This summary is kept only in this browser. Creatures befriended: ${s.owned.length}. Battles played: ${s.battles}. Words seen: ${s.words.seen.length}. Words mastered (right first time in three different ways): ${seen.filter((id) => mastered(s.words, id)).length} of ${seen.length}. Guides beaten: ${s.beaten.length} of 4. Story pages found: ${s.pages.length} of 2.`,
       }),
       h('div', { class: 'table-wrap' }, h('table', { class: 'progress-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Skill' }), h('th', { scope: 'col', text: 'Level now' }))), h('tbody', {}, ...rows))),
       h('p', { text: review.length ? `Words on the practice list: ${review.join(', ')}.` : 'No words on the practice list right now.' }),
@@ -1007,6 +1038,7 @@ export class Game {
       glow: s.glow,
       battles: s.battles,
       review: [...s.words.review],
+      seen: [...s.words.seen],
       region: this.world.region,
       inGrass: this.world.inGrass,
       rook: this.world.rookSpot,

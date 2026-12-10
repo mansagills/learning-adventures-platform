@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { CREATURE, CREATURES, RARITY } from '../src/games/word-battler/creatures';
+import { FILLS } from '../src/games/word-battler/fills';
 import { WORD, WORDS } from '../src/games/word-battler/words';
 import {
   attackDamage,
+  blankChoices,
   blockChoices,
+  dealHand,
+  dealt,
+  handPool,
+  movesFor,
+  ownWords,
+  relationChoices,
+  type Knows,
   bondWords,
   foeDamage,
   foeWord,
@@ -217,30 +226,170 @@ describe('Word Battler: a battle', () => {
   });
 });
 
-describe('Word Battler: words take turns', () => {
-  it('a used word rests until every other word has had a turn, and never goes twice in a row', async () => {
-    const { resting, useWord } = await import('../src/games/word-battler/rules');
-    const b = newBattle(['inkpip'], 'mossnib');
-    const f = b.team[0];
-    const [a, c, d, e] = CREATURE.inkpip.words;
-    expect(CREATURE.inkpip.words.some((w) => resting(f, w))).toBe(false);
-    useWord(f, a);
-    expect(resting(f, a)).toBe(true);
-    expect(resting(f, c)).toBe(false);
-    useWord(f, c);
-    useWord(f, d);
-    expect([a, c, d].every((w) => resting(f, w))).toBe(true);
-    useWord(f, e);
-    // all four had a turn: they wake up, except the one just used
-    expect(resting(f, e)).toBe(true);
-    expect([a, c, d].some((w) => resting(f, w))).toBe(false);
+describe('Word Battler: the dealt hand', () => {
+  const none: Knows = { mastered: () => false, ways: () => [], review: [] };
+
+  it('a common creature deals from all 24 meadow words, an uncommon one from 16 woods words', () => {
+    expect(handPool('inkpip', () => false).pool).toHaveLength(24);
+    expect(handPool('mossnib', () => false).pool.every((id) => WORD[id].grade === 2)).toBe(true);
+    expect(handPool('hushfox', () => false).pool).toHaveLength(16);
+    expect(handPool('hushfox', () => false).own).toEqual([]);
   });
 
-  it('each creature keeps its own resting words', async () => {
-    const { resting, useWord } = await import('../src/games/word-battler/rules');
-    const b = newBattle(['inkpip', 'nookbun'], 'mossnib');
-    useWord(b.team[0], CREATURE.inkpip.words[0]);
-    expect(resting(b.team[0], CREATURE.inkpip.words[0])).toBe(true);
-    expect(CREATURE.nookbun.words.some((w) => resting(b.team[1], w))).toBe(false);
+  it('deals three different words, with different moves when it can', () => {
+    const { pool } = handPool('inkpip', () => false);
+    for (let seed = 1; seed < 30; seed++) {
+      const hand = dealHand(pool, { used: [] }, none, seeded(seed));
+      expect(hand).toHaveLength(3);
+      expect(new Set(hand.map((c) => c.word)).size).toBe(3);
+      expect(new Set(hand.map((c) => c.move)).size).toBe(3);
+      for (const c of hand) expect(movesFor(WORD[c.word])).toContain(c.move);
+    }
+  });
+
+  it('never deals the word played last, and deals fresh words before played ones', () => {
+    const { pool } = handPool('inkpip', () => false);
+    const b = { used: pool.slice(0, 20), last: pool[0] };
+    for (let seed = 1; seed < 30; seed++) {
+      const hand = dealHand(pool, b, none, seeded(seed)).map((c) => c.word);
+      expect(hand).not.toContain(pool[0]);
+      expect(hand.filter((id) => !b.used.includes(id))).toHaveLength(3);
+    }
+  });
+
+  it('a child who keeps playing words never sees one word take over: every word comes round', () => {
+    const { pool } = handPool('inkpip', () => false);
+    const b = { used: [] as string[], last: undefined as string | undefined };
+    const rnd = seeded(5);
+    for (let turn = 0; turn < 24; turn++) {
+      const hand = dealHand(pool, b, none, rnd);
+      const w = hand[0].word; // always play the first card
+      expect(w).not.toBe(b.last);
+      b.used.push(w);
+      b.last = w;
+    }
+    expect(new Set(b.used).size).toBe(24);
+  });
+
+  it('words dealt but never played still take turns: no word sits in every hand', () => {
+    const { pool } = handPool('inkpip', () => false);
+    const b = newBattle(['inkpip'], 'mossnib');
+    const rnd = seeded(9);
+    const count: Record<string, number> = {};
+    for (let turn = 0; turn < 8; turn++) {
+      const hand = dealHand(pool, b, none, rnd);
+      dealt(b, hand);
+      for (const c of hand) count[c.word] = (count[c.word] ?? 0) + 1;
+      // always play the last card, so the other two are dealt but not played
+      b.used.push(hand[2].word);
+      b.last = hand[2].word;
+    }
+    expect(Math.max(...Object.values(count))).toBeLessThanOrEqual(3);
+  });
+
+  it('mastered words come last, and review words come first', () => {
+    const { pool } = handPool('inkpip', () => false);
+    const master = new Set(pool.slice(0, 21));
+    const k: Knows = { mastered: (id) => master.has(id), ways: () => [], review: ['swift'] };
+    for (let seed = 1; seed < 20; seed++) {
+      const hand = dealHand(pool, { used: [] }, k, seeded(seed)).map((c) => c.word);
+      expect(hand.filter((id) => !master.has(id)).length).toBe(3);
+    }
+    const k2: Knows = { mastered: () => false, ways: () => [], review: ['swift'] };
+    for (let seed = 1; seed < 20; seed++) expect(dealHand(pool, { used: [] }, k2, seeded(seed)).map((c) => c.word)).toContain('swift');
+  });
+
+  it('a word gets a move it has not been answered with yet, and a new word is always Define', () => {
+    const { pool } = handPool('inkpip', () => false);
+    const k: Knows = { mastered: () => false, ways: () => ['define', 'sentence'], review: [] };
+    for (let seed = 1; seed < 20; seed++) for (const c of dealHand(pool, { used: [] }, k, seeded(seed))) expect(['blank', 'opposite']).toContain(c.move);
+    const met = new Set(['tidy', 'glance', 'sturdy', 'swift']);
+    const k2: Knows = { mastered: () => false, ways: () => [], review: [], seen: (id) => met.has(id) };
+    for (let seed = 1; seed < 30; seed++) {
+      const hand = dealHand(pool, { used: [] }, k2, seeded(seed));
+      const fresh = hand.filter((c) => !met.has(c.word));
+      expect(fresh.length, 'one new word at a time').toBeLessThanOrEqual(1);
+      for (const c of fresh) expect(c.move).toBe('define');
+    }
+  });
+
+  it('Opposite only comes for words with an opposite, Fill the blank for every word', () => {
+    for (const w of WORDS) {
+      expect(movesFor(w).includes('opposite'), w.id).toBe(w.antonyms.length > 0);
+      expect(movesFor(w), w.id).toContain('blank');
+    }
+  });
+
+  it('opposite and blank questions have one right answer among three', () => {
+    const rnd = seeded(9);
+    for (const w of WORDS) {
+      const b = blankChoices(w, rnd);
+      expect(b, w.id).toHaveLength(3);
+      expect(b.filter((c) => c.right).map((c) => c.text)).toEqual([FILLS[w.id].answer]);
+      if (!w.antonyms.length) continue;
+      const o = relationChoices(w, 'opposite', rnd);
+      expect(new Set(o.map((c) => c.text)).size, w.id).toBe(3);
+      expect(o.filter((c) => c.right).map((c) => c.text)).toEqual([w.antonyms[0]]);
+    }
+  });
+});
+
+describe('Word Battler: fill the blank sentences', () => {
+  it('every word has one, with one gap, and the choices all differ', () => {
+    for (const w of WORDS) {
+      const f = FILLS[w.id];
+      expect(f, w.id).toBeDefined();
+      expect(f.sentence.split('___').length - 1, w.id).toBe(1);
+      const all = [f.answer, ...f.wrong].map((x) => x.toLowerCase());
+      expect(new Set(all).size, w.id).toBe(3);
+      expect(f.wrong.map((x) => x.toLowerCase()), w.id).not.toContain(w.word);
+      // the answer is the word itself or a form of it (scurried, glanced)
+      expect(f.answer.toLowerCase().startsWith(w.word.slice(0, Math.min(4, w.word.length))), w.id).toBe(true);
+    }
+    expect(Object.keys(FILLS).sort()).toEqual(WORDS.map((w) => w.id).sort());
+  });
+});
+
+describe('Word Battler: rare creatures grow', () => {
+  it('only the rare creatures to collect grow, into harder words of the same kind', () => {
+    const growing = CREATURES.filter((c) => c.grows).map((c) => c.id);
+    expect(growing).toEqual(['commawren', 'mistnewt']);
+    const all = new Set<string>();
+    for (const c of CREATURES.filter((x) => x.grows))
+      c.grows!.forEach((id, i) => {
+        const w = WORD[id];
+        const base = WORD[c.words[i]];
+        expect(w, id).toBeDefined();
+        expect(w.grade, id).toBeGreaterThan(base.grade);
+        expect(w.stars, id).toBeGreaterThanOrEqual(base.stars);
+        expect(w.pos, id).toBe(base.pos);
+        expect(all.has(id), `${id} used twice`).toBe(false);
+        all.add(id);
+      });
+    // grown words are not anyone's own words, so the shared hands never deal them
+    for (const c of CREATURES) for (const id of c.words) expect(all.has(id)).toBe(false);
+    for (const c of CREATURES) for (const id of handPool(c.id, () => false).pool) if (!CREATURE[c.id].grows) expect(all.has(id)).toBe(false);
+  });
+
+  it('a mastered word is replaced by the harder word in its place, then nothing once that is mastered too', () => {
+    const m = new Set<string>();
+    expect(ownWords('commawren', (id) => m.has(id))).toEqual(['pause', 'perch', 'chatter', 'soar']);
+    m.add('pause');
+    expect(ownWords('commawren', (id) => m.has(id))).toEqual(['hesitate', 'perch', 'chatter', 'soar']);
+    m.add('hesitate');
+    expect(ownWords('commawren', (id) => m.has(id))).toEqual(['perch', 'chatter', 'soar']);
+    expect(ownWords('mossnib', () => false)).toEqual([]);
+  });
+
+  it('a growing creature always deals one of its own words still to learn', () => {
+    const m = new Set(['pause']);
+    const k: Knows = { mastered: (id) => m.has(id), ways: () => [], review: [] };
+    const { pool, own } = handPool('commawren', k.mastered);
+    expect(pool).toContain('hesitate');
+    for (let seed = 1; seed < 20; seed++) {
+      const hand = dealHand(pool, { used: [] }, k, seeded(seed), 3, own).map((c) => c.word);
+      expect(hand.some((id) => own.includes(id))).toBe(true);
+      expect(hand).not.toContain('pause');
+    }
   });
 });

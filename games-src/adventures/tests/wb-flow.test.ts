@@ -111,12 +111,13 @@ async function winBattle(): Promise<HTMLElement> {
     await new Promise((r) => setTimeout(r, b ? 0 : 5));
     return !!b;
   };
+  const { FILLS } = await import('../src/games/word-battler/fills');
   const right = (b: HTMLButtonElement) => {
-    const word = layer.querySelector('.wb-area .wb-word .w')?.textContent ?? '';
-    const w = Object.values(WORD).find((x) => x.word === word);
+    const w = WORD[(layer.querySelector('.wb-area') as HTMLElement | null)?.dataset.word ?? ''];
     if (!w) return false;
     const t = b.textContent ?? '';
     const m = msg();
+    if (/Fill the blank/.test(m)) return t.endsWith(FILLS[w.id].answer);
     if (/opposite/.test(m)) return t.endsWith(w.antonyms[0]);
     if (/almost the same/.test(m)) return t.endsWith(w.synonyms[0]);
     if (/sentence/.test(m)) return t.endsWith(w.example);
@@ -127,8 +128,8 @@ async function winBattle(): Promise<HTMLElement> {
     const m = msg();
     if (/Battle!/.test(layer.textContent ?? '') && (await tryPress((b) => /Battle!/.test(b.textContent!)))) continue;
     if (/What will/.test(m)) await tryPress((b) => /Attack/.test(b.textContent!));
-    else if (/Which word/.test(m)) await tryPress((b) => b.classList.contains('wb-card'));
-    else if (/mean\?|Block it|Counter it|Rest:/.test(m)) await tryPress(right);
+    else if (/Pick a card/.test(m)) await tryPress((b) => b.classList.contains('wb-card'));
+    else if (/mean\?|Block it|Counter it|Rest:|Fill the blank|Use it|Opposite:/.test(m)) await tryPress(right);
   }
   expect(layer.querySelector('[data-continue]')).toBeTruthy();
   return layer;
@@ -173,7 +174,7 @@ describe('Word Battler: playing half 1 (no WebGL)', () => {
   });
 
   it('the Word Book shows creatures, words, practice and story pages', async () => {
-    hook().befriend('mossnib', 'puddlehop', 'speckledrop');
+    hook().befriend('mossnib', 'puddlehop', 'commawren');
     hook().book('team');
     await wait();
     expect($('.wbg-book')).toBeTruthy();
@@ -186,7 +187,11 @@ describe('Word Battler: playing half 1 (no WebGL)', () => {
     await wait();
     expect(hook().state().team[0]).toBe('mossnib');
     ($('[data-tab="words"]') as HTMLButtonElement).click();
-    expect(document.querySelectorAll('.wbg-wordrow')).toHaveLength(16);
+    // the words met so far, then Commawren's eight: its four words and the four it grows into
+    const met = (hook().state() as unknown as { seen: string[] }).seen.length;
+    expect(document.querySelectorAll('.wbg-wordrow')).toHaveLength(met + 8);
+    expect($('.wbg-wordrow.locked[data-word="hesitate"]')).toBeTruthy();
+    expect($('.wbg-book-body')!.textContent).toContain('Commawren grows');
     ($('[data-tab="story"]') as HTMLButtonElement).click();
     expect(document.querySelectorAll('.wbg-page.missing')).toHaveLength(2);
     ($('[data-tab="practice"]') as HTMLButtonElement).click();

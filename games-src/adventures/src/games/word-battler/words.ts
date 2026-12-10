@@ -16,6 +16,7 @@
  */
 
 import { INKWOOD_WORDS } from './words-inkwood';
+import { RARE_WORDS } from './words-rare';
 
 export type PartOfSpeech = 'noun' | 'verb' | 'adjective';
 
@@ -465,6 +466,6 @@ const BASE_WORDS: Word[] = [
 ];
 
 /** Every word: the first pack plus the Inkwood pack (half 1). */
-export const WORDS: Word[] = [...BASE_WORDS, ...INKWOOD_WORDS];
+export const WORDS: Word[] = [...BASE_WORDS, ...INKWOOD_WORDS, ...RARE_WORDS];
 
 export const WORD: Record<string, Word> = Object.fromEntries(WORDS.map((w) => [w.id, w]));

@@ -3,7 +3,7 @@ import { HAIR_COLORS, HAIR_STYLES, OUTFIT_COLORS, SKIN_TONES } from '../../kit/a
 import { SaveStore } from '../../kit/systems/save';
 import { CREATURE } from './creatures';
 import { INK_COLORS, NICKNAMES, TEAM_MAX, TRAINERS, freshWords, type InkColor, type TrainerId, type WordProgress } from './progress';
-import { newLearner, type Learner, type Level, type Skill } from './rules';
+import { newLearner, WAYS, type Learner, type Level, type Skill, type Way } from './rules';
 import { WORD } from './words';
 
 /** Everything Word Battler keeps in the browser (and in a save file). */
@@ -85,13 +85,20 @@ function cleanLearner(v: unknown): Learner {
   return l;
 }
 
-function cleanWords(v: unknown, battles: number): WordProgress {
+function cleanWords(v: unknown): WordProgress {
   const w = freshWords();
   if (typeof v !== 'object' || !v) return w;
   const r = v as Record<string, unknown>;
+  if (typeof r.ways === 'object' && r.ways)
+    for (const [id, ways] of Object.entries(r.ways as Record<string, unknown>))
+      if (isWord(id) && Array.isArray(ways)) {
+        const ok = uniq(ways.filter((x) => (WAYS as readonly unknown[]).includes(x)) as Way[]);
+        if (ok.length) w.ways[id] = ok;
+      }
+  // Saves from before moves counted clean answers per battle: those were all Define answers.
   if (typeof r.clean === 'object' && r.clean)
     for (const [id, nums] of Object.entries(r.clean as Record<string, unknown>))
-      if (isWord(id) && Array.isArray(nums)) w.clean[id] = uniq(nums.filter((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= battles) as number[]).slice(0, 20);
+      if (isWord(id) && Array.isArray(nums) && nums.length && !w.ways[id]) w.ways[id] = ['define'];
   w.seen = list(r.seen, isWord, 400);
   w.review = list(r.review, isWord, 60);
   return w;
@@ -132,7 +139,7 @@ export function cleanSave(raw: unknown): WordSave {
     pages: Array.isArray(r.pages) ? uniq(r.pages.filter((n) => n === 1 || n === 2) as number[]).sort() : [],
     glow: int(r.glow, 99, 0),
     battles,
-    words: cleanWords(r.words, battles),
+    words: cleanWords(r.words),
     learner: cleanLearner(r.learner),
     at: { x: num(at.x, 0.8, 33.4, d.at.x), y: num(at.y, 4.4, 18.4, d.at.y) },
     evening: r.evening === true,

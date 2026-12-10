@@ -125,29 +125,31 @@ export const QUILL_TIPS = {
   firstWin: 'You made a friend! To pick who battles, open the Word Book and choose your team (up to three).',
   firstLoss: 'Everyone naps sometimes. The Word Book has a Practice page with the words you missed. Practicing makes them stronger.',
   glowFull: 'Your Rare Glow is full! Something shy is rustling in the tall grass.',
-  mastered: 'You mastered a word! A gold star is next to it in the Word Book.',
+  mastered: 'You mastered a word! A gold star is next to it in the Word Book. Words you have mastered come up less, so you get new words to learn.',
+  grew: 'Rare creatures grow! When you master one of their words, they learn a harder one. Look in the Word Book to see what comes next.',
 };
 
 export const QUILL_LINES = [
   'Did you know? The Word Book shows a gold star next to every word you have mastered.',
-  'A word is mastered when you get it right, first time, in three different battles.',
+  'A word is mastered when you get it right the first time in three different ways: define it, fill the blank, use it in a sentence, name its opposite or block with it.',
   'Right the first time, with no hint, fills your Rare Glow. A full glow brings out shy creatures.',
   'Losing a battle never loses anything. Your team just has a nap at camp.',
   'Words with more stars hit harder in battle, but they are trickier too.',
-  'After a word attacks, it rests until your creature has used its other words. Every word gets a turn!',
+  'Every attack deals you three new cards. Each card is a word and a move, so the same word can come back as a new kind of question.',
+  'A Fill the blank card hides its word. Read the sentence and find the word that fits!',
 ];
 
 export const GROWNUPS: GrownupsContent = {
   game: 'Word Battler',
   grades: '2–5',
   summary:
-    'Your child explores the Inkwood, a land drawn inside a giant storybook, and collects friendly word creatures. Each creature carries four words. Battles are turn-based and every move is a vocabulary question: attack by choosing a word and its meaning, block by choosing a word that means almost the same (or, at the top level, the opposite), and rest by choosing the sentence that uses a word correctly. After a wild battle, your child befriends the creature by answering its three bond words. Rarer creatures carry harder words. Losing is gentle: the team naps at camp and nothing is lost.',
+    'Your child explores the Inkwood, a land drawn inside a giant storybook, and collects friendly word creatures. Battles are turn-based and every move is a vocabulary question. To attack, your child plays one of three dealt cards; each card is a word and a move: Define it, Fill the blank (the word is hidden in a sentence), Use it (pick the sentence that uses it right) or Opposite. The cards favor words your child is still learning, and words already mastered come up less. Block by choosing a word that means almost the same (or, at the top level, the opposite), and rest by choosing the sentence that uses a word correctly. After a wild battle, your child befriends the creature by answering its three bond words. Rarer creatures carry harder words, and the rare creatures to collect grow: when your child masters one of their words, they learn a harder one. Losing is gentle: the team naps at camp and nothing is lost.',
   teaches: [
-    { title: 'Word meanings', text: 'Every attack asks for the meaning of a word. The wrong choices are real mix-ups (a word that looks or sounds alike, the opposite, a meaning that is too narrow, a word from the same topic), and each one gets a sentence explaining why it is wrong.' },
-    { title: 'Same and opposite words', text: 'Blocking asks for a synonym. At the top level some attacks are Counters, which ask for an antonym.' },
-    { title: 'Words in sentences', text: 'Resting asks which sentence uses a word the right way, so your child sees each word used correctly and incorrectly.' },
+    { title: 'Word meanings', text: 'The Define move asks for the meaning of a word. The wrong choices are real mix-ups (a word that looks or sounds alike, the opposite, a meaning that is too narrow, a word from the same topic), and each one gets a sentence explaining why it is wrong.' },
+    { title: 'Same and opposite words', text: 'Blocking asks for a synonym. The Opposite move, and Counters at the top level, ask for an antonym.' },
+    { title: 'Words in sentences', text: 'Fill the blank hides a word in a sentence for your child to find from the context. The Use it move and Resting ask which sentence uses a word the right way, so your child sees each word used correctly and incorrectly.' },
     { title: 'Parts of speech', text: 'Every word card shows a noun, verb or adjective badge.' },
-    { title: 'Practice that comes back', text: 'Missed words go on a Practice list in the Word Book. A word is mastered (gold star) after clean answers in three different battles, so words come back again and again.' },
+    { title: 'Practice that comes back', text: 'Missed words go on a Practice list in the Word Book. A word is mastered (gold star) after it is answered right the first time, with no hint, in three different ways, so each word comes back as a new kind of question.' },
     { title: 'Help built in', text: 'Ask Quill gives three steps of help: an example sentence, then one wrong answer crossed out, then the right answer outlined. Every word has a Hear it button, and every line can be read aloud.' },
   ],
   standards: [
@@ -158,13 +160,13 @@ export const GROWNUPS: GrownupsContent = {
     { code: 'L.3.1a', text: 'Explain the function of nouns, pronouns, verbs, adjectives, and adverbs in general and their functions in particular sentences.' },
   ],
   talk: [
-    'Ask which creature is their favorite, and what its four words mean. Can they use one in a sentence about today?',
+    'Ask which word they mastered most recently. Can they use it in a sentence about today?',
     'Pick a word from the Word Book and take turns finding a word that means almost the same, then one that means the opposite.',
     'When you read together, point out a word that might be new and ask what the sentence around it tells you.',
   ],
   help: [
     'Each skill (meanings, same and opposite words, sentences) goes up a level after two clean answers in a row and down after two misses, so the questions stay at the right difficulty.',
-    'A word used for an attack rests until the creature’s other words have had a turn, so your child uses every word, not just the one they already know.',
+    'Each attack deals three cards from all the words at your creature’s level (24 meadow words, 16 woods words). A word played this battle waits until fresh words run out, words already mastered come last, and new words arrive one at a time, so your child keeps meeting new words and cannot win by playing the one word they know.',
     'Nothing is timed. A wrong answer only makes an attack fizzle; the word goes on the Practice list.',
     'Every answer can be picked with the number keys, and every word card has a Hear it button.',
     'Progress is saved in this browser. The Save button on the toolbar downloads a copy you can load on another computer.',

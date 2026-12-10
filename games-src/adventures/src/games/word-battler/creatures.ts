@@ -46,8 +46,18 @@ export interface Creature {
   rarity: Rarity;
   home: Home;
   body: BodyPlan;
-  /** Four words; the first three are the bond words. */
+  /**
+   * Its four own words: the bond words (the first three) and the words it
+   * battles with when it is wild or on a trainer's team. On your team, your
+   * creature plays a hand of word cards from all the words of its rarity.
+   */
   words: [string, string, string, string];
+  /**
+   * Rare creatures to collect grow: when you master one of its four words,
+   * it learns the harder word in the same place (words-rare.ts), and that
+   * word comes up in its hand until you master it too.
+   */
+  grows?: [string, string, string, string];
   /** One line for the Word Book. */
   about: string;
 }
@@ -114,6 +124,7 @@ export const CREATURES: Creature[] = [
     home: 'meadow-margins',
     body: { shape: 'bird', colors: ['#c98a4a', '#f4e2c4', '#2c4a8c'] },
     words: ['pause', 'perch', 'chatter', 'soar'],
+    grows: ['hesitate', 'nestle', 'warble', 'ascend'],
     about: 'A shy little bird with a comma for a tail. It always stops for a short rest before it sings again.',
   },
   {
@@ -132,6 +143,7 @@ export const CREATURES: Creature[] = [
     home: 'whisper-woods',
     body: { shape: 'newt', colors: ['#6fa8a0', '#e3f0e8', '#e58a7a'] },
     words: ['drift', 'murky', 'vanish', 'curious'],
+    grows: ['meander', 'dense', 'dissolve', 'inquisitive'],
     about: 'It lives in the morning mist by the woods stream. When it is startled, it fades away like a breath on glass.',
   },
   {

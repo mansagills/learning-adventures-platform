@@ -15,7 +15,8 @@ import {
   POOLS,
   practiced,
   stepsToNext,
-  teamWords,
+  grewInto,
+  knows,
   TRAINERS,
   type TrainerId,
 } from '../src/games/word-battler/progress';
@@ -107,20 +108,22 @@ describe('Word Battler: wild creatures and trainers', () => {
 });
 
 describe('Word Battler: words and practice', () => {
-  it('a word is mastered after clean answers in three different battles', () => {
+  it('a word is mastered after clean answers in three different ways', () => {
     const p = freshWords();
-    noteAnswer(p, 1, 'w', true, true);
-    noteAnswer(p, 1, 'w', true, true);
-    noteAnswer(p, 2, 'w', true, true);
+    noteAnswer(p, 'w', true, true, 'define');
+    noteAnswer(p, 'w', true, true, 'define');
+    noteAnswer(p, 'w', true, false, 'blank'); // after a hint: not clean
+    noteAnswer(p, 'w', true, true, 'sentence');
     expect(mastered(p, 'w')).toBe(false);
-    noteAnswer(p, 3, 'w', true, true);
+    expect(p.ways.w).toEqual(['define', 'sentence']);
+    noteAnswer(p, 'w', true, true, 'same');
     expect(mastered(p, 'w')).toBe(true);
   });
 
   it('a missed word goes on the practice list once and comes off when practiced', () => {
     const p = freshWords();
-    noteAnswer(p, 1, 'w', false, false);
-    noteAnswer(p, 2, 'w', false, false);
+    noteAnswer(p, 'w', false, false, 'define');
+    noteAnswer(p, 'w', false, false, 'blank');
     expect(p.review).toEqual(['w']);
     practiced(p, 'w', false);
     expect(p.review).toEqual(['w']);
@@ -128,8 +131,24 @@ describe('Word Battler: words and practice', () => {
     expect(p.review).toEqual([]);
   });
 
-  it('the Word Book lists four words for every creature', () => {
-    expect(teamWords(['inkpip', 'mossnib'])).toHaveLength(8);
+  it('the hand dealer reads the child’s words', () => {
+    const p = freshWords();
+    noteAnswer(p, 'tidy', true, true, 'define');
+    noteAnswer(p, 'damp', false, false, 'define');
+    const k = knows(p);
+    expect(k.seen!('tidy')).toBe(true);
+    expect(k.seen!('swift')).toBe(false);
+    expect(k.ways('tidy')).toEqual(['define']);
+    expect(k.review).toEqual(['damp']);
+  });
+
+  it('mastering a rare creature’s word makes it grow, only when you own it', () => {
+    expect(grewInto(['inkpip', 'commawren'], 'pause')).toEqual([{ creature: 'commawren', word: 'hesitate' }]);
+    expect(grewInto(['inkpip'], 'pause')).toEqual([]);
+    expect(grewInto(['commawren'], 'tidy')).toEqual([]);
+  });
+
+  it('every creature still has four words of its own', () => {
     for (const c of CREATURES) expect(c.words).toHaveLength(4);
   });
 });
@@ -146,14 +165,14 @@ describe('Word Battler: saving', () => {
     s.nickname = 'Splotch';
     s.ink = 'berry';
     s.battles = 4;
-    noteAnswer(s.words, 3, CREATURE.mossnib.words[0], true, true);
+    noteAnswer(s.words, CREATURE.mossnib.words[0], true, true, 'blank');
     const back = readSaveFile(saveFileText(s));
     expect(back).not.toBeNull();
     expect(back!.owned).toEqual(s.owned);
     expect(back!.team).toEqual(s.team);
     expect(back!.nickname).toBe('Splotch');
     expect(back!.ink).toBe('berry');
-    expect(back!.words.clean[CREATURE.mossnib.words[0]]).toEqual([3]);
+    expect(back!.words.ways[CREATURE.mossnib.words[0]]).toEqual(['blank']);
   });
 
   it('other files are refused', () => {

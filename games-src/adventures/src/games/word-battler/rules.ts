@@ -1,16 +1,19 @@
-import { CREATURE, RARITY, type Creature } from './creatures';
+import { CREATURE, CREATURES, RARITY, type Creature } from './creatures';
+import { FILLS } from './fills';
 import { WORD, type Trap, type Word } from './words';
 
 /**
  * Word Battler's rules, with no screen code, so they can be unit tested.
  *
- * - Attack: pick the meaning of one of your words. Damage comes from the
- *   word's power stars. Right first time is full damage, right after a hint
- *   is half, wrong fizzles (nothing else is lost).
+ * - Attack: play one card from a dealt hand of three. Each card is a word
+ *   with a move: Define it, Fill the blank, Use it in a sentence, or name its
+ *   Opposite. Damage comes from the word's power stars. Right first time is
+ *   full damage, right after a hint is half, wrong fizzles (nothing else is
+ *   lost). The hand favors words the child is still learning.
  * - Block: when the other creature attacks, pick its word's synonym to stop
  *   the hit. At level 3 a Counter asks for the antonym and bounces some
  *   damage back.
- * - Rest: pick the sentence that uses one of your words correctly to heal.
+ * - Rest: pick the sentence that uses a word correctly to heal.
  * - Swap: change creatures (uses the turn).
  */
 
@@ -119,7 +122,12 @@ export function isCounter(w: Word, level: Level): boolean {
  * choices are the other relation and a word from another creature.
  */
 export function blockChoices(w: Word, level: Level, rnd: () => number): Choice[] {
-  const counter = isCounter(w, level);
+  return relationChoices(w, isCounter(w, level) ? 'opposite' : 'same', rnd);
+}
+
+/** Pick the word that means almost the same, or the opposite (the Opposite move, a Counter). */
+export function relationChoices(w: Word, want: 'same' | 'opposite', rnd: () => number): Choice[] {
+  const counter = want === 'opposite' && w.antonyms.length > 0;
   const right = counter ? w.antonyms[0] : w.synonyms[0];
   const opts: Choice[] = [{ text: right, right: true, kind: 'right' }];
   if (counter) opts.push({ text: w.synonyms[0], right: false, kind: 'opposite', note: `${cap(w.synonyms[0])} means almost the same as ${w.word}, not the opposite.` });
@@ -132,6 +140,19 @@ export function blockChoices(w: Word, level: Level, rnd: () => number): Choice[]
     opts.push({ text: o.synonyms[0], right: false, kind: 'far', note: `${cap(o.synonyms[0])} goes with ${o.word}, not ${w.word}.` });
   }
   return shuffle(opts, rnd);
+}
+
+/** Fill the blank: the word in the form the sentence needs, and two words that do not fit. */
+export function blankChoices(w: Word, rnd: () => number): Choice[] {
+  const f = FILLS[w.id];
+  if (!f) return [];
+  return shuffle(
+    [
+      { text: f.answer, right: true, kind: 'right' as const },
+      ...f.wrong.map((x) => ({ text: x, right: false, kind: 'near' as const, note: `${cap(x)} does not fit this sentence.` })),
+    ],
+    rnd,
+  );
 }
 
 /**
@@ -147,7 +168,7 @@ export const CLOSE: readonly string[][] = [
   ['bold', 'strong'],
   ['fix', 'solve'],
   ['disappear', 'hide'],
-  ['roam', 'trip'],
+  ['roam', 'trip', 'ramble'],
   ['jump', 'glide'],
 ];
 
@@ -177,12 +198,6 @@ export interface Fighter {
   id: string;
   energy: number;
   max: number;
-  /**
-   * Words this creature has attacked with since its words last all had a
-   * turn. A used word rests until the others have been used, so a child
-   * cannot win by picking the one word they already know over and over.
-   */
-  used: string[];
 }
 
 export interface Battle {
@@ -196,19 +211,27 @@ export interface Battle {
   /** Which of the foe's words it uses next. */
   foeNext: number;
   turns: number;
+  /** Words played as attack cards this battle (they are dealt again only when fresh words run out). */
+  used: string[];
+  /** The word played last: never dealt again on the very next turn. */
+  last?: string;
+  /** How many hands each word was dealt in this battle, so words that were dealt but not played take turns too. */
+  shown: Record<string, number>;
+  /** The words in the last hand dealt, which sit lower in the next hand. */
+  hand?: string[];
 }
 
 export function fighter(id: string): Fighter {
   const c: Creature = CREATURE[id];
   const max = RARITY[c.rarity].energy;
-  return { id, energy: max, max, used: [] };
+  return { id, energy: max, max };
 }
 
 /** A wild creature's energy is set so easy words still win: about five 1 or 2 star hits. */
 export function wildFighter(id: string): Fighter {
   const c = CREATURE[id];
   const max = Math.max(48, RARITY[c.rarity].energy + 12);
-  return { id, energy: max, max, used: [] };
+  return { id, energy: max, max };
 }
 
 /**
@@ -218,7 +241,7 @@ export function wildFighter(id: string): Fighter {
  */
 export function newBattle(team: string[], foe: string | string[]): Battle {
   const foes = typeof foe === 'string' ? [wildFighter(foe)] : foe.map(fighter);
-  return { team: team.map(fighter), active: 0, foe: foes[0], foes, foeAt: 0, foeNext: 0, turns: 0 };
+  return { team: team.map(fighter), active: 0, foe: foes[0], foes, foeAt: 0, foeNext: 0, turns: 0, used: [], shown: {} };
 }
 
 /** After a foe naps, the trainer sends the next one. False when there is no one left. */
@@ -275,24 +298,157 @@ export function outcome(b: Battle): Outcome {
   return null;
 }
 
-/** True when a word is resting: it was used and the creature's other words have not all had a turn yet. */
-export function resting(f: Fighter, wordId: string): boolean {
-  return CREATURE[f.id].words.length > 1 && f.used.includes(wordId);
+/** The four words a creature battles with when it is wild or on a trainer's team. */
+export function wordsOf(id: string): Word[] {
+  return CREATURE[id].words.map((w) => WORD[w]);
+}
+
+// ------------------------------------------------------------------ moves and the dealt hand
+
+/**
+ * The four attack moves, four ways to know a word. Each card in a hand is a
+ * word with a move. "same" is a Block (the foe's word: pick the word that
+ * means almost the same); it counts as a way of knowing too.
+ */
+export type Move = 'define' | 'blank' | 'sentence' | 'opposite';
+export type Way = Move | 'same';
+export const WAYS: readonly Way[] = ['define', 'blank', 'sentence', 'opposite', 'same'];
+export const WAY_NAME: Record<Way, string> = { define: 'Define', blank: 'Fill the blank', sentence: 'Use it', opposite: 'Opposite', same: 'Block' };
+
+export const MOVE: Record<Move, { name: string; skill: Skill; tip: string }> = {
+  define: { name: 'Define', skill: 'meaning', tip: 'Pick what it means' },
+  blank: { name: 'Fill the blank', skill: 'context', tip: 'Find the hidden word' },
+  sentence: { name: 'Use it', skill: 'context', tip: 'Pick the right sentence' },
+  opposite: { name: 'Opposite', skill: 'relation', tip: 'Pick its opposite' },
+};
+
+/** The moves a word can be played with: every word can Define and Use it; Fill the blank needs a sentence, Opposite an antonym. */
+export function movesFor(w: Word): Move[] {
+  const m: Move[] = ['define', 'sentence'];
+  if (FILLS[w.id]) m.push('blank');
+  if (w.antonyms.length) m.push('opposite');
+  return m;
+}
+
+export interface Card {
+  word: string;
+  move: Move;
+}
+
+/** What the hand dealer knows about the child's words. */
+export interface Knows {
+  mastered: (wordId: string) => boolean;
+  /** The ways a word was already answered right first time with no hint. */
+  ways: (wordId: string) => readonly Way[];
+  /** Missed words to bring back. */
+  review: readonly string[];
+  /** Words the child has met before; leave it out to treat every word as met. */
+  seen?: (wordId: string) => boolean;
+}
+
+/** Base words (not the rare creatures' grown words) of these grades. */
+export function wordsOfGrades(grades: readonly number[]): string[] {
+  return CREATURES.flatMap((c) => c.words).filter((id) => grades.includes(WORD[id].grade));
 }
 
 /**
- * Mark a word as used for an attack (right or wrong). Once every word has had
- * a turn they all wake up again, except the one just used, so no word is ever
- * picked twice in a row.
+ * A rare creature's own words right now: in each of its four places, its
+ * word until you master it, then the harder word it grows into until you
+ * master that too. Ordinary creatures have none.
  */
-export function useWord(f: Fighter, wordId: string): void {
-  if (!f.used.includes(wordId)) f.used.push(wordId);
-  if (f.used.length >= CREATURE[f.id].words.length) f.used = [wordId];
+export function ownWords(id: string, mastered: (wordId: string) => boolean): string[] {
+  const c = CREATURE[id];
+  if (!c.grows) return [];
+  const out: string[] = [];
+  c.words.forEach((base, i) => {
+    if (!mastered(base)) out.push(base);
+    else if (!mastered(c.grows![i])) out.push(c.grows![i]);
+  });
+  return out;
 }
 
-/** The words a creature attacks with. */
-export function wordsOf(id: string): Word[] {
-  return CREATURE[id].words.map((w) => WORD[w]);
+/**
+ * The words your creature deals its hand from: every word of its rarity's
+ * grades (24 for a common creature, 16 for an uncommon one), plus a rare
+ * creature's own words. A small pool borrows the grade below.
+ */
+export function handPool(id: string, mastered: (wordId: string) => boolean): { pool: string[]; own: string[] } {
+  const grades = RARITY[CREATURE[id].rarity].grades;
+  let pool = wordsOfGrades(grades);
+  if (pool.length < 8) pool = [...pool, ...wordsOfGrades([Math.min(...grades) - 1])];
+  const own = ownWords(id, mastered);
+  return { pool: [...new Set([...own, ...pool])], own };
+}
+
+/**
+ * Deal a hand of cards (three for an attack). The dealer favors words the
+ * child is still learning:
+ * - one card is a rare creature's own word (when it has one to learn),
+ * - one card is a missed word to review (when there is one),
+ * - then words not played yet this battle (the ones dealt least first), then
+ *   played ones, and mastered words only when nothing else is left,
+ * - at most one brand-new word per hand while there are met words not yet
+ *   played this battle to practice,
+ * - never the word played on the turn before, and words from the last hand
+ *   only when there is little else to deal.
+ * Each word gets a move it has not been answered with yet (a new word is
+ * always Define, so its meaning comes first), and the moves differ across
+ * the hand when they can.
+ */
+export function dealHand(
+  pool: readonly string[],
+  b: { used: readonly string[]; last?: string; shown?: Readonly<Record<string, number>>; hand?: readonly string[] },
+  k: Knows,
+  rnd: () => number,
+  n = 3,
+  own: readonly string[] = [],
+): Card[] {
+  const ok = [...new Set(pool)].filter((id) => WORD[id] && id !== b.last);
+  const seen = k.seen ?? (() => true);
+  const rank = (id: string) =>
+    (k.mastered(id) ? 100 : 0) + (b.used.includes(id) ? 4 : 0) + (b.hand?.includes(id) ? 4 : 0) + Math.min(b.shown?.[id] ?? 0, 9);
+  const pick: string[] = [];
+  const add = (id: string | undefined) => {
+    if (id && !pick.includes(id) && pick.length < n) pick.push(id);
+  };
+  const byRank = (ids: string[]) => shuffle(ids, rnd).sort((a, c) => rank(a) - rank(c));
+  add(byRank(own.filter((id) => ok.includes(id) && !k.mastered(id)))[0]);
+  add(byRank(k.review.filter((id) => ok.includes(id) && !k.mastered(id)))[0]);
+  const rest = byRank(ok.filter((id) => !pick.includes(id)));
+  const practice = rest.filter((id) => seen(id) && !k.mastered(id));
+  let fresh = pick.filter((id) => !seen(id)).length;
+  for (const id of rest) {
+    if (pick.length >= n) break;
+    if (!seen(id) && fresh >= 1 && practice.some((p) => !pick.includes(p))) continue;
+    if (!seen(id)) fresh++;
+    add(id);
+  }
+  for (const id of rest) add(id);
+  const moves = new Set<Move>();
+  return pick.map((id) => {
+    const w = WORD[id];
+    const can = seen(id) ? movesFor(w) : (['define'] as Move[]);
+    const done = k.ways(id);
+    const fresh = can.filter((m) => !done.includes(m));
+    let opts = fresh.filter((m) => !moves.has(m));
+    if (!opts.length) opts = fresh.length ? fresh : can.filter((m) => !moves.has(m));
+    if (!opts.length) opts = can;
+    const move = opts[Math.floor(rnd() * opts.length) % opts.length];
+    moves.add(move);
+    return { word: id, move };
+  });
+}
+
+/** A hand was dealt: count it, so the next hands rotate to other words. */
+export function dealt(b: Battle, hand: readonly Card[]): void {
+  for (const c of hand) b.shown[c.word] = (b.shown[c.word] ?? 0) + 1;
+  b.hand = hand.map((c) => c.word);
+}
+
+/** A card was played: its word is used for this battle and sits out the next turn. */
+export function playCard(b: Battle, wordId: string): void {
+  if (!b.used.includes(wordId)) b.used.push(wordId);
+  b.last = wordId;
 }
 
 /** The three bond words a child learns to befriend a creature. */

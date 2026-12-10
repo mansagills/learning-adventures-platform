@@ -5,6 +5,8 @@ import { paintMeadowBackdrop, type BattleBackdrop } from '../../kit/worlds/story
 import type { BodyPlan } from '../../kit/worlds/storybook/creatures';
 import { creatureShadow, paintCreature, type CreatureFrame } from '../../kit/worlds/storybook/creatures';
 import { CREATURE, RARITY } from './creatures';
+import { FILLS } from './fills';
+import { freshWords, knows, noteAnswer, type WordProgress } from './progress';
 import * as R from './rules';
 import { WORD, type Word } from './words';
 
@@ -28,8 +30,13 @@ export interface BattleSetup {
   names?: Record<string, string>;
   /** Different colors for your creatures (Inkpip's ink color). */
   bodies?: Record<string, BodyPlan>;
-  /** Every answer, for the Word Book (mastery) and the Rare Glow. `clean` = right first time with no hint. */
-  onAnswer?: (wordId: string, skill: R.Skill, right: boolean, clean: boolean) => void;
+  /** Every answer, for the Word Book (mastery) and the Rare Glow. `clean` = right first time with no hint; `way` = which move it was. */
+  onAnswer?: (wordId: string, skill: R.Skill, right: boolean, clean: boolean, way: R.Way) => void;
+  /**
+   * The child's words (mastery, review, words met), so the hand favors words
+   * still being learned. Left out (the look preview), the battle keeps its own.
+   */
+  words?: WordProgress;
   /** Fix the question level (the preview's level buttons), or let the learner model choose. */
   level?: R.Level;
   learner?: R.Learner;
@@ -86,6 +93,28 @@ export function wordCard(w: Word, opts: { meaning?: boolean; example?: boolean; 
   return card;
 }
 
+/**
+ * A card in the hand: a word and a move. A Fill the blank card hides its
+ * word (finding it is the move): it shows only the part of speech and stars.
+ */
+export function handCard(c: R.Card): HTMLElement {
+  const w = WORD[c.word];
+  const tag = h('span', { class: `wb-move ${c.move}`, text: R.MOVE[c.move].name });
+  if (c.move === 'blank') {
+    return h(
+      'div',
+      { class: 'wb-word mystery' },
+      h('span', { class: 'w q', text: '? ? ?' }),
+      h('span', { class: 'row' }, h('span', { class: `wb-pos ${w.pos}`, text: w.pos }), stars(w.stars)),
+      tag,
+      h('span', { class: 'tip', text: R.MOVE[c.move].tip }),
+    );
+  }
+  const card = wordCard(w, { hear: false });
+  card.append(tag, h('span', { class: 'tip', text: R.MOVE[c.move].tip }));
+  return card;
+}
+
 export class BattleScreen {
   readonly root: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
@@ -99,6 +128,8 @@ export class BattleScreen {
   private readonly sprites = new Map<string, HTMLCanvasElement>();
   private readonly b: R.Battle;
   readonly learner: R.Learner;
+  /** The child's words: the game's, or the battle's own (the look preview). */
+  private readonly words: WordProgress;
   private readonly rnd: () => number;
   private readonly fx: Record<Side, Fx> = {
     you: { lunge: -1e9, hurt: -1e9, swap: -1e9, swapOut: false, happy: false },
@@ -106,7 +137,6 @@ export class BattleScreen {
   };
   private bits: Bit[] = [];
   private raf = 0;
-  private restNext = 0;
   private stopped = false;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reducedMotion === 'true';
   private keyPick: ((e: KeyboardEvent) => void) | null = null;
@@ -117,6 +147,7 @@ export class BattleScreen {
   ) {
     this.b = R.newBattle(setup.team, setup.foe);
     this.learner = setup.learner ?? R.newLearner();
+    this.words = setup.words ?? freshWords();
     this.rnd = R.seeded(setup.seed ?? (Date.now() & 0xffff));
     this.bd = paintMeadowBackdrop(W, H, setup.time ?? 'day', setup.region ?? 'meadow');
     this.bg = this.bd.art.toCanvas(1);
@@ -284,6 +315,7 @@ export class BattleScreen {
 
   private clear(): void {
     this.area.replaceChildren();
+    delete this.area.dataset.word;
     if (this.keyPick) window.removeEventListener('keydown', this.keyPick);
     this.keyPick = null;
   }
@@ -337,15 +369,16 @@ export class BattleScreen {
   private async question(
     prompt: string,
     choices: R.Choice[],
-    opts: { word?: Word; sentence?: string; showSentence?: boolean; rightNote: string; wrongNote: (c: R.Choice) => string },
+    opts: { word?: Word; about: Word; sentence?: string; showSentence?: boolean; rightNote: string; wrongNote: (c: R.Choice) => string },
   ): Promise<{ right: boolean; hinted: boolean }> {
     this.clear();
     this.say(prompt);
+    this.area.dataset.word = opts.about.id;
     if (opts.word) this.area.append(h('div', { class: 'wb-card wb-word-wrap' }, wordCard(opts.word)));
     let sentence: HTMLElement | null = null;
     const showSentence = () => {
       if (sentence || !opts.sentence) return false;
-      sentence = h('p', { class: 'wb-sentence', text: opts.sentence });
+      sentence = h('p', { class: `wb-sentence${opts.sentence.includes('___') ? ' blank' : ''}`, text: opts.sentence });
       this.area.insertBefore(sentence, buttons[0]);
       return true;
     };
@@ -450,7 +483,7 @@ export class BattleScreen {
     const me = R.activeFighter(this.b);
     this.say(`What will <strong>${this.nameOf(me.id)}</strong> do?`);
     const canSwap = this.b.team.some((f, i) => i !== this.b.active && !R.napping(f));
-    const a = this.btn('Attack', 'move attack', 1, 'Pick a word, then its meaning');
+    const a = this.btn('Attack', 'move attack', 1, 'Play a word card');
     const r = this.btn('Rest', 'move rest', 2, 'Pick the right sentence to heal');
     const s = this.btn('Swap', 'move swap', 3, canSwap ? 'Change creatures' : 'No one else to swap in');
     s.disabled = !canSwap;
@@ -462,46 +495,51 @@ export class BattleScreen {
     ]);
   }
 
-  /** Pick one of your words, then its meaning. False if the child went back. */
+  /** Record an answer: the learner model, the battle's own word list and the game. */
+  private answered(w: Word, skill: R.Skill, right: boolean, clean: boolean, way: R.Way): void {
+    R.record(this.learner, skill, right, clean, w.id);
+    if (!this.setup.words) noteAnswer(this.words, w.id, right, clean, way);
+    this.setup.onAnswer?.(w.id, skill, right, clean, way);
+  }
+
+  /** Deal from the active creature's words, favoring the ones still being learned. */
+  private deal(n = 3): R.Card[] {
+    const me = R.activeFighter(this.b);
+    const k = knows(this.words);
+    // The look preview has no record of words met: let every move show.
+    if (!this.setup.words) delete k.seen;
+    const { pool, own } = R.handPool(me.id, k.mastered);
+    const hand = R.dealHand(pool, this.b, k, this.rnd, n, own);
+    R.dealt(this.b, hand);
+    return hand;
+  }
+
+  /** Play one card from a dealt hand of three. False if the child went back. */
   private async attack(): Promise<boolean> {
     this.clear();
     const me = R.activeFighter(this.b);
-    const words = R.wordsOf(me.id);
-    const anyResting = words.some((w) => R.resting(me, w.id));
-    this.say(
-      `Which word will <strong>${this.nameOf(me.id)}</strong> use? More stars hit harder.` +
-        (anyResting ? ' Used words rest until the other words have had a turn.' : ''),
-    );
-    const cards = words.map((w, i) => {
-      const tired = R.resting(me, w.id);
+    const hand = this.deal();
+    this.say(`Pick a card for <strong>${this.nameOf(me.id)}</strong>. Each card is a word and a move. More stars hit harder.`);
+    const cards = hand.map((c, i) => {
+      const w = WORD[c.word];
       const b = h('button', {
-        class: `wb-btn wb-card${tired ? ' resting' : ''}`,
+        class: `wb-btn wb-card ${c.move}`,
         type: 'button',
-        'aria-label': `${w.word}, ${w.pos}, ${w.stars} power stars${tired ? ', resting' : ''}`,
+        'data-move': c.move,
+        'aria-label': c.move === 'blank' ? `Fill the blank: a hidden ${w.pos}, ${w.stars} power stars` : `${R.MOVE[c.move].name}: ${w.word}, ${w.pos}, ${w.stars} power stars`,
       });
-      b.append(h('span', { class: 'k', text: String(i + 1), 'aria-hidden': 'true' }), wordCard(w, { hear: false }));
-      if (tired) {
-        b.disabled = true;
-        b.append(h('span', { class: 'wb-rest', text: 'Resting' }));
-      }
+      b.append(h('span', { class: 'k', text: String(i + 1), 'aria-hidden': 'true' }), handCard(c));
       return b;
     });
     const back = this.btn('Back', 'quill');
-    this.area.append(...cards, back);
+    this.area.append(h('div', { class: 'wb-hand' }, ...cards), back);
     const pickIdx = await this.pick([...cards.map((el, i) => ({ el, value: i })), { el: back, value: -1 }]);
     if (pickIdx < 0) return false;
-    const w = words[pickIdx];
-    R.useWord(me, w.id);
-    const lv = this.level('meaning');
-    const { right, hinted } = await this.question(`What does <strong>${w.word}</strong> mean?`, R.meaningChoices(w, lv, this.rnd), {
-      word: w,
-      sentence: w.example,
-      showSentence: lv === 1,
-      rightNote: `Yes! ${cap(w.word)} means ${w.meaning}.`,
-      wrongNote: (c) => `${c.note ?? ''} ${cap(w.word)} means ${w.meaning}.`,
-    });
-    R.record(this.learner, 'meaning', right, right && !hinted, w.id);
-    this.setup.onAnswer?.(w.id, 'meaning', right, right && !hinted);
+    const card = hand[pickIdx];
+    const w = WORD[card.word];
+    R.playCard(this.b, w.id);
+    const { right, hinted } = await this.play(card);
+    this.answered(w, R.MOVE[card.move].skill, right, right && !hinted, card.move);
     if (right) {
       const dmg = R.attackDamage(w.stars, hinted);
       this.fx.you.lunge = performance.now();
@@ -521,17 +559,56 @@ export class BattleScreen {
     return true;
   }
 
+  /** Ask a card's question: its move decides what kind. */
+  private play(card: R.Card): Promise<{ right: boolean; hinted: boolean }> {
+    const w = WORD[card.word];
+    const means = `${cap(w.word)} means ${w.meaning}.`;
+    if (card.move === 'blank') {
+      const f = FILLS[w.id];
+      return this.question('Fill the blank: which word fits the sentence?', R.blankChoices(w, this.rnd), {
+        about: w,
+        sentence: f.sentence,
+        showSentence: true,
+        rightNote: `Yes! ${cap(f.answer)} fits. ${means}`,
+        wrongNote: (c) => `${c.note ?? ''} The hidden word was ${f.answer}. ${means}`,
+      });
+    }
+    if (card.move === 'sentence')
+      return this.question(`Use it: which sentence uses <strong>${w.word}</strong> the right way?`, R.restChoices(w, this.rnd), {
+        word: w,
+        about: w,
+        rightNote: `Yes! ${means}`,
+        wrongNote: (c) => c.note ?? means,
+      });
+    if (card.move === 'opposite')
+      return this.question(`Opposite: which word means the <strong>opposite</strong> of ${w.word}?`, R.relationChoices(w, 'opposite', this.rnd), {
+        word: w,
+        about: w,
+        sentence: w.example,
+        rightNote: `Yes! ${cap(w.antonyms[0])} is the opposite of ${w.word}. ${means}`,
+        wrongNote: (c) => `${c.note ?? ''} ${means}`,
+      });
+    const lv = this.level('meaning');
+    return this.question(`Define: what does <strong>${w.word}</strong> mean?`, R.meaningChoices(w, lv, this.rnd), {
+      word: w,
+      about: w,
+      sentence: w.example,
+      showSentence: lv === 1,
+      rightNote: `Yes! ${means}`,
+      wrongNote: (c) => `${c.note ?? ''} ${means}`,
+    });
+  }
+
   private async rest(): Promise<void> {
     const me = R.activeFighter(this.b);
-    const words = R.wordsOf(me.id);
-    const w = words[this.restNext++ % words.length];
-    const { right } = await this.question(`Rest: which sentence uses <strong>${w.word}</strong> the right way?`, R.restChoices(w, this.rnd), {
+    const w = WORD[this.deal(1)[0].word];
+    const { right, hinted } = await this.question(`Rest: which sentence uses <strong>${w.word}</strong> the right way?`, R.restChoices(w, this.rnd), {
       word: w,
+      about: w,
       rightNote: `Yes! ${cap(w.word)} means ${w.meaning}.`,
       wrongNote: (c) => c.note ?? '',
     });
-    R.record(this.learner, 'context', right, right, w.id);
-    this.setup.onAnswer?.(w.id, 'context', right, right);
+    this.answered(w, 'context', right, right && !hinted, 'sentence');
     if (right) {
       const got = R.heal(me, R.REST_HEAL);
       this.splash('you', ['#b8f0a0', '#fffaf0'], 10, true);
@@ -579,11 +656,11 @@ export class BattleScreen {
       : `${foe.name} uses <strong>${w.word}</strong>! Block it: pick the word that means <strong>almost the same</strong> as ${w.word}.`;
     const { right, hinted } = await this.question(prompt, R.blockChoices(w, lv, this.rnd), {
       word: w,
+      about: w,
       rightNote: counter ? `Yes! ${cap(w.antonyms[0])} is the opposite of ${w.word}.` : `Yes! ${cap(w.synonyms[0])} means almost the same as ${w.word}: ${w.meaning}.`,
       wrongNote: (c) => `${c.note ?? ''} ${cap(w.word)} means ${w.meaning}.`,
     });
-    R.record(this.learner, 'relation', right, right && !hinted, w.id);
-    this.setup.onAnswer?.(w.id, 'relation', right, right && !hinted);
+    this.answered(w, 'relation', right, right && !hinted, counter ? 'opposite' : 'same');
     const me = R.activeFighter(this.b);
     const full = R.foeDamage(w.stars);
     this.fx.foe.lunge = performance.now();
@@ -646,13 +723,15 @@ export class BattleScreen {
       const dots = h('div', { class: 'wb-progress', 'aria-label': `${done.size} of 3 bond words` }, ...bond.map((b) => h('i', { class: done.has(b.id) ? 'done' : '' })));
       const { right } = await this.question(`Bond word: what does <strong>${w.word}</strong> mean?`, R.meaningChoices(w, 1, this.rnd), {
         word: w,
+        about: w,
         sentence: w.example,
         showSentence: true,
         rightNote: `Yes! ${cap(w.word)} means ${w.meaning}.`,
         wrongNote: (c) => `${c.note ?? ''} ${cap(w.word)} means ${w.meaning}. We'll come back to it.`,
       });
       this.area.prepend(dots);
-      this.setup.onAnswer?.(w.id, 'meaning', right, right && !missed.has(w.id));
+      if (!this.setup.words) noteAnswer(this.words, w.id, right, right && !missed.has(w.id), 'define');
+      this.setup.onAnswer?.(w.id, 'meaning', right, right && !missed.has(w.id), 'define');
       if (!right) missed.add(w.id);
       if (right) {
         done.add(w.id);
@@ -664,7 +743,7 @@ export class BattleScreen {
     this.clear();
     this.splash('foe', ['#f2c14e', '#fffaf0', '#e58a7a', '#9fc2f2'], 30, true);
     audio.levelUp();
-    this.say(`<strong>${foe.name}</strong> joined your team! Its four words are in your Word Book.`);
+    this.say(`<strong>${foe.name}</strong> joined your team!${foe.grows ? ' It is a rare creature: as you master its words, it grows and learns harder ones.' : ''} Its words are in your Word Book.`);
     return 'befriended';
   }
 

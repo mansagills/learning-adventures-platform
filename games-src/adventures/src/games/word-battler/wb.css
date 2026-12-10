@@ -291,25 +291,61 @@
   font-style: italic;
   color: #5a4a5a;
 }
-.wb-btn.wb-card.resting {
-  position: relative;
-  cursor: not-allowed;
-  background: #ece4d6;
-  border-style: dashed;
-  box-shadow: none;
+/* The dealt hand: three cards, each a word and a move */
+.wb-hand {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
-.wb-btn.wb-card.resting .wb-word {
-  opacity: 0.55;
+.wb-hand .wb-btn.wb-card {
+  flex: 1 1 180px;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
 }
-.wb-rest {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  padding: 1px 8px;
-  font: 600 13px var(--font-body);
-  color: #fffaf0;
-  background: #5a4a5a;
-  border-radius: 999px;
+.wb-btn.wb-card.define {
+  background: #e6efff;
+}
+.wb-btn.wb-card.blank {
+  background: #efe6fb;
+}
+.wb-btn.wb-card.sentence {
+  background: #e4f4dc;
+}
+.wb-btn.wb-card.opposite {
+  background: #ffe9dc;
+}
+.wb-move {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 6px;
+  font: 600 14px var(--font-pixel);
+  color: #ffffff;
+}
+.wb-move.define {
+  background: #2c4a8c;
+}
+.wb-move.blank {
+  background: #6a3fa0;
+}
+.wb-move.sentence {
+  background: #2f6a2f;
+}
+.wb-move.opposite {
+  background: #a3401f;
+}
+.wb-word .tip {
+  font-size: 14px;
+  color: #4a3a4a;
+}
+.wb-word.mystery .w {
+  letter-spacing: 4px;
+  color: #6a3fa0;
+}
+.wb-sentence.blank {
+  font-style: normal;
+  font-size: 19px;
 }
 .wb-card {
   padding: 10px 12px;

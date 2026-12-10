@@ -1,5 +1,5 @@
 import { CREATURE } from './creatures';
-import type { Skill } from './rules';
+import type { Knows, Skill, Way } from './rules';
 
 /**
  * Word Battler's progress rules, with no screen code (unit tested in
@@ -35,8 +35,8 @@ export const POOLS: Record<Region, { common: Array<[string, number]>; shy: strin
 export const GLOW_FULL = 8;
 /** A friendly practice battle with a creature you already have adds this much glow. */
 export const GLOW_PRACTICE = 2;
-/** A word is mastered after clean answers in this many different battles. */
-export const MASTER_BATTLES = 3;
+/** A word is mastered after clean answers (right first time, no hint) in this many different ways. */
+export const MASTER_WAYS = 3;
 /** The most creatures you take into a battle. */
 export const TEAM_MAX = 3;
 
@@ -97,8 +97,8 @@ export function canBattle(t: TrainerId, beaten: TrainerId[]): boolean {
 // ------------------------------------------------------------------ words
 
 export interface WordProgress {
-  /** Battles (by number) with a clean answer for each word. */
-  clean: Record<string, number[]>;
+  /** The ways (moves) each word was answered right first time with no hint. */
+  ways: Record<string, Way[]>;
   /** Words seen in any battle. */
   seen: string[];
   /** Words to practice (missed answers), newest last. */
@@ -106,24 +106,26 @@ export interface WordProgress {
 }
 
 export function freshWords(): WordProgress {
-  return { clean: {}, seen: [], review: [] };
+  return { ways: {}, seen: [], review: [] };
 }
 
 /**
- * Record one answer. A clean answer counts once per battle toward mastery;
- * a miss puts the word on the review list (once).
+ * Record one answer. A clean answer counts once per way toward mastery
+ * (defining a word, filling the blank, using it in a sentence, naming its
+ * opposite, blocking with a word that means the same); a miss puts the word on
+ * the review list (once).
  */
-export function noteAnswer(p: WordProgress, battle: number, wordId: string, right: boolean, clean: boolean): void {
+export function noteAnswer(p: WordProgress, wordId: string, right: boolean, clean: boolean, way: Way): void {
   if (!p.seen.includes(wordId)) p.seen.push(wordId);
-  if (clean) {
-    const list = (p.clean[wordId] ??= []);
-    if (!list.includes(battle)) list.push(battle);
+  if (right && clean) {
+    const list = (p.ways[wordId] ??= []);
+    if (!list.includes(way)) list.push(way);
   }
   if (!right && !p.review.includes(wordId)) p.review.push(wordId);
 }
 
 export function mastered(p: WordProgress, wordId: string): boolean {
-  return (p.clean[wordId]?.length ?? 0) >= MASTER_BATTLES;
+  return (p.ways[wordId]?.length ?? 0) >= MASTER_WAYS;
 }
 
 /** A review word answered right in practice comes off the list. */
@@ -131,9 +133,33 @@ export function practiced(p: WordProgress, wordId: string, right: boolean): void
   if (right) p.review = p.review.filter((w) => w !== wordId);
 }
 
-/** All the words of your creatures (the Word Book's word list), in creature order. */
-export function teamWords(owned: string[]): string[] {
-  return owned.flatMap((id) => CREATURE[id]?.words ?? []);
+/** What the battle's hand dealer needs to know about the child's words. */
+export function knows(p: WordProgress): Knows {
+  return {
+    mastered: (id) => mastered(p, id),
+    ways: (id) => p.ways[id] ?? [],
+    review: p.review,
+    seen: (id) => p.seen.includes(id),
+  };
+}
+
+/**
+ * Mastering a word can make a rare creature on your team grow: it learns the
+ * harder word in the same place. Returns the creatures that grew and their new words.
+ */
+export function grewInto(owned: string[], wordId: string): Array<{ creature: string; word: string }> {
+  const out: Array<{ creature: string; word: string }> = [];
+  for (const id of owned) {
+    const c = CREATURE[id];
+    const i = c?.grows ? c.words.indexOf(wordId) : -1;
+    if (i >= 0) out.push({ creature: id, word: c.grows![i] });
+  }
+  return out;
+}
+
+/** The rare creatures you own that grow, for the Word Book. */
+export function growers(owned: string[]): string[] {
+  return owned.filter((id) => CREATURE[id]?.grows);
 }
 
 /** The skill an answer practiced, in plain words for the grown-ups page. */
