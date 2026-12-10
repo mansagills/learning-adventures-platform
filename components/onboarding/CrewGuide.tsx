@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 
-interface JaylenGuideProps {
+interface CrewGuideProps {
   onComplete: () => void;
 }
 
@@ -11,7 +11,7 @@ const STEPS = [
     id: 'welcome',
     title: 'Welcome to Learning Adventures!',
     message:
-      "Hey! I'm Jaylen, your campus guide. This is Learning Adventures — a whole campus built just for you. Let me show you around real quick!",
+      "Oh! Hi. I'm Imani. First day? Me and my friends kind of show new people around. This is Learning Adventures, a whole campus built just for you. Quick tour?",
     highlight: null,
     action: 'Next',
   },
@@ -49,15 +49,15 @@ const STEPS = [
   },
   {
     id: 'spark',
-    title: 'Meet SPARK',
+    title: 'Meet S.P.A.R.K.',
     message:
-      "One more thing — see that ⚡ button in the corner? That's SPARK, your AI study buddy. Got a question about anything? Just ask SPARK. Alright, campus is all yours. Have fun!",
+      "One more thing. See that ⚡ button in the corner? That's S.P.A.R.K., Professor Moon's oldest robot and your study buddy. Got a question about anything? Just ask. Okay, campus is all yours. Have fun!",
     highlight: 'spark-button',
     action: 'Start Exploring!',
   },
 ];
 
-export function JaylenGuide({ onComplete }: JaylenGuideProps) {
+export function CrewGuide({ onComplete }: CrewGuideProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [isExiting, setIsExiting] = useState(false);
 
@@ -101,13 +101,13 @@ export function JaylenGuide({ onComplete }: JaylenGuideProps) {
 
       {/* Guide card */}
       <div className="relative pointer-events-auto max-w-lg w-full mx-4 bg-white rounded-2xl shadow-2xl border-4 border-[#8B5CF6] overflow-hidden">
-        {/* Jaylen portrait header */}
+        {/* Imani portrait header (the Rift Crew's guide; docs/lore/characters/imani-hart.md) */}
         <div className="flex items-center gap-3 px-5 pt-4 pb-3 bg-[#8B5CF6]">
           <div className="w-12 h-12 rounded-full bg-yellow-400 flex items-center justify-center text-2xl shadow-md flex-shrink-0">
             🧑🏾‍🎓
           </div>
           <div>
-            <p className="text-white font-bold text-sm">Jaylen</p>
+            <p className="text-white font-bold text-sm">Imani</p>
             <p className="text-purple-200 text-xs">Your Campus Guide</p>
           </div>
           {/* Step counter */}

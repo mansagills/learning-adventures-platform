@@ -32,7 +32,8 @@
 - **UX changes so far**: UX-1 (icons + game screenshots, #200), the World Demo name-box fix (#201) and UX-3 (homepage "Featured games" section, in #205) are done. **UX-2 is in progress**: a newsletter sign-up page for parents (stored in Kit, an email marketing service, not Supabase) and a blog. Phase 1 (the blog, with the first welcome post) and Phase 2 (the `/newsletter` page, a preview until Kit is connected) are done. Phase 3 (connect Kit via `NEWSLETTER_API_KEY` and update the Privacy page) waits on the owner's team setting up the email account. The phases are in the UX-2 section of `docs/V1_WEBSITE_REBUILD_PLAN.md`; start at the first phase not marked done. UX-1 left three tools: `npm run thumbnails`, the `/dev/icons` preview page, and lint + `npm test` guards against emoji or stock icons on public pages.
 - **Owner decisions that still hold**:
   - accounts stay off until paid features exist (it's a kids' site)
-  - books are placeholders until real ones exist
+  - the site's characters are the Rift Crew (six students, Professor Grace Moon and the Spark Bots S.P.A.R.K., Volt and Dot; `docs/lore/`), which replaced Jaylen in December 2026; Imani is the world game's guide
+  - the Books page lists the two real Rift Crew books, *The Plant Doctor* and *Tracks in Time*, as coming soon; the Books section stays hidden (`BOOKS_LIVE` in `lib/content/books.ts`) until they are published
   - the demo is called "Learning Adventures World demo" (header: "World Demo")
   - never name the ebook platform
   - the legal pages are approved for now and will be refined later

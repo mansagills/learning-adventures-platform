@@ -48,4 +48,4 @@ Heights, tallest first: Tobi, Leo, then Imani and Ayasha, then Priya and Kenji. 
 - Every book opens with present-day students on campus before anyone goes back in time or into another world, and ends with a true-story page and a Q&A.
 - Keep each student's one prop in every scene (lens, sketchbook, tool belt, compass and map, headphones, question-mark notebook). It is how young readers tell them apart.
 
-**History:** The Rift Crew replaces Jaylen, the single guide character in the earlier lore. Older code and docs outside `docs/lore/` may still name him.
+**History:** The Rift Crew replaces Jaylen, the single guide character in the earlier lore. The site, the world game's guide and chapter scripts, and the Books page now use the Rift Crew; only old plans, the old video scripts and the `demo/la-campus-demo` copy still name him.

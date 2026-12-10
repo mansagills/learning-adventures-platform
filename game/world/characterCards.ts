@@ -8,7 +8,7 @@
 //
 // Card copy is drawn from the Spark Chronicles bible (docs/lore/ in the
 // platform repo — SEASON_1_ARC.md, factions/the-academy.md and
-// characters/jaylen.md) so the demo and the story stay in step. Keep blurbs
+// characters/imani-hart.md) so the demo and the story stay in step. Keep blurbs
 // to one or two short sentences: this is a card a 3rd-grader reads mid-walk,
 // not a codex entry.
 
@@ -31,13 +31,13 @@ export interface CharacterCard {
 
 /** Cards for the named campus hosts — the characters with a story role. */
 export const CHARACTER_CARDS: Record<string, CharacterCard> = {
-  npc_jaylen_guide: {
-    title: 'Campus Guide · The First Spark',
+  npc_imani_guide: {
+    title: 'Rift Crew · The Looker',
     location: 'Main Hub plaza',
     blurb:
-      "The first student whose Spark ever woke up at the Academy. He stayed on to help new students recognise theirs, and he still says it every time: every Spark's worth following.",
+      "One of the six Rift Crew students. She notices the small thing everyone else walks past, and she always says it: wait, look first.",
     accent: '#38bdf8',
-    badge: '✨',
+    badge: '🔍',
   },
   npc_professor_ivy: {
     title: 'Quest Guide',

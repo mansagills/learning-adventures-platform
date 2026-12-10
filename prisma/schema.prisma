@@ -28,7 +28,7 @@ model User {
   updatedAt     DateTime  @updatedAt
 
   // Onboarding state
-  hasCompletedOnboarding Boolean @default(false) // Set true after Jaylen guide completes
+  hasCompletedOnboarding Boolean @default(false) // Set true after the crew guide (Imani) completes
 
   // Parent account verification (COPPA compliance)
   isVerifiedAdult Boolean @default(false)  // Parent gate verification

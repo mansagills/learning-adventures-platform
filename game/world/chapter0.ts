@@ -3,14 +3,14 @@
 //
 // Chapter 0 — "The First Spark" (docs/lore/chapters/chapter-0.md).
 // The player's on-ramp into the Season 1 story:
-//   1. meet     — talk to Jaylen in the plaza (Scenes 1–3: arrival, controls,
-//                 meeting SPARK, condensed for walk-up dialogue).
+//   1. meet     — talk to Imani in the plaza (Scenes 1–3: arrival, controls,
+//                 meeting S.P.A.R.K., condensed for walk-up dialogue).
 //   2. ignite   — free exploration: enter ANY subject building. The moment
 //                 you do, your Spark ignites (Scene 4).
 //   3. play     — clear any game in that building. Chapter 0 is deliberately
 //                 low-stakes: any clear counts, no score gate (per the lore's
 //                 "reward-light, onboarding and tone-setting" dev note).
-//   4. complete — Jaylen's debrief plants the Hush tell (Scene 5), and hands
+//   4. complete — Imani's debrief plants the Hush tell (Scene 5), and hands
 //                 off to Professor Numbers' quest (the Racing License loop),
 //                 turning the two quests into one progression arc.
 //
@@ -25,7 +25,7 @@ import { getIdentity } from './playerIdentity';
 
 export type Chapter0Stage = 'meet' | 'ignite' | 'play' | 'complete';
 
-export const CHAPTER0_NPC_ID = 'npc_jaylen_guide';
+export const CHAPTER0_NPC_ID = 'npc_imani_guide';
 export const CHAPTER0_QUEST_ID = 'chapter-0-first-spark';
 export const CHAPTER0_XP_REWARD = 50; // reward-light by design (see lore dev notes)
 
@@ -79,7 +79,7 @@ class Chapter0 {
 
   private objective(): string {
     switch (this.stage) {
-      case 'meet':     return 'Talk to Jaylen in the plaza';
+      case 'meet':     return 'Talk to Imani in the plaza';
       case 'ignite':   return 'Explore! Step inside any building that looks interesting';
       case 'play':     return `Your Spark woke up! Play any game in ${this.ignitedRoom ?? 'that building'}`;
       case 'complete': return 'Chapter 0 complete — your Spark is awake! ✨';
@@ -88,14 +88,14 @@ class Chapter0 {
 
   private hint(): string {
     switch (this.stage) {
-      case 'meet':     return 'Follow the gold arrow — he wanders the central plaza';
+      case 'meet':     return 'Follow the gold arrow — she wanders the central plaza';
       case 'ignite':   return "There's no wrong answer. Follow whatever pulls at you";
       case 'play':     return 'Walk up to a glowing station and press SPACE';
       case 'complete': return 'Professor Numbers in Math Hall has your first real quest';
     }
   }
 
-  /** Jaylen's dialogue for the current stage (rebuilt per conversation so it
+  /** Imani's dialogue for the current stage (rebuilt per conversation so it
    *  picks up the player's chosen name from the welcome overlay). */
   dialogue(): string[] {
     const name = getIdentity().name;
@@ -103,39 +103,39 @@ class Chapter0 {
     switch (this.stage) {
       case 'meet':
         return [
-          `${hey} I'm Jaylen — kind of the campus guide around here, unofficially. First day?`,
-          "Don't worry — everybody stands in that exact spot looking exactly that lost. It's basically a tradition.",
-          'Buildings are everywhere you look. Walk up to a door and you\'re in — each one\'s got its own games and challenges.',
-          "SPARK: [chirp] — hi. Question anytime. I'm around.",
-          "That's SPARK. Study buddy, question-answerer, occasional voice of reason. Hard to explain, honestly.",
+          `${hey} I'm Imani. Sorry, there was a beetle. First day?`,
+          "Thought so. Don't worry, everybody stands in that exact spot on their first day. My friends and I kind of show new people around.",
+          'Buildings are everywhere you look. Walk up to a door and you\'re in. Each one\'s got its own games and challenges.',
+          "S.P.A.R.K.: [chirp] Hi. Questions anytime. I'm around.",
+          "That's S.P.A.R.K. Study buddy, question answerer, Professor Moon's oldest robot.",
           'Okay, here\'s your whole first assignment: go poke around any building that looks interesting. That\'s it. Follow whatever makes you curious.',
         ];
       case 'ignite':
         return [
-          'Nothing pulling at you yet? No rush — curiosity doesn\'t run on a schedule.',
+          'Nothing pulling at you yet? No rush. Curiosity doesn\'t run on a schedule.',
           'Math Hall, Discovery Lab, Story Grove, the Commons... pick whichever one you\'d peek into first.',
         ];
       case 'play':
         return [
-          'There it is — you feel that? That little warm flicker? That\'s called a Spark.',
-          "Everybody's got one somewhere, but it doesn't usually wake up on day one. Mine took months.",
-          "It just means you got really curious about something. That's it — that's the whole secret. Nobody hands you a cape.",
-          `Every Spark's worth following. Go play whatever caught your eye in ${this.ignitedRoom ?? 'there'} — I'll wait.`,
+          'Wait. Look. Do you see that? That little warm flicker? That\'s your Spark.',
+          "Everybody has one somewhere, but it doesn't usually wake up on day one. Mine didn't, not for weeks.",
+          "It just means you got really curious about something. That's the whole secret. Nobody hands you a cape.",
+          `Professor Moon says every Spark's worth following. Go play whatever caught your eye in ${this.ignitedRoom ?? 'there'}. I'll wait.`,
         ];
       case 'complete':
         return [
-          'See? Told you. That was just your Spark doing exactly what it\'s supposed to do.',
-          "Can I tell you something? Probably nothing. But lately some stuff around here's been... quiet. A kid stops mid-question and can't remember what they were asking. A hallway feels grayer for an hour.",
-          'SPARK: [low chirp] — logged. Filed under "probably nothing." ...Definitely something.',
-          "Ha. Yeah. Keep an eye out for me, yeah? If you notice anything... gray. You'll know it when you see it.",
-          'Oh — and Professor Numbers in Math Hall has a real quest for you. Tell her I sent you!',
+          'See? Told you. That was just your Spark, doing exactly what it\'s supposed to do.',
+          "Can I tell you something? It's probably nothing. But lately some stuff around here has been... quiet. A kid stops halfway through a question and can't remember what they were asking. A hallway looks grayer for an hour.",
+          'S.P.A.R.K.: [low chirp] Logged. Probably nothing. ...Definitely something.',
+          "Ha. Yeah. Keep an eye out for us, okay? If you notice anything... gray. You'll know it when you see it.",
+          'Oh, and Professor Numbers in Math Hall has a real quest for you. Tell her I sent you!',
         ];
     }
   }
 
   // ── transitions (called by the scene) ───────────────────────────────────────
 
-  /** meet → ignite (Jaylen's intro conversation finished). */
+  /** meet → ignite (Imani's intro conversation finished). */
   beginExploring(): boolean {
     if (this.stage !== 'meet') return false;
     this.stage = 'ignite';
@@ -176,11 +176,11 @@ class Chapter0 {
 }
 
 /** What Professor Numbers says while Chapter 0 is still in progress —
- *  gates the Racing License quest behind Jaylen's onboarding. */
+ *  gates the Racing License quest behind Imani's onboarding. */
 export function professorGateDialogue(): string[] {
   return [
-    'Welcome, welcome! But before any racing — have you met Jaylen yet?',
-    "He's out in the central plaza. Every new student starts with him.",
+    'Welcome, welcome! But before any racing — have you met Imani yet?',
+    "She's out in the central plaza. Every new student starts with her.",
     "Come back once your Spark's awake — then we'll talk racing licenses!",
   ];
 }
