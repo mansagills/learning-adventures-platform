@@ -35,6 +35,18 @@ export interface PlayableGame {
   thumbnail: string;
   featured?: boolean;
   /**
+   * Optional picture for the homepage (the top picture and the big
+   * "Featured games" card) when this game is first in homeFeaturedSlugs.
+   * Without it the homepage uses `thumbnail`. 16:10, like the card pictures.
+   */
+  spotlightImage?: {
+    src: string;
+    width: number;
+    height: number;
+    /** What the picture shows, for screen readers */
+    alt: string;
+  };
+  /**
    * Not shown on the site yet (the game hasn't been updated). It stays in this
    * file; remove `hidden: true` to republish it.
    */
@@ -518,6 +530,15 @@ export const allGames: PlayableGame[] = [
     estimatedTime: '45–60 min',
     htmlPath: '/games/seeds-of-genius/index.html',
     thumbnail: '/games/thumbnails/seeds-of-genius.jpg',
+    // The homepage shows the Rift Crew at the Rift Gate instead of a
+    // screenshot (owner's pick, 2026-12-10). The game's own card keeps the
+    // screenshot above.
+    spotlightImage: {
+      src: '/images/home/rift-crew-at-the-gate.jpg',
+      width: 963,
+      height: 602,
+      alt: 'Professor Moon and the six Rift Crew kids waving beside the Rift Gate, which opens onto a farm field',
+    },
     featured: true,
   },
   {

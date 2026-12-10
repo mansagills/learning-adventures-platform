@@ -574,7 +574,7 @@ Follows the same pattern as games and books, so it stays backend-free:
   - Privacy (analytics described, demo, ebook and video lines removed) and Terms (ebook section removed), both dated December 2026.
 - **Owner steps:** turn on Web Analytics for the project in the Vercel dashboard (Analytics tab). Page views work on the Hobby plan (50,000 events a month, collection pauses past that, no charge). Custom events (game opened/finished, sign-ups) need the Pro plan; UTM campaign tracking needs the Web Analytics Plus add-on ($10/month on Pro).
 
-#### UX-6: The Rift Crew logo: IN REVIEW (draft PR, 2026-12-10)
+#### UX-6: The Rift Crew logo and homepage picture: IN REVIEW (draft PR, 2026-12-10)
 
 - **Request (owner, 2026-12-10):** add the new logo to the site. The owner picked the **Crew Badge** (the six Rift Crew kids in the gold Rift ring, with "Learning Adventures" on a ribbon) as the main logo and the **Crew Icon** (six kid faces round the gold ring on a navy tile, no words) for small sizes. The source files are in the learning-adventures-books channel (`logo/a2-crew-badge-flat.png` and `logo/e2-crew-icon-refined.png`); the auto-traced SVGs were too heavy (150 to 540 KB) and rough, so the PNGs were used.
 - **Changes:**
@@ -583,4 +583,5 @@ Follows the same pattern as games and books, so it stays backend-free:
   - `public/logo.png` (the logo search engines read from the Organization data in `lib/seo.ts`) is now the badge.
   - `/dev/icons` shows the new logo at every size.
   - The link preview picture (`public/og-image.png`) never showed the logo, so it is unchanged.
+- **Homepage picture (owner, 2026-12-10):** the homepage's top picture and the big "Featured games" card now show the Rift Crew and Professor Moon waving beside the Rift Gate (`public/images/home/rift-crew-at-the-gate.jpg`, 963 x 602, a 16:10 crop of the owner's pick "Take 2"). It is set as `spotlightImage` on the Seeds of Genius entry in `lib/content/games.ts`; the game's own card keeps its screenshot (`public/games/thumbnails/seeds-of-genius.jpg`). Without a `spotlightImage` the homepage falls back to the card screenshot. A content test checks the file exists. A larger original (about 1600 x 1000) would look sharper on high-density screens.
 - **To swap the logo later:** replace `public/images/brand/crew-badge.png` (keep it about 512 px wide with a transparent background; if the shape changes, update `CREW_BADGE` in `BrandLogo.tsx`) and the icon files listed above.

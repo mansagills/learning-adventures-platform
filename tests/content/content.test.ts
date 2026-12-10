@@ -32,6 +32,17 @@ describe('public content data', () => {
     expect(missing).toEqual([]);
   });
 
+  it('every homepage spotlight picture exists in public/', () => {
+    const missing = games
+      .filter(
+        (game) =>
+          game.spotlightImage &&
+          !existsSync(resolve(publicDir, `.${game.spotlightImage.src}`))
+      )
+      .map((game) => `${game.slug} -> ${game.spotlightImage?.src}`);
+    expect(missing).toEqual([]);
+  });
+
   it('game and book slugs are unique across the site', () => {
     expect(duplicates(games.map((game) => game.slug))).toEqual([]);
     expect(duplicates(books.map((book) => book.slug))).toEqual([]);
