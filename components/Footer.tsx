@@ -21,6 +21,7 @@ const columns = [
       { href: '/about', label: 'About us' },
       { href: '/teachers', label: 'For teachers' },
       { href: '/blog', label: 'Blog' },
+      { href: '/newsletter', label: 'Newsletter' },
       { href: '/privacy', label: 'Privacy' },
       { href: '/terms', label: 'Terms' },
     ],

@@ -22,6 +22,7 @@ const NAV_LINKS = [
     : []),
   { href: '/teachers', label: 'Teachers' },
   { href: '/blog', label: 'Blog' },
+  { href: '/newsletter', label: 'Newsletter' },
   { href: '/about', label: 'About' },
 ];
 
@@ -91,7 +92,7 @@ export default function Header() {
 
           {/* Desktop Navigation */}
           <nav
-            className="hidden md:flex items-center space-x-6 lg:space-x-8"
+            className="hidden md:flex items-center space-x-5 lg:space-x-8"
             aria-label="Main"
           >
             <Link
