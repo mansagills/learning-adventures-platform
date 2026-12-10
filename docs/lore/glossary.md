@@ -35,4 +35,4 @@ A solo, private copy of a real campus building where a game quest happens. It ca
 ### The Hush
 A fog that makes wonder go quiet: a kid forgets their question, a hallway loses its color. It drains the Academy rather than attacking it. Its four lieutenants are Null (Math), Static (Science), the Blot (English) and the Loop (History).
 
-**Open question:** rifts (in the books) and Echoes (in the game) are separate ideas for now. They could stay separate, or a later story could link them, for example by making the Hush the thing that tears rifts open.
+**Open question:** rifts (in the books) and Echoes (in the game) are separate ideas for now. The website's story page (draft, December 2026) says every game on the site is a rift the player steps through, so the mini-games are now rifts; how that fits with Echoes in the World game is still open. They could stay separate, or a later story could link them, for example by making the Hush the thing that tears rifts open.

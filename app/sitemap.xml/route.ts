@@ -39,6 +39,7 @@ export function GET(): Response {
           ...books.map((book) => page(`/books/${book.slug}`, 'monthly', 0.7)),
         ]
       : []),
+    page('/rift-crew', 'monthly', 0.6),
     page('/blog', 'weekly', 0.6),
     ...publishedPosts.map((post) => page(`/blog/${post.slug}`, 'monthly', 0.5)),
     ...(getNewsletterStatus() === 'live'

@@ -48,4 +48,8 @@ Heights, tallest first: Tobi, Leo, then Imani and Ayasha, then Priya and Kenji. 
 - Every book opens with present-day students on campus before anyone goes back in time or into another world, and ends with a true-story page and a Q&A.
 - Keep each student's one prop in every scene (lens, sketchbook, tool belt, compass and map, headphones, question-mark notebook). It is how young readers tell them apart.
 
+**On the website (draft, December 2026, waiting for the owner's review):** the `/rift-crew` page (`app/rift-crew/page.tsx`, cards in `lib/content/riftCrew.ts`) tells a short story that adds two things to canon:
+- **How the crew came together:** Professor Moon had the Gate and the Spark Bots but no crew. One afternoon a rift opened in the middle of campus and the six found it first, each in their own way (Imani saw the shimmer, Kenji heard it hum, Leo drew it, Priya wanted to test it, Ayasha mapped the spot, Tobi asked "But why is it here?"). S.P.A.R.K. logged it, Professor Moon invited them up to the tower and gave them their Rift Suits. What that first rift led to is left open.
+- **Every game is a rift:** each time a player starts a game on the site, they step through a rift; learning what's on the other side brings the answer home and closes it. This ties the books' rifts to the games (see the open question in `glossary.md`).
+
 **History:** The Rift Crew replaces Jaylen, the single guide character in the earlier lore. The site, the world game's guide and chapter scripts, and the Books page now use the Rift Crew; only old plans, the old video scripts and the `demo/la-campus-demo` copy still name him.

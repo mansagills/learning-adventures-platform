@@ -17,6 +17,7 @@ import UiIcon from '@/components/icons/UiIcon';
 // (siteConfig.features.techPrep).
 const NAV_LINKS = [
   { href: '/games', label: 'Games' },
+  { href: '/rift-crew', label: 'Rift Crew' },
   ...(siteConfig.features.techPrep
     ? [{ href: '/tech-prep', label: 'Tech Prep' }]
     : []),
