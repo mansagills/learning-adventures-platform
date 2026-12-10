@@ -5,7 +5,7 @@
 ### Current Development Status
 
 **Active Development Plan**: docs/V1_WEBSITE_REBUILD_PLAN.md (v1 public site: games by subject, interactive ebooks, Learning Adventures World demo)
-**Last Completed**: UX-1 ✅: custom icon set (Jaylen & S.P.A.R.K. style), real game screenshots on cards, bolt logo (PR #200 merged 2026-09-26 as `11f8406`). v1 went live in PR #198.
+**Last Completed**: UX-1 ✅: custom icon set (Jaylen & S.P.A.R.K. style), real game screenshots on cards, bolt logo (replaced by the Rift Crew logo in UX-6) (PR #200 merged 2026-09-26 as `11f8406`). v1 went live in PR #198.
 **Next Phase**: v1 UX changes. The site owner will describe them at the start of the session; ask for the page, the problem and the desired result (screenshots help) before coding. Record them as a "UX changes" section in docs/V1_WEBSITE_REBUILD_PLAN.md and work through them one at a time on a feature branch off `main`, with a PR to `main` (merging to `main` deploys to production).
 **Current Focus**: Public site that runs with no backend; accounts are hidden behind `siteConfig.features.accounts`
 **Earlier plan**: COMPREHENSIVE_PLATFORM_PLAN.md (account-based platform, paused for v1)
@@ -31,6 +31,7 @@
 
 - **Where things stand**: the v1 site is live. Production = Vercel project `learning-adventures-platform`, which deploys `main` automatically. Every PR gets a Vercel preview (behind Vercel login).
 - **UX changes so far**: UX-1 (icons + game screenshots, #200), the World Demo name-box fix (#201) and UX-3 (homepage "Featured games" section, in #205) are done. **UX-2 is in progress**: a newsletter sign-up page for parents (stored in Kit, an email marketing service, not Supabase) and a blog. Phase 1 (the blog, with the first welcome post) and Phase 2 (the `/newsletter` page, a preview until Kit is connected) are done. Phase 3's code is built (2026-11-25): `/api/newsletter` sends sign-ups to Kit, the form asks parent or educator (each a Kit tag), and the Privacy page covers the newsletter. It goes live once `NEWSLETTER_API_KEY` and `NEWSLETTER_FORM_ID` (plus optional `NEWSLETTER_TAG_PARENT_ID`, `NEWSLETTER_TAG_EDUCATOR_ID`) are set in Vercel, after the owner creates the Kit account. The phases are in the UX-2 section of `docs/V1_WEBSITE_REBUILD_PLAN.md`; start at the first phase not marked done. UX-1 left three tools: `npm run thumbnails`, the `/dev/icons` preview page, and lint + `npm test` guards against emoji or stock icons on public pages.
+- **Logo (UX-6, 2026-12-10)**: the Crew Badge (`BrandLogo`, `public/images/brand/crew-badge.png`) in the header and footer; the Crew Icon for the favicon and app icons. Details in the UX-6 section of `docs/V1_WEBSITE_REBUILD_PLAN.md`.
 - **Owner decisions that still hold**:
   - accounts stay off until paid features exist (it's a kids' site)
   - the site's characters are the Rift Crew (six students, Professor Grace Moon and the Spark Bots S.P.A.R.K., Volt and Dot; `docs/lore/`), which replaced Jaylen in December 2026; Imani is the world game's guide

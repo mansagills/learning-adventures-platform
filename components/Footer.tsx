@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Container from './Container';
 import { subjects } from '@/lib/content/subjects';
 import { siteConfig } from '@/lib/siteConfig';
-import SiteIcon from '@/components/icons/SiteIcon';
+import BrandLogo from '@/components/icons/BrandLogo';
 
 const columns = [
   {
@@ -39,9 +39,9 @@ export default function Footer() {
           <div className="col-span-2 md:col-span-1">
             <Link
               href="/"
-              className="mb-4 flex items-center space-x-2 font-display text-xl font-bold"
+              className="mb-4 flex items-center gap-3 font-display text-xl font-bold"
             >
-              <SiteIcon name="logo-bolt" size={34} />
+              <BrandLogo size={64} />
               <span>Learning Adventures</span>
             </Link>
             <p className="text-sm leading-relaxed text-gray-300">

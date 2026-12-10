@@ -28,6 +28,16 @@ export default function HomePage() {
   );
   const [spotlight, ...moreFeatured] = getHomeFeaturedGames();
   const spotlightSubject = spotlight && getSubject(spotlight.subject);
+  // The homepage picture for the first featured game: its own spotlight
+  // picture if it has one, otherwise its card screenshot (640 x 400).
+  const spotlightImage =
+    spotlight &&
+    (spotlight.spotlightImage ?? {
+      src: spotlight.thumbnail,
+      width: 640,
+      height: 400,
+      alt: `A look at ${spotlight.title}, one of our free games`,
+    });
 
   return (
     <>
@@ -85,13 +95,13 @@ export default function HomePage() {
             </div>
 
             <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
-              {spotlight && (
+              {spotlightImage && (
                 <div className="rotate-1 rounded-3xl border-2 border-pg-border bg-white p-2 shadow-pop transition-transform duration-300 hover:rotate-0">
                   <Image
-                    src={spotlight.thumbnail}
-                    alt={`A look at ${spotlight.title}, one of our free games`}
-                    width={1376}
-                    height={768}
+                    src={spotlightImage.src}
+                    alt={spotlightImage.alt}
+                    width={spotlightImage.width}
+                    height={spotlightImage.height}
                     className="h-auto w-full rounded-2xl"
                     priority
                   />
@@ -181,10 +191,10 @@ export default function HomePage() {
                 aria-label={`Play ${spotlight.title}`}
               >
                 <Image
-                  src={spotlight.thumbnail}
+                  src={spotlightImage?.src ?? spotlight.thumbnail}
                   alt=""
-                  width={640}
-                  height={400}
+                  width={spotlightImage?.width ?? 640}
+                  height={spotlightImage?.height ?? 400}
                   sizes="(min-width: 1024px) 60vw, 100vw"
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />

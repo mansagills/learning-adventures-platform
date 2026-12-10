@@ -12,6 +12,7 @@ import UserMenu from './UserMenu';
 import { analytics } from '@/lib/analytics';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
+import BrandLogo from '@/components/icons/BrandLogo';
 
 // The Tech Prep link shows only while its page is switched on
 // (siteConfig.features.techPrep).
@@ -85,9 +86,9 @@ export default function Header() {
           {/* Logo */}
           <Link
             href="/"
-            className="flex items-center space-x-2 font-display font-bold text-xl text-brand-500"
+            className="flex shrink-0 items-center gap-2 font-display font-bold text-xl text-brand-500"
           >
-            <SiteIcon name="logo-bolt" size={34} />
+            <BrandLogo size={52} priority />
             <span>Learning Adventures</span>
           </Link>
 

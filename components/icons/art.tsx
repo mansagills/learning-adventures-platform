@@ -1015,37 +1015,6 @@ export const art = {
       />
     </>
   ),
-
-  /** The site logo mark: a lightning bolt on a violet badge. */
-  'logo-bolt': (
-    <>
-      <Block
-        x={3}
-        y={3}
-        w={42}
-        h={42}
-        r={12}
-        fill={c.violet}
-        shade={c.violetShade}
-        shine={false}
-      />
-      <path
-        d="M8.5 13V10.5Q8.5 8.5 10.5 8.5H13"
-        stroke={c.white}
-        strokeWidth={2.2}
-        fill={none}
-      />
-      <path
-        d="M27 8L13.5 26.5H22.5L19.5 40L34.5 21H25.5L29 8Z"
-        fill={c.yellow}
-      />
-      <polygon
-        points={star(37, 37, 4, 1.5, 4)}
-        fill={c.white}
-        strokeWidth={1.6}
-      />
-    </>
-  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof art;
