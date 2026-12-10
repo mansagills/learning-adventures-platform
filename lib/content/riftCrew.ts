@@ -98,7 +98,7 @@ export const riftCrew: CrewMember[] = [
     group: 'student',
     color: '#7B4BB7',
     image: '/images/rift-crew/tobi-adeyemi.webp',
-    alt: 'Tobi in his purple Rift Suit, holding a notebook with a question mark on it',
+    alt: 'Tobi in his purple Rift Suit, with short twists, holding a notebook with a question mark on it',
     description:
       'Tobi never stops asking questions, so the crew never stops learning. He is the tallest of the six, loves to guess out loud (even when he is wrong), and writes every question in a notebook with a big question mark on the cover.',
     line: 'But why?',
