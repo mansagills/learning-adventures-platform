@@ -72,8 +72,8 @@ export class GatherCampusScene extends OpenWorldScene {
   private isPaused = false;
   private extraInteractKey?: Phaser.Input.Keyboard.Key;
   private questGiver?: TalkableNPC;
-  /** Chapter 0 giver — Jaylen, the campus guide (docs/lore/chapters/chapter-0.md). */
-  private jaylen?: TalkableNPC;
+  /** Chapter 0 giver — Imani of the Rift Crew, the campus guide (docs/lore/chapters/chapter-0.md). */
+  private guide?: TalkableNPC;
   private questItems: Phaser.GameObjects.Image[] = [];
   /** Throttle for the exploration room check (no need to test every frame). */
   private nextExplorationCheck = 0;
@@ -275,9 +275,9 @@ export class GatherCampusScene extends OpenWorldScene {
     EventBus.emit('set-player-name', { name: identity.name || null });
     // Avatar texture swaps flow through the existing 'set-avatar' handler
     // (OpenWorldScene), emitted by the overlay itself on selection.
-    // Jaylen greets the player by their chosen name — rebuild the dialogue
+    // Imani greets the player by their chosen name — rebuild the dialogue
     // for whichever story chapter he's currently running.
-    this.jaylen?.setQuestDialogue(
+    this.guide?.setQuestDialogue(
       chapter0.isComplete ? chapter1.dialogue() : chapter0.dialogue()
     );
   };
@@ -540,7 +540,7 @@ export class GatherCampusScene extends OpenWorldScene {
         const label = EXPLORATION_ROOMS.find((r) => r.id === room.id)?.label ?? room.id;
         if (chapter0.enterBuilding(label)) {
           this.playSparkIgnition();
-          this.jaylen?.setQuestDialogue(chapter0.dialogue());
+          this.guide?.setQuestDialogue(chapter0.dialogue());
         }
         return;
       }
@@ -596,17 +596,17 @@ export class GatherCampusScene extends OpenWorldScene {
       g.destroy();
     }
 
-    // Jaylen runs the STORY arc: Chapter 0 (onboarding) then Chapter 1 (Null).
+    // Imani runs the STORY arc: Chapter 0 (onboarding) then Chapter 1 (Null).
     // Professor Numbers gates the Racing License side-quest behind Chapter 0.
-    this.jaylen = this.npcs.find((n) => n.npcId === CHAPTER0_NPC_ID);
+    this.guide = this.npcs.find((n) => n.npcId === CHAPTER0_NPC_ID);
     if (chapter0.isComplete) {
-      // Ch0 done → Jaylen offers Chapter 1; the tracked quest is the story.
+      // Ch0 done → Imani offers Chapter 1; the tracked quest is the story.
       chapter1.unlock(); // locked → offer (no-op if already further along)
-      this.jaylen?.setQuestDialogue(chapter1.dialogue());
+      this.guide?.setQuestDialogue(chapter1.dialogue());
       this.questGiver.setQuestDialogue(mathQuest.dialogue());
       EventBus.emit('quest-updated', chapter1.snapshot());
     } else {
-      this.jaylen?.setQuestDialogue(chapter0.dialogue());
+      this.guide?.setQuestDialogue(chapter0.dialogue());
       this.questGiver.setQuestDialogue(professorGateDialogue());
       EventBus.emit('quest-updated', chapter0.snapshot());
     }
@@ -654,24 +654,24 @@ export class GatherCampusScene extends OpenWorldScene {
 
   /** Where should the player go right now? null = no guidance (all done). */
   private questTarget(): { x: number; y: number } | null {
-    // Chapter 0 first: point at Jaylen for the intro; once exploring, the
+    // Chapter 0 first: point at Imani for the intro; once exploring, the
     // whole point is "follow what pulls at you" — no arrow (free choice).
     if (!chapter0.isComplete) {
       switch (chapter0.currentStage) {
         case 'meet':
-          return this.jaylen ? { x: this.jaylen.x, y: this.jaylen.y } : null;
+          return this.guide ? { x: this.guide.x, y: this.guide.y } : null;
         case 'ignite':
         case 'play':
           return null;
       }
     }
-    // Chapter 1 (the story headline) takes the arrow until it's done: Jaylen
+    // Chapter 1 (the story headline) takes the arrow until it's done: Imani
     // for the briefing, the Null Run cabinet in Math Hall for the run.
     if (chapter0.isComplete && !chapter1.isComplete) {
       switch (chapter1.currentStage) {
         case 'locked':
         case 'offer':
-          return this.jaylen ? { x: this.jaylen.x, y: this.jaylen.y } : null;
+          return this.guide ? { x: this.guide.x, y: this.guide.y } : null;
         case 'play':
           return { x: NULL_RUN_CABINET.x, y: NULL_RUN_CABINET.y };
       }
@@ -801,12 +801,12 @@ export class GatherCampusScene extends OpenWorldScene {
   private handleQuestConversation = (data: { npcId: string; completed: boolean }) => {
     if (!data.completed) return;
 
-    // Jaylen drives the story arc.
-    if (data.npcId === CHAPTER0_NPC_ID && this.jaylen) {
+    // Imani drives the story arc.
+    if (data.npcId === CHAPTER0_NPC_ID && this.guide) {
       if (!chapter0.isComplete) {
         // Chapter 0: finishing his intro conversation starts the exploration
         chapter0.beginExploring();
-        this.jaylen.setQuestDialogue(chapter0.dialogue());
+        this.guide.setQuestDialogue(chapter0.dialogue());
         return;
       }
       // Chapter 1: offer briefing → accept → (re)open Null Run
@@ -819,13 +819,13 @@ export class GatherCampusScene extends OpenWorldScene {
           EventBus.emit('open-adventure', { adventureId: CHAPTER1_GAME_ID, type: 'game' });
           break;
       }
-      this.jaylen.setQuestDialogue(chapter1.dialogue());
+      this.guide.setQuestDialogue(chapter1.dialogue());
       return;
     }
 
     if (data.npcId !== QUEST_NPC_ID || !this.questGiver) return;
 
-    // Professor Numbers redirects to Jaylen until Chapter 0 is done
+    // Professor Numbers redirects to Imani until Chapter 0 is done
     if (!chapter0.isComplete) {
       this.questGiver.setQuestDialogue(professorGateDialogue());
       return;
@@ -856,10 +856,10 @@ export class GatherCampusScene extends OpenWorldScene {
     if (chapter0.currentStage === 'play') {
       if (chapter0.completePlay()) {
         // Ch0 debrief plays; Chapter 1 unlocks and becomes the tracked story
-        // quest (Jaylen offers it). Racing License stays a side quest.
+        // quest (Imani offers it). Racing License stays a side quest.
         chapter1.unlock();
-        this.jaylen?.setQuestDialogue(chapter1.dialogue());
-        this.jaylen?.celebrate();
+        this.guide?.setQuestDialogue(chapter1.dialogue());
+        this.guide?.celebrate();
         this.questGiver?.setQuestDialogue(mathQuest.dialogue());
         this.time.delayedCall(600, () => {
           EventBus.emit('quest-updated', chapter1.snapshot());
@@ -872,8 +872,8 @@ export class GatherCampusScene extends OpenWorldScene {
     // grants the Null Fragment (first clear only, via storyItems).
     if (chapter1.currentStage === 'play' && data.adventureId === CHAPTER1_GAME_ID) {
       if (chapter1.reportScore(data.score)) {
-        this.jaylen?.setQuestDialogue(chapter1.dialogue());
-        this.jaylen?.celebrate();
+        this.guide?.setQuestDialogue(chapter1.dialogue());
+        this.guide?.celebrate();
         this.simStudents.forEach((s) => s.celebrate());
       }
       return;

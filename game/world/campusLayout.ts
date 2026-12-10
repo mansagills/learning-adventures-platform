@@ -208,8 +208,8 @@ export const CAMPUS_BUILDINGS: CampusBuildingDefinition[] = [
 
 export const CAMPUS_NPCS: CampusNpcDefinition[] = [
   {
-    id: 'npc_jaylen_guide',
-    name: 'Jaylen',
+    id: 'npc_imani_guide',
+    name: 'Imani',
     zoneId: 'zone_main_hub',
     tileCol: 48,
     tileRow: 34,

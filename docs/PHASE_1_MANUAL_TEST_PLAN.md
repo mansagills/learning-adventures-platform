@@ -49,49 +49,49 @@
 | 9 | Enter a character name and pick an avatar | Both inputs work | |
 | 10 | Submit character creation | Character is created and you land in the world (`/world`) | |
 
-### 1.3 — Jaylen Guide Appears on First Visit
+### 1.3 — Imani Guide Appears on First Visit
 
 | Step | Action | Expected Result | Pass/Fail |
 |------|--------|-----------------|-----------|
-| 11 | After entering the world for the first time | Jaylen guide card appears at the bottom of the screen automatically | |
-| 12 | Verify Jaylen card contents | Shows 🧑🏾‍🎓 portrait, "Jaylen — Your Campus Guide" header, "Welcome to Learning Adventures!" title | |
+| 11 | After entering the world for the first time | Imani guide card appears at the bottom of the screen automatically | |
+| 12 | Verify Imani card contents | Shows 🧑🏾‍🎓 portrait, "Imani — Your Campus Guide" header, "Welcome to Learning Adventures!" title | |
 | 13 | Verify step dots | 6 dots are visible in the top-right of the card; first dot is yellow | |
-| 14 | Jaylen does NOT block the game | You can still see the game world behind the overlay | |
+| 14 | Imani does NOT block the game | You can still see the game world behind the overlay | |
 
 ---
 
-## Test Suite 2 — Jaylen Guide Flow
+## Test Suite 2 — Imani Guide Flow
 
 ### 2.1 — Step Navigation
 
 | Step | Action | Expected Result | Pass/Fail |
 |------|--------|-----------------|-----------|
-| 1 | Read Step 1 message | Says "Hey! I'm Jaylen..." welcome message | |
+| 1 | Read Step 1 message | Says "Oh! Hi. I'm Imani..." welcome message | |
 | 2 | Click **Next** | Advances to Step 2 — "Moving Around" | |
 | 3 | Verify Step 2 highlights | Controls hint box in bottom-right corner glows with a yellow ring | |
 | 4 | Click **Got it!** | Advances to Step 3 — "Explore the Buildings" | |
 | 5 | Click through Steps 4 and 5 | Each step shows the correct title and message | |
 | 6 | Reach Step 5 ("XP & Rewards") | XP display in the top-center of the HUD glows yellow | |
 | 7 | Reach Step 6 ("Meet SPARK") | SPARK button in bottom-right glows yellow | |
-| 8 | Click **Start Exploring!** on the final step | Jaylen guide disappears | |
-| 9 | Observe the HUD after dismissal | Normal HUD visible, no Jaylen card | |
+| 8 | Click **Start Exploring!** on the final step | Imani guide disappears | |
+| 9 | Observe the HUD after dismissal | Normal HUD visible, no Imani card | |
 
 ### 2.2 — Skip Tour
 
 | Step | Action | Expected Result | Pass/Fail |
 |------|--------|-----------------|-----------|
 | 1 | Sign up as a second new student (use a different email) | Land in character creation → create character → enter world | |
-| 2 | When Jaylen appears, click **Skip tour** (small gray text, bottom-left of card) | Jaylen immediately disappears | |
+| 2 | When Imani appears, click **Skip tour** (small gray text, bottom-left of card) | Imani immediately disappears | |
 | 3 | Check the HUD is still fully functional | XP, coins, buttons all visible and clickable | |
 
-### 2.3 — Jaylen Does NOT Repeat
+### 2.3 — Imani Does NOT Repeat
 
 | Step | Action | Expected Result | Pass/Fail |
 |------|--------|-----------------|-----------|
-| 1 | Using the account that completed the full Jaylen tour, navigate away from the world (click Exit World) | Goes to dashboard | |
+| 1 | Using the account that completed the full Imani tour, navigate away from the world (click Exit World) | Goes to dashboard | |
 | 2 | Navigate back to `/world` | World loads normally | |
-| 3 | Wait 3 seconds after the world finishes loading | **Jaylen guide does NOT appear again** | |
-| 4 | Refresh the page | World loads, Jaylen still does not appear | |
+| 3 | Wait 3 seconds after the world finishes loading | **Imani guide does NOT appear again** | |
+| 4 | Refresh the page | World loads, Imani still does not appear | |
 
 ---
 
@@ -150,7 +150,7 @@
 | 1 | Log out (click Exit World → log out from dashboard, or clear session) | Redirected to homepage | |
 | 2 | Log back in with the student account you created | Login succeeds | |
 | 3 | Observe redirect | Goes directly to world (not character creation) since character already exists | |
-| 4 | Confirm Jaylen does not appear | World loads cleanly, no Jaylen guide | |
+| 4 | Confirm Imani does not appear | World loads cleanly, no Imani guide | |
 | 5 | Confirm SPARK button is visible | ⚡ SPARK in bottom-right corner | |
 
 ---
@@ -183,7 +183,7 @@ Use the seeded test accounts to verify existing functionality is not broken.
 | Step | Action | Expected Result | Pass/Fail |
 |------|--------|-----------------|-----------|
 | 1 | Log in as `student@test.com` / `password123` | Logs in successfully, enters world | |
-| 2 | Jaylen appears (seeded student has not completed onboarding) OR does not appear (if seed sets onboarding = true) | Consistent with whatever the seed sets | |
+| 2 | Imani appears (seeded student has not completed onboarding) OR does not appear (if seed sets onboarding = true) | Consistent with whatever the seed sets | |
 | 3 | XP and coin balance visible in HUD | Numbers shown (may be 0 for fresh seed) | |
 | 4 | SPARK button visible | ⚡ SPARK in bottom-right | |
 | 5 | Open SPARK and send a message | SPARK responds | |
@@ -195,7 +195,7 @@ Use the seeded test accounts to verify existing functionality is not broken.
 
 | Step | Action | Expected Result | Pass/Fail |
 |------|--------|-----------------|-----------|
-| 1 | Open DevTools → Toggle device toolbar → Set to iPhone 14 (390×844) | Jaylen card and SPARK panel are still readable and usable at mobile size | |
+| 1 | Open DevTools → Toggle device toolbar → Set to iPhone 14 (390×844) | Imani card and SPARK panel are still readable and usable at mobile size | |
 | 2 | Check SPARK panel at mobile size | Panel does not overflow off-screen | |
 | 3 | Test in Safari (if on Mac) | No layout breakage or JS errors | |
 | 4 | Test in Chrome | Everything works correctly | |
@@ -230,7 +230,7 @@ Both should complete with no errors.
 These are expected behaviors in Phase 1 — do not mark them as failures:
 
 - **SPARK chat history resets on page refresh.** Session-based memory is intentional for now; persistence across sessions comes in a later phase.
-- **Jaylen uses an emoji portrait (🧑🏾‍🎓), not real art.** Final art is a team dependency — placeholder is intentional.
+- **Imani uses an emoji portrait (🧑🏾‍🎓), not real art.** Final art is a team dependency — placeholder is intentional.
 - **Parent dashboard is minimal.** Full parent dashboard is Phase 2+.
 - **The ⚡ SPARK button toggles but does not animate open/closed.** Transition animation is a Phase 5 polish item.
 - **No "Coming Soon" modals on zone doors yet.** That's Phase 3E.

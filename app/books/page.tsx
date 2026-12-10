@@ -43,9 +43,9 @@ export default function BooksPage() {
             Stories behind the games
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-ink-700">
-            Our interactive ebooks follow Jaylen and his robot buddy SPARK
-            through the Academy, where strange things keep happening to math,
-            science and stories. Each book pairs with games your child can play
+            Our interactive ebooks follow the Rift Crew, six Academy friends and
+            their robot buddies, through rifts in time to meet real people and
+            see real science. Each book pairs with games your child can play
             for free, so the adventure keeps going after the last page.
           </p>
         </Container>

@@ -67,4 +67,4 @@
   - S.P.A.R.K.'s dry "Definitely something" establishes its voice as clipped, a little deadpan, quietly more perceptive than it lets on. It is the same line it uses in the books.
   - The "gray" descriptor is planted here deliberately so Chapter 1's first real Hush encounter (Null) pays it off instead of introducing it cold.
   - Professor Moon's notebook about the Hush is planted for the Season 1 finale.
-- **Code still to match:** the game's onboarding guide and chapter scripts outside `docs/lore/` still use Jaylen.
+- **Code:** the game's onboarding guide (`components/onboarding/CrewGuide.tsx`) and chapter scripts (`game/world/chapter0.ts`, `chapter1.ts`) use Imani and S.P.A.R.K. (switched from Jaylen in December 2026).

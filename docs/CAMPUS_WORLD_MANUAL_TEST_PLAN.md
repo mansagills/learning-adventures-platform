@@ -132,7 +132,7 @@ Regression checks:
 
 | NPC | Zone | Action | Expected Result | Pass/Fail | Notes |
 |-----|------|--------|-----------------|-----------|-------|
-| Jaylen | Main Hub | Stand near NPC and press Space | Dialog introduces campus loop and Quest Board | | |
+| Imani | Main Hub | Stand near NPC and press Space | Dialog introduces campus loop and Quest Board | | |
 | Professor Ivy | Main Hub | Stand near NPC and press Space | Dialog sends the student to Professor Numbers for the first quest | | |
 | Professor Numbers | Math Hall | Stand near NPC and press Space | Dialog introduces Math Race Rally and the 100 XP / Math Explorer reward | | |
 | Dr. Spark | Discovery Lab | Stand near NPC and press Space | Dialog previews future Discovery Lab quests | | |
@@ -205,7 +205,7 @@ Use this shorter checklist for every campus-world PR.
 - [ ] Campus Shop opens the Shop modal.
 - [ ] Bag opens inventory.
 - [ ] SPARK opens and closes without breaking the game.
-- [ ] Jaylen, Professor Ivy, Professor Numbers, Dr. Spark, Story Sage, and Commons Host can show dialog.
+- [ ] Imani, Professor Ivy, Professor Numbers, Dr. Spark, Story Sage, and Commons Host can show dialog.
 - [ ] Player cannot walk through building walls.
 - [ ] Player does not get stuck on paths or door approaches.
 - [ ] Legacy `WorldScene` saved positions normalize to Main Hub.

@@ -30,8 +30,8 @@
 
 #### Phase 1 — Onboarding
 - [ ] New student signup triggers character creation
-- [ ] Jaylen guide appears on first world load only
-- [ ] Jaylen guide does NOT appear on subsequent logins
+- [ ] Imani's guide appears on first world load only
+- [ ] Imani's guide does NOT appear on subsequent logins
 - [ ] SPARK chat opens, sends a message, receives a response
 - [ ] SPARK chat history persists within the session
 - [ ] Parent signup shows parent dashboard (not game world)

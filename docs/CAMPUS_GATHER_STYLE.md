@@ -59,7 +59,7 @@ Both worlds use the **same** 96×72 zoned map; only the interaction layer differ
   radius (85px). Entering the talk radius auto-starts their dialogue; SPACE/E
   **or tap/click** advances lines; walking away (130px) ends it. Only one
   conversation at a time, with an exit latch so a finished conversation doesn't
-  instantly restart. The six campus guides (Jaylen, Professor Ivy, Professor
+  instantly restart. The six campus guides (Imani, Professor Ivy, Professor
   Numbers, Dr. Spark, Story Sage, Commons Host) come straight from
   `campusLayout.ts` — same characters and dialogue as the classic world.
 - **Open walk-in rooms**: the four learning buildings are carved into the map
