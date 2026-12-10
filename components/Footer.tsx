@@ -1,35 +1,45 @@
 import Link from 'next/link';
 import Container from './Container';
-import { subjects } from '@/lib/content/subjects';
+import { subjects, type SubjectId } from '@/lib/content/subjects';
 import { siteConfig } from '@/lib/siteConfig';
 import BrandLogo from '@/components/icons/BrandLogo';
 
-const columns = [
-  {
-    title: 'Play',
-    links: [
-      { href: '/games', label: 'All games' },
-      ...subjects.map((subject) => ({
-        href: `/subjects/${subject.id}`,
-        label: subject.name,
-      })),
-    ],
-  },
-  {
-    title: 'About',
-    links: [
-      { href: '/about', label: 'About us' },
-      { href: '/rift-crew', label: 'Meet the Rift Crew' },
-      { href: '/teachers', label: 'For teachers' },
-      { href: '/blog', label: 'Blog' },
-      { href: '/newsletter', label: 'Newsletter' },
-      { href: '/privacy', label: 'Privacy' },
-      { href: '/terms', label: 'Terms' },
-    ],
-  },
-];
+function footerColumns(liveSubjectIds: SubjectId[]) {
+  return [
+    {
+      title: 'Play',
+      links: [
+        { href: '/games', label: 'All games' },
+        ...subjects
+          .filter((subject) => liveSubjectIds.includes(subject.id))
+          .map((subject) => ({
+            href: `/subjects/${subject.id}`,
+            label: subject.name,
+          })),
+      ],
+    },
+    {
+      title: 'About',
+      links: [
+        { href: '/about', label: 'About us' },
+        { href: '/rift-crew', label: 'Meet the Rift Crew' },
+        { href: '/teachers', label: 'For teachers' },
+        { href: '/blog', label: 'Blog' },
+        { href: '/newsletter', label: 'Newsletter' },
+        { href: '/privacy', label: 'Privacy' },
+        { href: '/terms', label: 'Terms' },
+      ],
+    },
+  ];
+}
 
-export default function Footer() {
+export default function Footer({
+  liveSubjectIds,
+}: {
+  /** Subjects that have games right now; the others stay out of the footer */
+  liveSubjectIds: SubjectId[];
+}) {
+  const columns = footerColumns(liveSubjectIds);
   const { contactEmail } = siteConfig.links;
 
   return (

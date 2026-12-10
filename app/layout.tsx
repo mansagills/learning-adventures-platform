@@ -6,6 +6,7 @@ import GameRegistryInitializer from '@/components/GameRegistryInitializer';
 import HeaderFooterWrapper, {
   FooterWrapper,
 } from '@/components/navigation/HeaderFooterWrapper';
+import { liveSubjects } from '@/lib/content/games';
 import AppLayout from '@/components/navigation/AppLayout';
 import { Providers } from '@/components/Providers';
 import {
@@ -64,6 +65,10 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Subjects with games right now. Passed down as ids so the header and
+  // footer don't have to load the whole games list in the browser.
+  const liveSubjectIds = liveSubjects.map((subject) => subject.id);
+
   const organizationSchema = createJSONLD(generateOrganizationSchema());
   const websiteSchema = createJSONLD(generateWebSiteSchema());
 
@@ -114,13 +119,13 @@ export default function RootLayout({
         <Providers>
           <div className="min-h-screen flex flex-col">
             <GameRegistryInitializer />
-            <HeaderFooterWrapper />
+            <HeaderFooterWrapper liveSubjectIds={liveSubjectIds} />
 
             <main id="main-content" className="flex-1">
               <AppLayout>{children}</AppLayout>
             </main>
 
-            <FooterWrapper />
+            <FooterWrapper liveSubjectIds={liveSubjectIds} />
           </div>
         </Providers>
 

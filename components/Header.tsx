@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { siteConfig } from '@/lib/siteConfig';
-import { subjects } from '@/lib/content/subjects';
+import { subjects, type SubjectId } from '@/lib/content/subjects';
 import Container from './Container';
 import Button from './Button';
 import UserMenu from './UserMenu';
@@ -34,7 +34,15 @@ const linkClass =
 const playNowClass =
   'inline-flex items-center justify-center px-5 py-2 font-bold text-white bg-pg-violet rounded-full border-2 border-pg-border shadow-pop transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-pop-hover focus:outline-none focus:ring-2 focus:ring-pg-violet focus:ring-offset-2';
 
-export default function Header() {
+interface HeaderProps {
+  /** Subjects that have games right now; the others stay out of the menus */
+  liveSubjectIds: SubjectId[];
+}
+
+export default function Header({ liveSubjectIds }: HeaderProps) {
+  const menuSubjects = subjects.filter((subject) =>
+    liveSubjectIds.includes(subject.id)
+  );
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSubjectsOpen, setIsSubjectsOpen] = useState(false);
   const subjectsRef = useRef<HTMLDivElement>(null);
@@ -127,7 +135,7 @@ export default function Header() {
               </button>
               {isSubjectsOpen && (
                 <div className="absolute left-1/2 -translate-x-1/2 mt-3 w-64 bg-white rounded-2xl border-2 border-pg-border shadow-pop p-2">
-                  {subjects.map((subject) => (
+                  {menuSubjects.map((subject) => (
                     <Link
                       key={subject.id}
                       href={`/subjects/${subject.id}`}
@@ -225,7 +233,7 @@ export default function Header() {
                 Subjects
               </p>
               <div className="grid grid-cols-2 gap-2 pb-2">
-                {subjects.map((subject) => (
+                {menuSubjects.map((subject) => (
                   <Link
                     key={subject.id}
                     href={`/subjects/${subject.id}`}

@@ -11,7 +11,7 @@
  * run `npm run thumbnails -- --only <slug>` to make its card picture.
  */
 
-import type { SubjectId } from './subjects';
+import { subjects, type Subject, type SubjectId } from './subjects';
 
 export interface PlayableGame {
   /** URL slug: the game plays at /games/[slug] */
@@ -562,6 +562,16 @@ export const allGames: PlayableGame[] = [
 
 /** Every game that is live on the site (hidden games are left out). */
 export const games: PlayableGame[] = allGames.filter((game) => !game.hidden);
+
+/**
+ * Subjects that have at least one listed game, in the usual subject order.
+ * The menus, footer, homepage, game filters, sitemap and subject pages use
+ * this list, so a subject with no games yet (English, Mixed Skills) stays
+ * hidden and shows up by itself once its first game is added.
+ */
+export const liveSubjects: Subject[] = subjects.filter((subject) =>
+  games.some((game) => game.subject === subject.id)
+);
 
 /**
  * The homepage "Featured games" section, in order. The first game gets the
