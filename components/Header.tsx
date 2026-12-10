@@ -89,12 +89,17 @@ export default function Header() {
             className="flex shrink-0 items-center gap-2 font-display font-bold text-xl text-brand-500"
           >
             <BrandLogo size={52} priority />
-            <span>Learning Adventures</span>
+            {/* Between 1024 and 1279 px the full menu and the name don't fit
+                side by side, so the name is kept for screen readers only and
+                the badge (which carries the name on its ribbon) shows alone. */}
+            <span className="lg:sr-only xl:not-sr-only">
+              Learning Adventures
+            </span>
           </Link>
 
           {/* Desktop Navigation */}
           <nav
-            className="hidden md:flex items-center space-x-5 lg:space-x-8"
+            className="hidden lg:flex items-center space-x-6 xl:space-x-8"
             aria-label="Main"
           >
             <Link
@@ -160,7 +165,7 @@ export default function Header() {
           </nav>
 
           {/* Desktop CTA */}
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden lg:flex items-center space-x-4">
             {!accountsEnabled ? (
               <Link href="/games" className={playNowClass}>
                 Play Now
@@ -200,7 +205,7 @@ export default function Header() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMenuOpen((open) => !open)}
-            className="md:hidden p-2 text-ink-600 hover:text-brand-500 transition-colors duration-250"
+            className="lg:hidden p-2 text-ink-600 hover:text-brand-500 transition-colors duration-250"
             aria-label="Toggle menu"
             aria-expanded={isMenuOpen}
           >
@@ -210,7 +215,7 @@ export default function Header() {
 
         {/* Mobile Navigation */}
         {isMenuOpen && (
-          <div className="md:hidden py-4 border-t border-gray-100">
+          <div className="lg:hidden py-4 border-t border-gray-100">
             <nav className="flex flex-col space-y-1" aria-label="Main">
               <Link href="/games" className={`${linkClass} py-2`}>
                 Games
