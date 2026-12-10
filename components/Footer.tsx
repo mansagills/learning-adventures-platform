@@ -19,6 +19,7 @@ const columns = [
     title: 'About',
     links: [
       { href: '/about', label: 'About us' },
+      { href: '/rift-crew', label: 'Meet the Rift Crew' },
       { href: '/teachers', label: 'For teachers' },
       { href: '/blog', label: 'Blog' },
       { href: '/privacy', label: 'Privacy' },
