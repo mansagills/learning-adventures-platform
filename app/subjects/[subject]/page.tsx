@@ -4,9 +4,9 @@ import Container from '@/components/Container';
 import PlayableGameCard from '@/components/play/PlayableGameCard';
 import BookCard from '@/components/books/BookCard';
 import { cn } from '@/lib/utils';
-import { getGamesBySubject } from '@/lib/content/games';
+import { getGamesBySubject, liveSubjects } from '@/lib/content/games';
 import { getBooksBySubject } from '@/lib/content/books';
-import { getSubject, subjects } from '@/lib/content/subjects';
+import { getSubject } from '@/lib/content/subjects';
 import { generateMetadata as seoMetadata } from '@/lib/seo';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
@@ -15,11 +15,13 @@ interface SubjectPageProps {
   params: { subject: string };
 }
 
-// Pre-build one page per subject; any other slug is a 404.
+// Pre-build one page per subject that has games; any other slug is a 404.
+// A subject with no games yet (English, Mixed Skills) gets its page as soon
+// as its first game is added to lib/content/games.ts.
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return subjects.map((subject) => ({ subject: subject.id }));
+  return liveSubjects.map((subject) => ({ subject: subject.id }));
 }
 
 export function generateMetadata({ params }: SubjectPageProps) {

@@ -1,7 +1,12 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { basename, join, resolve } from 'path';
 import { describe, expect, it } from 'vitest';
-import { allGames, games, homeFeaturedSlugs } from '@/lib/content/games';
+import {
+  allGames,
+  games,
+  homeFeaturedSlugs,
+  liveSubjects,
+} from '@/lib/content/games';
 import { books } from '@/lib/content/books';
 import { posts } from '@/lib/content/blog';
 import { subjects } from '@/lib/content/subjects';
@@ -15,6 +20,14 @@ function duplicates(values: string[]): string[] {
 }
 
 describe('public content data', () => {
+  it('menus list exactly the subjects that have games', () => {
+    const withGames = subjects.filter((subject) =>
+      games.some((game) => game.subject === subject.id)
+    );
+    expect(liveSubjects.map((s) => s.id)).toEqual(withGames.map((s) => s.id));
+    expect(liveSubjects.length).toBeGreaterThan(0);
+  });
+
   it('every game points at an HTML file that exists in public/', () => {
     const missing = games
       .filter((game) => !existsSync(resolve(publicDir, `.${game.htmlPath}`)))

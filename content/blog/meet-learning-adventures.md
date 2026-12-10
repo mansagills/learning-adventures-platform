@@ -4,7 +4,7 @@ We started Learning Adventures to make the answer yes. Here's who we are, who we
 
 ## What Learning Adventures is
 
-Learning Adventures makes games and stories that help kids practice real skills while they play. Today that means 21 free games and activities in math, science and history, made for kids in grades K-5, with a few that stretch up to grade 7.
+Learning Adventures makes games and stories that help kids practice real skills while they play. Today that means 22 free games and activities in math, science and history, made for kids in grades K-5, with a few that stretch up to grade 7.
 
 These aren't drill sheets with a cartoon on top. Each game has a world, characters and a goal worth reaching. In Weather Wizard Battle, kids follow Drip the water droplet all the way around the water cycle. In Multiplication Space Quest, they fly a starfighter and learn their times tables one sector at a time. In Seeds of Genius, they explore a town with George Washington Carver, test soil and plan their own project.
 

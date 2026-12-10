@@ -3,15 +3,15 @@
 import { useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { games } from '@/lib/content/games';
-import { subjects, type SubjectId } from '@/lib/content/subjects';
+import { games, liveSubjects } from '@/lib/content/games';
+import type { SubjectId } from '@/lib/content/subjects';
 import PlayableGameCard from './PlayableGameCard';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
 
 type SubjectFilter = SubjectId | 'all';
 
-const counts = subjects.reduce<Record<string, number>>((acc, subject) => {
+const counts = liveSubjects.reduce<Record<string, number>>((acc, subject) => {
   acc[subject.id] = games.filter((game) => game.subject === subject.id).length;
   return acc;
 }, {});
@@ -78,25 +78,20 @@ export default function GameBrowser() {
           >
             All <span>{games.length}</span>
           </button>
-          {subjects.map((subject) => {
+          {liveSubjects.map((subject) => {
             const count = counts[subject.id];
             const active = subjectFilter === subject.id;
             return (
               <button
                 key={subject.id}
                 type="button"
-                className={cn(
-                  chipClass(active),
-                  count === 0 && 'cursor-not-allowed opacity-50 hover:bg-white'
-                )}
+                className={chipClass(active)}
                 aria-pressed={active}
-                disabled={count === 0}
                 onClick={() => setSubject(subject.id)}
-                title={count === 0 ? 'Coming soon' : undefined}
               >
                 <SiteIcon name={subject.icon} size={20} />
                 {subject.name}
-                <span>{count === 0 ? 'soon' : count}</span>
+                <span>{count}</span>
               </button>
             );
           })}

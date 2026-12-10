@@ -6,6 +6,7 @@ import {
   games,
   getFeaturedGames,
   getHomeFeaturedGames,
+  liveSubjects,
 } from '@/lib/content/games';
 import PlayableGameCard from '@/components/play/PlayableGameCard';
 import { getSubject, subjects } from '@/lib/content/subjects';
@@ -13,6 +14,16 @@ import GameRow from './GameRow';
 import HomeFaq from './HomeFaq';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
+
+/**
+ * Columns for the "Pick a subject" tiles, by how many subjects have games.
+ * Written out in full so Tailwind can find the class names.
+ */
+const SUBJECT_GRID_COLUMNS: Record<number, string> = {
+  2: 'max-w-2xl',
+  3: 'max-w-4xl md:grid-cols-3',
+  4: 'max-w-5xl md:grid-cols-4',
+};
 
 /** Subjects with enough games for a row of their own */
 const ROW_MIN_GAMES = 3;
@@ -126,10 +137,17 @@ export default function HomePage() {
             Pick a subject
           </h2>
           <p className="mt-2 text-center text-lg text-ink-600">
-            Every subject is packed with games you can play right now.
+            Each one is packed with games you can play right now, and more
+            subjects are on the way.
           </p>
-          <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-            {subjects.map((subject, index) => {
+          <div
+            className={cn(
+              'mx-auto mt-10 grid grid-cols-2 gap-4',
+              SUBJECT_GRID_COLUMNS[liveSubjects.length] ??
+                'md:grid-cols-3 lg:grid-cols-5'
+            )}
+          >
+            {liveSubjects.map((subject, index) => {
               const count = countFor(subject.id);
               return (
                 <Link
@@ -138,8 +156,10 @@ export default function HomePage() {
                   className={cn(
                     'group relative flex flex-col items-center rounded-3xl border-2 border-pg-border p-5 text-center shadow-pop transition-all duration-200 ease-bounce hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-pop-hover',
                     subject.theme.soft,
-                    // Center the odd fifth tile on the 2-column phone layout
-                    index === subjects.length - 1 && 'col-span-2 md:col-span-1'
+                    // Center an odd last tile on the 2-column phone layout
+                    liveSubjects.length % 2 === 1 &&
+                      index === liveSubjects.length - 1 &&
+                      'col-span-2 md:col-span-1'
                   )}
                 >
                   <span
