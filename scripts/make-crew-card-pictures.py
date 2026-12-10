@@ -13,9 +13,9 @@ R='docs/lore/characters/reference/'
 src={
  'imani-hart':'imani-hart-rift-suit.jpg','leo-navarro':'leo-navarro-rift-suit.jpg',
  'priya-mehta':'priya-mehta-rift-suit.jpg','ayasha-begay':'ayasha-begay-rift-suit.jpg',
- 'kenji-watanabe':'kenji-watanabe-rift-suit.jpg','tobi-adeyemi':'tobi-adeyemi-rift-suit.jpg',
+ 'kenji-watanabe':'kenji-watanabe-rift-suit.jpg','tobi-adeyemi':'tobi-adeyemi-rift-suit-twists.jpg',
  'professor-grace-moon':'professor-grace-moon.jpg','spark':'spark.jpg','volt':'volt.jpg','dot':'dot.jpg'}
-region={'leo-navarro':(0,0,470,781),'tobi-adeyemi':(560,0,930,781)}
+region={'leo-navarro':(0,0,470,781)}
 pad={'dot':1.9,'spark':1.35,'volt':1.25}
 def floodmask(a,th=232):
     h,w=a.shape[:2]

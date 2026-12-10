@@ -11,7 +11,11 @@
 
 **Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
 
-![Rift Suit](reference/tobi-adeyemi-rift-suit.jpg)
+![Rift Suit](reference/tobi-adeyemi-rift-suit-twists.jpg)
+
+Older Rift Suit picture (short hair, wrong; kept for reference):
+
+![Rift Suit, older](reference/tobi-adeyemi-rift-suit.jpg)
 ![Everyday clothes](reference/tobi-adeyemi-everyday.jpg)
 
 **Animated show version (teen, 2D):**
