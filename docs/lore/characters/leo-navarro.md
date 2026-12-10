@@ -13,3 +13,7 @@
 
 ![Rift Suit](reference/leo-navarro-rift-suit.jpg)
 ![Everyday clothes](reference/leo-navarro-everyday.jpg)
+
+**Animated show version (teen, 2D):**
+
+![Animated show version (teen, 2D)](reference/animated/leo-navarro.jpg)

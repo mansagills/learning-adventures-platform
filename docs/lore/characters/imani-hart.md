@@ -16,3 +16,7 @@
 
 ![Rift Suit](reference/imani-hart-rift-suit.jpg)
 ![Everyday clothes](reference/imani-hart-everyday.jpg)
+
+**Animated show version (teen, 2D):**
+
+![Animated show version (teen, 2D)](reference/animated/imani-hart.jpg)

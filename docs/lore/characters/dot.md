@@ -10,3 +10,7 @@
 **Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
 
 ![Reference](reference/dot.jpg)
+
+**Animated show version (2D):**
+
+![Animated show version (2D)](reference/animated/dot.jpg)

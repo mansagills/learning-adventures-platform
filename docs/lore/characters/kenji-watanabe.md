@@ -12,3 +12,8 @@
 **Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
 
 ![Rift Suit](reference/kenji-watanabe-rift-suit.jpg)
+![Everyday clothes](reference/kenji-watanabe-everyday.jpg)
+
+**Animated show version (teen, 2D):**
+
+![Animated show version (teen, 2D)](reference/animated/kenji-watanabe.jpg)

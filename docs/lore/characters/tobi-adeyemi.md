@@ -12,3 +12,8 @@
 **Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
 
 ![Rift Suit](reference/tobi-adeyemi-rift-suit.jpg)
+![Everyday clothes](reference/tobi-adeyemi-everyday.jpg)
+
+**Animated show version (teen, 2D):**
+
+![Animated show version (teen, 2D)](reference/animated/tobi-adeyemi.jpg)

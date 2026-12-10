@@ -15,3 +15,7 @@
 **Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
 
 ![Reference](reference/professor-grace-moon.jpg)
+
+**Animated show version (2D):**
+
+![Animated show version (2D)](reference/animated/professor-grace-moon.jpg)

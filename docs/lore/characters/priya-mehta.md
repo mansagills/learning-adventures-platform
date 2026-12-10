@@ -13,3 +13,7 @@
 
 ![Rift Suit](reference/priya-mehta-rift-suit.jpg)
 ![Everyday clothes](reference/priya-mehta-everyday.jpg)
+
+**Animated show version (teen, 2D):**
+
+![Animated show version (teen, 2D)](reference/animated/priya-mehta.jpg)

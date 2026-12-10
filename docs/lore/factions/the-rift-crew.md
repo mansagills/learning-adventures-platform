@@ -41,6 +41,7 @@ Heights, tallest first: Tobi, Leo, then Imani and Ayasha, then Priya and Kenji. 
 - **Books:** the kids above (ages 8 to 10), drawn in comic book style.
 - **Animated show:** teen versions of the same six students (about 15), in a 2D animated style, with Professor Moon and the three bots. The show's story is changed a little from the books.
 - **Video hosts:** teen versions of the students and Professor Moon are also used as on-screen hosts for explainer videos.
+- **Pictures:** reference pictures of the book and show versions are in `characters/reference/` and on each cast page.
 
 **Notes for writers:**
 - The first book introduces all six students on its opening pages before three of them leave; later books reintroduce the whole crew in a page.
