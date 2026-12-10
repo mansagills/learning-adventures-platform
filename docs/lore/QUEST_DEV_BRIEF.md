@@ -15,7 +15,7 @@ The hub (campus) never changes structurally because of a quest. All story conten
 
 Every quest, regardless of genre, needs these five pieces:
 
-1. **Briefing** — a short story beat (dialogue/text, delivered by Jaylen or another NPC) shown before gameplay starts. This is what ties your genre to the plot — e.g. "you're piloting through a Null-frozen asteroid field to recover a broken equation core" turns a generic space shooter into a story beat.
+1. **Briefing** — a short story beat (dialogue/text, delivered by a Rift Crew member, Professor Moon, S.P.A.R.K. or another NPC) shown before gameplay starts. This is what ties your genre to the plot — e.g. "you're piloting through a Null-frozen asteroid field to recover a broken equation core" turns a generic space shooter into a story beat.
 2. **Reskin, not rebuild** — represent the player however your genre needs (ship, runner, mage, avatar, etc.), but carry over small identity touches from their created character (Spark color, Academy insignia/colors) so it still reads as *their* character, not a generic stock asset.
 3. **Gameplay** — fully up to you. Any genre, any mechanic. The one constraint: content should visibly serve both the subject (math, science, English, history) and the current story beat — don't just reskin generic enemies with numbers on them, make the obstacles/enemies/puzzles *be* the subject content.
 4. **Completion condition** — binary clear/fail, or a skill-based score threshold (accuracy, time, correct-answer count). **Never a loot roll or random outcome determines success.**
