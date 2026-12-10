@@ -90,13 +90,20 @@ export default function RootLayout({
           crossOrigin=""
         />
 
-        {/* Favicon */}
-        <link rel="icon" href="/favicon.ico" />
+        {/* Favicon and app icons: the Crew Icon (the logo's small version) */}
+        <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+        <link
+          rel="icon"
+          type="image/png"
+          sizes="192x192"
+          href="/icon-192.png"
+        />
         <link
           rel="apple-touch-icon"
           sizes="180x180"
           href="/apple-touch-icon.png"
         />
+        <link rel="manifest" href="/site.webmanifest" />
       </head>
       <body className="font-body antialiased bg-background text-foreground">
         {/* Skip to main content link for accessibility */}

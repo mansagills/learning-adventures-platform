@@ -561,7 +561,7 @@ Follows the same pattern as games and books, so it stays backend-free:
 - **Owner decisions (2026-10-01):** 2D retro pixel art, merge overlapping games (43 become 27), Math first, a host character per game.
 - **Plan and status:** `docs/GAMES_3D_UPGRADE_PLAN.md`. Code: `games-src/adventures/` (the Adventure Kit and the rebuilt games).
 
-#### UX-5: Launch prep before promoting the site: IN REVIEW (draft PR, 2026-12-04)
+#### UX-5: Launch prep before promoting the site: COMPLETED ✅ (PR #275, merged 2026-12-05)
 
 - **Problem (owner, 2026-12-04):** before sharing the site widely, a review found an out-of-date link preview picture, no analytics, homepage copy promising reading games that don't exist yet, no page for teachers, a made-up X handle in the preview tags, Privacy and Terms text about the hidden demo and ebooks, and "K–5" while two games go up to grade 7.
 - **Owner decisions:** fix them all on one PR; hold the founder bios on the About page; the Privacy page's "we don't use analytics" line can go.
@@ -573,3 +573,14 @@ Follows the same pattern as games and books, so it stays backend-free:
   - Removed the twitter `site` handle; added `metadataBase` so preview pictures have full addresses.
   - Privacy (analytics described, demo, ebook and video lines removed) and Terms (ebook section removed), both dated December 2026.
 - **Owner steps:** turn on Web Analytics for the project in the Vercel dashboard (Analytics tab). Page views work on the Hobby plan (50,000 events a month, collection pauses past that, no charge). Custom events (game opened/finished, sign-ups) need the Pro plan; UTM campaign tracking needs the Web Analytics Plus add-on ($10/month on Pro).
+
+#### UX-6: The Rift Crew logo: IN REVIEW (draft PR, 2026-12-10)
+
+- **Request (owner, 2026-12-10):** add the new logo to the site. The owner picked the **Crew Badge** (the six Rift Crew kids in the gold Rift ring, with "Learning Adventures" on a ribbon) as the main logo and the **Crew Icon** (six kid faces round the gold ring on a navy tile, no words) for small sizes. The source files are in the learning-adventures-books channel (`logo/a2-crew-badge-flat.png` and `logo/e2-crew-icon-refined.png`); the auto-traced SVGs were too heavy (150 to 540 KB) and rough, so the PNGs were used.
+- **Changes:**
+  - `components/icons/BrandLogo.tsx` shows the badge (`public/images/brand/crew-badge.png`, 512 x 493, transparent background). The header (52 px tall) and footer (64 px) use it in place of the old `logo-bolt` mark, which is removed from `components/icons/art.tsx`. The name stays next to the badge, because the ribbon text is too small to read at header size.
+  - The Crew Icon is the favicon (`public/favicon.ico` with 16, 32 and 48 px; the old file was a text file and showed no icon), the phone home-screen icon (`public/apple-touch-icon.png`, 180 px, navy corners because iPhones fill see-through corners with black), and `public/icon-192.png` and `icon-512.png`, listed in the new `public/site.webmanifest`.
+  - `public/logo.png` (the logo search engines read from the Organization data in `lib/seo.ts`) is now the badge.
+  - `/dev/icons` shows the new logo at every size.
+  - The link preview picture (`public/og-image.png`) never showed the logo, so it is unchanged.
+- **To swap the logo later:** replace `public/images/brand/crew-badge.png` (keep it about 512 px wide with a transparent background; if the shape changes, update `CREW_BADGE` in `BrandLogo.tsx`) and the icon files listed above.
