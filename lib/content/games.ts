@@ -35,9 +35,10 @@ export interface PlayableGame {
   thumbnail: string;
   featured?: boolean;
   /**
-   * Optional picture for the homepage (the top picture and the big
-   * "Featured games" card) when this game is first in homeFeaturedSlugs.
-   * Without it the homepage uses `thumbnail`. 16:10, like the card pictures.
+   * Optional picture for the homepage's top picture when this game is first
+   * in homeFeaturedSlugs. Without it the top picture uses `thumbnail`. The
+   * "Featured games" card always shows `thumbnail`. 16:10, like the card
+   * pictures.
    */
   spotlightImage?: {
     src: string;
@@ -530,9 +531,9 @@ export const allGames: PlayableGame[] = [
     estimatedTime: '45–60 min',
     htmlPath: '/games/seeds-of-genius/index.html',
     thumbnail: '/games/thumbnails/seeds-of-genius.jpg',
-    // The homepage shows the Rift Crew at the Rift Gate instead of a
-    // screenshot (owner's pick, 2026-12-10). The game's own card keeps the
-    // screenshot above.
+    // The homepage's top picture shows the Rift Crew at the Rift Gate
+    // (owner's pick, 2026-12-10). The Featured games card and the game's own
+    // card keep the screenshot above.
     spotlightImage: {
       src: '/images/home/rift-crew-at-the-gate.jpg',
       width: 963,
