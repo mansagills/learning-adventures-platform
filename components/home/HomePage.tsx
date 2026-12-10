@@ -28,8 +28,9 @@ export default function HomePage() {
   );
   const [spotlight, ...moreFeatured] = getHomeFeaturedGames();
   const spotlightSubject = spotlight && getSubject(spotlight.subject);
-  // The homepage picture for the first featured game: its own spotlight
-  // picture if it has one, otherwise its card screenshot (640 x 400).
+  // The homepage's top picture: the first featured game's own spotlight
+  // picture if it has one, otherwise its card screenshot (640 x 400). The
+  // Featured games card below always shows the game's card screenshot.
   const spotlightImage =
     spotlight &&
     (spotlight.spotlightImage ?? {
@@ -191,10 +192,10 @@ export default function HomePage() {
                 aria-label={`Play ${spotlight.title}`}
               >
                 <Image
-                  src={spotlightImage?.src ?? spotlight.thumbnail}
+                  src={spotlight.thumbnail}
                   alt=""
-                  width={spotlightImage?.width ?? 640}
-                  height={spotlightImage?.height ?? 400}
+                  width={640}
+                  height={400}
                   sizes="(min-width: 1024px) 60vw, 100vw"
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
