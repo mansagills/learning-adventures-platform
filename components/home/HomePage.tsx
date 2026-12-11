@@ -164,7 +164,7 @@ export default function HomePage() {
                   key={subject.id}
                   href={`/subjects/${subject.id}`}
                   className={cn(
-                    'group relative flex flex-col items-center overflow-hidden rounded-[2rem] border-2 border-pg-border px-4 pb-5 pt-6 text-center shadow-pop transition-all duration-200 ease-bounce hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-pop-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-pg-violet/40 md:px-6 md:pb-7 md:pt-8',
+                    'group relative flex flex-col items-center overflow-hidden rounded-[2rem] border-2 border-pg-border px-3 pb-5 pt-6 text-center shadow-pop transition-all duration-200 ease-bounce hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-pop-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-pg-violet/40 sm:px-4 md:px-6 md:pb-7 md:pt-8',
                     subject.theme.card,
                     // Center an odd last card on the 2-column phone layout
                     liveSubjects.length % 2 === 1 &&
@@ -189,7 +189,7 @@ export default function HomePage() {
                       className="h-20 w-20 drop-shadow-[0_4px_0_rgba(15,23,42,0.25)] sm:h-24 sm:w-24 md:h-28 md:w-28"
                     />
                   </span>
-                  <span className="relative mt-3 font-display text-3xl font-extrabold leading-none text-white [text-shadow:0_3px_0_rgba(15,23,42,0.35)] md:text-4xl">
+                  <span className="relative mt-3 font-display text-2xl font-extrabold leading-none text-white min-[360px]:text-3xl [text-shadow:0_3px_0_rgba(15,23,42,0.35)] md:text-4xl">
                     {subject.name}
                   </span>
                   {/* Yellow swash under the name */}
