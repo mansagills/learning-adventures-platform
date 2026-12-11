@@ -164,32 +164,53 @@ export default function HomePage() {
                   key={subject.id}
                   href={`/subjects/${subject.id}`}
                   className={cn(
-                    'group relative flex flex-col items-center rounded-3xl border-2 border-pg-border p-5 text-center shadow-pop transition-all duration-200 ease-bounce hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-pop-hover',
-                    subject.theme.soft,
-                    // Center an odd last tile on the 2-column phone layout
+                    'group relative flex flex-col items-center overflow-hidden rounded-[2rem] border-2 border-pg-border px-4 pb-5 pt-6 text-center shadow-pop transition-all duration-200 ease-bounce hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-pop-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-pg-violet/40 md:px-6 md:pb-7 md:pt-8',
+                    subject.theme.card,
+                    // Center an odd last card on the 2-column phone layout
                     liveSubjects.length % 2 === 1 &&
                       index === liveSubjects.length - 1 &&
-                      'col-span-2 md:col-span-1'
+                      'col-span-2 w-[calc(50%-0.5rem)] justify-self-center md:col-span-1 md:w-auto'
                   )}
                 >
+                  {/* Soft light behind the icon, so it pops off the color */}
                   <span
-                    className={cn(
-                      'flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-pg-border transition-transform group-hover:-rotate-6 group-hover:scale-110',
-                      subject.theme.soft
-                    )}
-                  >
-                    <SiteIcon name={subject.icon} size={44} />
+                    className="pointer-events-none absolute left-1/2 top-2 h-40 w-40 -translate-x-1/2 rounded-full bg-white/20 blur-2xl md:h-52 md:w-52"
+                    aria-hidden
+                  />
+                  <SiteIcon
+                    name="sparkle"
+                    size={28}
+                    className="absolute left-3 top-3 opacity-90 md:left-4 md:top-4"
+                  />
+                  <span className="relative transition-transform duration-200 ease-bounce group-hover:-rotate-6 group-hover:scale-110">
+                    <SiteIcon
+                      name={subject.icon}
+                      size={112}
+                      className="h-20 w-20 drop-shadow-[0_4px_0_rgba(15,23,42,0.25)] sm:h-24 sm:w-24 md:h-28 md:w-28"
+                    />
                   </span>
-                  <span className="mt-3 font-display text-xl font-bold text-ink-900">
+                  <span className="relative mt-3 font-display text-3xl font-extrabold leading-none text-white [text-shadow:0_3px_0_rgba(15,23,42,0.35)] md:text-4xl">
                     {subject.name}
                   </span>
-                  <span className="mt-1 text-sm text-ink-600">
-                    {subject.tagline}
-                  </span>
+                  {/* Yellow swash under the name */}
+                  <svg
+                    viewBox="0 0 120 14"
+                    className="relative mt-1 h-3 w-24 md:h-3.5 md:w-32"
+                    fill="none"
+                    aria-hidden
+                    focusable="false"
+                  >
+                    <path
+                      d="M4 9.5C30 3.5 72 2.5 116 6.5"
+                      stroke="#FBBF24"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
                   <span
                     className={cn(
-                      'mt-3 rounded-full bg-white px-3 py-0.5 text-xs font-bold',
-                      subject.theme.text
+                      'relative mt-3 rounded-full border-2 border-pg-border bg-white px-3 py-0.5 text-xs font-bold md:text-sm',
+                      subject.theme.cardChipText
                     )}
                   >
                     {count === 0 ? 'Coming soon' : `${count} to play`}
