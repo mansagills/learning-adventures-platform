@@ -5,7 +5,7 @@
 **Rift Suit:** leaf-green.
 **Voice notes:** Quiet, careful, freezes before he speaks. His line: **"Shh. Do you hear that?"**
 **Relationships:** Travels with Ayasha and Tobi in *Tracks in Time*, where he hears the T. rex before anyone sees it, and the fox kits at the end.
-**Power/Spark tie-in:** Listening. Because the Hush works by making things go quiet, Kenji may be the first to notice when a place sounds wrong. (A possibility, not canon yet.)
+**Power/Spark tie-in:** Listening. Not tied to one subject.
 **Appears in:** *The Plant Doctor* (minds the Gate), *Tracks in Time* (travels).
 **Open threads:** None yet.
 

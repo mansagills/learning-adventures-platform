@@ -9,8 +9,8 @@
 - **Volt and Dot:** built later, from the same design as S.P.A.R.K.
 **Backstory:** She was there in the Founder's Era, when the founding teachers first suspected that some students carry a Spark. In the current draft, the very first Spark anyone recorded flared up in her tower workshop; she caught it, kept it safe, and built S.P.A.R.K. around it. That is why S.P.A.R.K. can sense rifts and help students today.
 **Open threads:**
-- Whose Spark that first one was is deliberately left open. The Season 1 finale reveals how the Hush is tied to the origin of the first Spark.
-- How long she has been noticing the Hush, and whether she built the Rift Gate partly to fight it, is open.
+- Whose Spark that first one was is deliberately left open.
+- When and why she started building the Rift Gate is open. (The paused world game had her tracking the Hush; that isn't canon. See `archive/world-game/`.)
 
 **Reference pictures** (book versions, from Google Flow; see `reference/README.md`):
 

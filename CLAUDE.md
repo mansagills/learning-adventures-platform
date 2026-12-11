@@ -34,7 +34,7 @@
 - **Logo (UX-6, 2026-12-10)**: the Crew Badge (`BrandLogo`, `public/images/brand/crew-badge.png`) in the header and footer; the Crew Icon for the favicon and app icons. Details in the UX-6 section of `docs/V1_WEBSITE_REBUILD_PLAN.md`.
 - **Owner decisions that still hold**:
   - accounts stay off until paid features exist (it's a kids' site)
-  - the site's characters are the Rift Crew (six students, Professor Grace Moon and the Spark Bots S.P.A.R.K., Volt and Dot; `docs/lore/`), which replaced Jaylen in December 2026; Imani is the world game's guide
+  - the site's characters are the Rift Crew (six students, Professor Grace Moon and the Spark Bots S.P.A.R.K., Volt and Dot; `docs/lore/`, start at its README), which replaced Jaylen in December 2026; Imani is the (paused) world game's guide. The Hush and the world game story are not canon and live in `docs/lore/archive/world-game/`
   - the Books page lists the two real Rift Crew books, *The Plant Doctor* and *Tracks in Time*, as coming soon; the Books section stays hidden (`BOOKS_LIVE` in `lib/content/books.ts`) until they are published
   - the demo is called "Learning Adventures World demo" (header: "World Demo")
   - never name the ebook platform

@@ -43,7 +43,7 @@ Interdisciplinary powers are held back as a later unlock (a fusion of two subjec
 
 ## Reward Economy Tie-In
 
-Every chapter is delivered as one or more Quests per the Quest Dev Brief (`docs/lore/QUEST_DEV_BRIEF.md`): fixed XP/points on every clear, a guaranteed non-random story item on first clear only, replays for points/cosmetics grinding. No new economy systems needed — this plugs directly into the existing XP/coins/Campus Shop already planned for the platform.
+Every chapter is delivered as one or more Quests per the Quest Dev Brief (`docs/lore/archive/world-game/QUEST_DEV_BRIEF.md`): fixed XP/points on every clear, a guaranteed non-random story item on first clear only, replays for points/cosmetics grinding. No new economy systems needed — this plugs directly into the existing XP/coins/Campus Shop already planned for the platform.
 
 ## Next Steps
 

@@ -1,7 +1,7 @@
 // chapter0.ts
 // Pure TypeScript module — NO Phaser dependency.
 //
-// Chapter 0 — "The First Spark" (docs/lore/chapters/chapter-0.md).
+// Chapter 0 — "The First Spark" (docs/lore/archive/world-game/chapter-0.md).
 // The player's on-ramp into the Season 1 story:
 //   1. meet     — talk to Imani in the plaza (Scenes 1–3: arrival, controls,
 //                 meeting S.P.A.R.K., condensed for walk-up dialogue).

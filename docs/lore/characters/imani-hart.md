@@ -1,6 +1,6 @@
 # Imani Hart
 
-**Role:** One of the six Rift Crew students. The Looker: she notices the small thing everyone else walks past. Not a player character; players still create their own. In the game she is the first friendly face a new student meets (see `chapters/chapter-0.md`).
+**Role:** One of the six Rift Crew students. The Looker: she notices the small thing everyone else walks past. Not a player character. In the paused world game she was the first friendly face a new student meets (see `archive/world-game/chapter-0.md`).
 **Age and look:** 9. Black girl, warm medium-brown skin, round face, big dark-brown curious eyes, two round hair puffs tied with bright yellow hair ties. Middle height, the same as Ayasha. Everyday: coral-orange hoodie with white drawstrings, purple leggings, white sneakers with green laces. Always: a small round brass magnifying glass on a green cord.
 **Rift Suit:** coral-orange.
 **Voice notes:** Quick to lean in, slow to jump to conclusions (she learned that the hard way). Points at things. Short sentences, lots of "Look." Her line: **"Wait. Look first."** She learns it from young George Washington Carver in *The Plant Doctor*, where she nearly drowns a plant that was already wet.
