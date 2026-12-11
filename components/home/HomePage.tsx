@@ -120,6 +120,15 @@ export default function HomePage() {
                   />
                 </div>
               )}
+              {/* Leads to the Rift Crew story; the picture above shows the crew. */}
+              <div className="mt-6 flex justify-center">
+                <Link
+                  href="/rift-crew"
+                  className={cn(primaryButton, 'bg-white text-ink-900')}
+                >
+                  <SiteIcon name="high-five" size={30} /> Meet the Rift Crew
+                </Link>
+              </div>
               <span className="absolute -left-3 -top-4 rotate-[-6deg] rounded-2xl border-2 border-pg-border bg-pg-yellow px-3 py-2 text-sm font-extrabold text-ink-900 shadow-pop md:-left-6">
                 {games.length} free games
               </span>
