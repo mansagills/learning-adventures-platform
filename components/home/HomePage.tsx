@@ -166,10 +166,11 @@ export default function HomePage() {
                   className={cn(
                     'group relative flex flex-col items-center overflow-hidden rounded-[2rem] border-2 border-pg-border px-3 pb-5 pt-6 text-center shadow-pop transition-all duration-200 ease-bounce hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-pop-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-pg-violet/40 sm:px-4 md:px-6 md:pb-7 md:pt-8',
                     subject.theme.card,
-                    // Center an odd last card on the 2-column phone layout
+                    // Center an odd last card on the 2-column phone layout, at the same
+                    // width as the others; from md up it fills its column like the rest
                     liveSubjects.length % 2 === 1 &&
                       index === liveSubjects.length - 1 &&
-                      'col-span-2 w-[calc(50%-0.5rem)] justify-self-center md:col-span-1 md:w-auto'
+                      'col-span-2 w-[calc(50%-0.5rem)] justify-self-center md:col-span-1 md:w-auto md:justify-self-stretch'
                   )}
                 >
                   {/* Soft light behind the icon, so it pops off the color */}
