@@ -57,8 +57,9 @@ export default function PrivacyPage() {
       <h2>Our newsletter</h2>
       <p>
         Parents, guardians and educators who are 18 or older can sign up for our
-        newsletter on the <Link href="/newsletter">newsletter page</Link>. If
-        you do, we collect:
+        newsletter on the <Link href="/newsletter">newsletter page</Link> or
+        at the bottom of our <Link href="/">homepage</Link>. If you do, we
+        collect:
       </p>
       <ul>
         <li>your first name, and your last name if you give it</li>
