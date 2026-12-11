@@ -12,6 +12,7 @@ import PlayableGameCard from '@/components/play/PlayableGameCard';
 import { getSubject, subjects } from '@/lib/content/subjects';
 import GameRow from './GameRow';
 import HomeFaq from './HomeFaq';
+import HomeNewsletter from './HomeNewsletter';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
 
@@ -395,6 +396,9 @@ export default function HomePage() {
       </section>
 
       <HomeFaq />
+
+      {/* ── Newsletter sign-up (hidden until sign-ups are open) ─────── */}
+      <HomeNewsletter />
     </>
   );
 }
