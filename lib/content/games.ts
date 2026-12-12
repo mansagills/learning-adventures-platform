@@ -548,6 +548,30 @@ export const allGames: PlayableGame[] = [
 
   // ── History ─────────────────────────────────────────────────────────────
   {
+    slug: 'african-kingdoms-builder',
+    title: 'Kingdom Builders: Africa',
+    subject: 'history',
+    kind: 'game',
+    grades: '3–5',
+    difficulty: 'medium',
+    description:
+      'A peaceful 3D city builder with Jeli Awa the griot: grow Ancient Egypt, Kush and Aksum from a village to a Golden Age by farming the land the way each people did.',
+    skills: [
+      'African History',
+      'Geography',
+      'Resource Management',
+      'How We Know the Past',
+    ],
+    estimatedTime: '20–30 min a chapter',
+    htmlPath: '/games/play/african-kingdoms-builder/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only african-kingdoms-builder`.
+    thumbnail: '/games/thumbnails/african-kingdoms-builder.jpg',
+    // In development (parts 2 and 3 still to come): hidden until this Vercel
+    // Flag is on. Delete this line to publish. See docs/GAME_FLAGS.md.
+    flag: 'game-african-kingdoms-builder',
+  },
+  {
     slug: 'seeds-of-genius',
     title: 'Seeds of Genius: George Washington Carver',
     subject: 'history',
