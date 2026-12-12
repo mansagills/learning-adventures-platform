@@ -72,7 +72,7 @@ export class GatherCampusScene extends OpenWorldScene {
   private isPaused = false;
   private extraInteractKey?: Phaser.Input.Keyboard.Key;
   private questGiver?: TalkableNPC;
-  /** Chapter 0 giver — Imani of the Rift Crew, the campus guide (docs/lore/chapters/chapter-0.md). */
+  /** Chapter 0 giver — Imani of the Rift Crew, the campus guide (docs/lore/archive/world-game/chapter-0.md). */
   private guide?: TalkableNPC;
   private questItems: Phaser.GameObjects.Image[] = [];
   /** Throttle for the exploration room check (no need to test every frame). */

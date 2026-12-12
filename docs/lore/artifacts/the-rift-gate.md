@@ -1,6 +1,6 @@
 # The Rift Gate and the Rift Suits
 
-**Tied to quest/chapter:** The books (from *The Plant Doctor* on). Not yet part of any game quest.
+**Where it appears:** The books (from *The Plant Doctor* on), the animated show and the website's `/rift-crew` page.
 
 **What it is:**
 - **The Rift Gate:** Professor Moon's machine in her workshop at the top of the Academy clock tower. A doorway-sized brass ring on a wooden base with iron wheels, three big brass dials, a crank and glowing gold glass tubes. It opens a rift wide enough to walk through and brings the travelers home. It carries three students and one Spark Bot at a time.
@@ -15,8 +15,6 @@
 
 **Narrative significance:** The Gate's three-at-a-time limit is what rotates the cast from story to story.
 
-**Reward rules note:** Not a quest reward. If a game quest ever grants a Rift Gate or Rift Suit item, it follows the Quest Dev Brief: guaranteed on first clear only, never random.
-
 **Open threads:**
-- Whether the clock tower and its workshop exist in the game's hub campus, or only in the books.
-- How rifts relate to Echoes (see `glossary.md`).
+- When and why Professor Moon started building the Gate.
+- If the paused world game returns: how rifts relate to its Echoes (see `archive/world-game/`).

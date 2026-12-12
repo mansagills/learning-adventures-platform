@@ -4,7 +4,7 @@
 
 **Goal:** Close rifts by bringing the missing lesson home.
 
-**Relationship to the Hush:** Not established yet. The books so far leave the Hush out. One possibility, not canon: the Hush is what is tearing the rifts open.
+**Villains:** None so far. Each story's trouble is a puzzle on campus, not a bad guy. (The Hush from the paused world game is not canon; see `archive/world-game/`.)
 
 **Members:**
 
@@ -15,7 +15,7 @@
 | Priya Mehta (`characters/priya-mehta.md`) | The Tester | "Let's test it!" | mustard-yellow |
 | Ayasha Begay (`characters/ayasha-begay.md`) | The Mapper | "This way. I mapped it." | teal |
 | Kenji Watanabe (`characters/kenji-watanabe.md`) | The Listener | "Shh. Do you hear that?" | leaf-green |
-| Tobi Adeyemi (`characters/tobi-adeyemi.md`) | The Asker | "But why?" | purple |
+| Tobi Adeyemi (`characters/tobi-adeyemi.md`) | The Asker | "But why?" (and, since *Tracks in Time*, "Don't guess. Read the clues.") | purple |
 | Professor Grace Moon (`characters/professor-grace-moon.md`) | Inventor of the Rift Gate, founding teacher | "A rift is a question. Go and find the answer." | none (lab coat) |
 | S.P.A.R.K. (`characters/spark.md`) | First Spark Bot; senses rifts, counts down | "Logged. Probably nothing. ... Definitely something." | none |
 | Volt (`characters/volt.md`) | Spark Bot; minds the Gate | beeps | none |
@@ -34,13 +34,15 @@ Heights, tallest first: Tobi, Leo, then Imani and Ayasha, then Priya and Kenji. 
 
 | Story | Based on | Travelers | Bot | Lesson |
 |---|---|---|---|---|
-| *The Plant Doctor* | Seeds of Genius (George Washington Carver) | Imani, Leo, Priya | S.P.A.R.K. | "Wait. Look first." Plants need light and loose soil, not just water. |
-| *Tracks in Time* | Fossil Dig Adventure | Ayasha, Kenji, Tobi | Dot | Footprints in mud can become fossils; tracks tell you how an animal moved. |
+| *The Plant Doctor* (`stories/the-plant-doctor.md`) | Seeds of Genius (George Washington Carver) | Imani, Leo, Priya | S.P.A.R.K. | "Wait. Look first." Plants need light and loose soil, not just water. |
+| *Tracks in Time* (`stories/tracks-in-time.md`) | Fossil Dig Adventure | Ayasha, Kenji, Tobi | Dot | "Don't guess. Read the clues." Footprints in mud can become fossils; the space between steps shows how fast an animal moved. |
+
+Both books are written and illustrated but not published yet; the site's Books page lists them as coming soon and stays hidden until they are.
 
 **Versions of the cast:**
 - **Books:** the kids above (ages 8 to 10), drawn in comic book style.
-- **Animated show:** teen versions of the same six students (about 15), in a 2D animated style, with Professor Moon and the three bots. The show's story is changed a little from the books.
-- **Video hosts:** teen versions of the students and Professor Moon are also used as on-screen hosts for explainer videos.
+- **Animated show:** teen versions of the same six students (about 15), in a 2D animated style, with Professor Moon and the three bots. The show's story is changed a little from the books. See `shows/animated-show.md`.
+- **Video hosts:** teen versions of the students and Professor Moon are also used as on-screen hosts for explainer videos (same page).
 - **Pictures:** reference pictures of the book and show versions are in `characters/reference/` and on each cast page.
 
 **Notes for writers:**
@@ -48,8 +50,8 @@ Heights, tallest first: Tobi, Leo, then Imani and Ayasha, then Priya and Kenji. 
 - Every book opens with present-day students on campus before anyone goes back in time or into another world, and ends with a true-story page and a Q&A.
 - Keep each student's one prop in every scene (lens, sketchbook, tool belt, compass and map, headphones, question-mark notebook). It is how young readers tell them apart.
 
-**On the website (draft, December 2026, waiting for the owner's review):** the `/rift-crew` page (`app/rift-crew/page.tsx`, cards in `lib/content/riftCrew.ts`) tells a short story that adds two things to canon:
+**On the website (live since December 2026):** the `/rift-crew` page (`app/rift-crew/page.tsx`, cards in `lib/content/riftCrew.ts`) tells a short story that adds two things to canon:
 - **How the crew came together:** Professor Moon had the Gate and the Spark Bots but no crew. One afternoon a rift opened in the middle of campus and the six found it first, each in their own way (Imani saw the shimmer, Kenji heard it hum, Leo drew it, Priya wanted to test it, Ayasha mapped the spot, Tobi asked "But why is it here?"). S.P.A.R.K. logged it, Professor Moon invited them up to the tower and gave them their Rift Suits. What that first rift led to is left open.
-- **Every game is a rift:** each time a player starts a game on the site, they step through a rift; learning what's on the other side brings the answer home and closes it. This ties the books' rifts to the games (see the open question in `glossary.md`).
+- **Every game is a rift:** each time a player starts a game on the site, they step through a rift; learning what's on the other side brings the answer home and closes it. This ties the books' rifts to the games.
 
-**History:** The Rift Crew replaces Jaylen, the single guide character in the earlier lore. The site, the world game's guide and chapter scripts, and the Books page now use the Rift Crew; only old plans, the old video scripts and the `demo/la-campus-demo` copy still name him.
+**History:** The Rift Crew replaces Jaylen, the single guide character in the earlier lore. The site, the (paused) world game's guide and chapter scripts, and the Books page now use the Rift Crew; only old plans, the old video scripts and the `demo/la-campus-demo` copy still name him.

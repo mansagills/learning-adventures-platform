@@ -7,7 +7,7 @@
 // to introduce a character to a player meeting them for the first time.
 //
 // Card copy is drawn from the Spark Chronicles bible (docs/lore/ in the
-// platform repo — SEASON_1_ARC.md, factions/the-academy.md and
+// platform repo — archive/world-game/SEASON_1_ARC.md, factions/the-academy.md and
 // characters/imani-hart.md) so the demo and the story stay in step. Keep blurbs
 // to one or two short sentences: this is a card a 3rd-grader reads mid-walk,
 // not a codex entry.

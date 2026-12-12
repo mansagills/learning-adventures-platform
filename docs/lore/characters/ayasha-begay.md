@@ -14,6 +14,6 @@
 ![Rift Suit](reference/ayasha-begay-rift-suit.jpg)
 ![Everyday clothes](reference/ayasha-begay-everyday.jpg)
 
-**Animated show version (teen, 2D):**
+**Animated show version (teen, 2D; high ponytail in the show, see `../shows/animated-show.md`):**
 
 ![Animated show version (teen, 2D)](reference/animated/ayasha-begay.jpg)

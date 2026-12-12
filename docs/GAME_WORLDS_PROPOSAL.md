@@ -36,7 +36,7 @@ Group games into a small number of **themed worlds chosen by story fit, not by s
 
 ## 4. Proposed worlds (names are drafts; the owner and team choose the worlds and place the games)
 
-The Season 1 lore already has a hook for this: children enter **"Echo" pocket worlds** from the Academy campus (`docs/lore/QUEST_DEV_BRIEF.md`, `docs/lore/SEASON_1_ARC.md`). Each world could be an Echo, with **the Rift Crew and S.P.A.R.K.** as the guides who open the doors (Jaylen until December 2026). Every game keeps its own host character, as decided on 2026-10-01.
+The Season 1 lore already has a hook for this: children enter **"Echo" pocket worlds** from the Academy campus (`docs/lore/archive/world-game/QUEST_DEV_BRIEF.md`, `docs/lore/archive/world-game/SEASON_1_ARC.md`; paused 2026-12-11). Each world could be an Echo, with **the Rift Crew and S.P.A.R.K.** as the guides who open the doors (Jaylen until December 2026). Every game keeps its own host character, as decided on 2026-10-01.
 
 | World | Look and feel | Fits games about | Games that could go there (suggestions only) |
 |---|---|---|---|
