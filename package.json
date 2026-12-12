@@ -38,6 +38,7 @@
     "@types/nodemailer": "^7.0.4",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.0.0",
+    "@vercel/flags-core": "^1.12.1",
     "adm-zip": "^0.5.16",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.0.0",

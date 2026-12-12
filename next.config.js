@@ -4,6 +4,12 @@ const nextConfig = {
   // experimental: {
   //   typedRoutes: true,
   // },
+  experimental: {
+    // Vercel Flags' client (lib/gameFlags.ts) loads an optional file that
+    // only exists on some setups. Loading the package with Node at run time,
+    // instead of bundling it, lets that optional file simply be missing.
+    serverComponentsExternalPackages: ['@vercel/flags-core'],
+  },
   images: {
     formats: ['image/webp', 'image/avif'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
