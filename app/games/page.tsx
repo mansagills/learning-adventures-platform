@@ -3,6 +3,7 @@ import Container from '@/components/Container';
 import GameBrowser from '@/components/play/GameBrowser';
 import PlayableGameCard from '@/components/play/PlayableGameCard';
 import { games } from '@/lib/content/games';
+import { getVisibleGames } from '@/lib/gameFlags';
 import { generateMetadata as seoMetadata } from '@/lib/seo';
 
 export const metadata = seoMetadata({
@@ -11,7 +12,11 @@ export const metadata = seoMetadata({
   path: '/games',
 });
 
-export default function GamesPage() {
+export default async function GamesPage() {
+  // The published games, plus any game in development whose Vercel Flag is
+  // on (or every one of them, with the tester pass).
+  const visibleGames = await getVisibleGames();
+
   return (
     <div className="bg-dot-grid pb-20">
       <Container className="pt-12 pb-8">
@@ -22,8 +27,8 @@ export default function GamesPage() {
           Pick a game and play!
         </h1>
         <p className="mt-3 max-w-2xl text-lg text-ink-600">
-          {games.length} mini-games and activities for grades K–5 and up. Choose a
-          subject or search for a skill you want to practice.
+          {visibleGames.length} mini-games and activities for grades K–5 and up.
+          Choose a subject or search for a skill you want to practice.
         </p>
       </Container>
       <Container>
@@ -33,13 +38,13 @@ export default function GamesPage() {
         <Suspense
           fallback={
             <div className="grid grid-cols-1 gap-6 pt-24 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {games.map((game) => (
+              {visibleGames.map((game) => (
                 <PlayableGameCard key={game.slug} game={game} showSubject />
               ))}
             </div>
           }
         >
-          <GameBrowser />
+          <GameBrowser games={visibleGames} />
         </Suspense>
       </Container>
     </div>
