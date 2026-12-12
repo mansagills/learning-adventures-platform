@@ -6,7 +6,11 @@ import * as THREE from 'three';
  */
 export function portrait(model: THREE.Object3D, opts: { height?: number; distance?: number; size?: number; yaw?: number } = {}): string {
   const size = opts.size ?? 160;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: true,
+    preserveDrawingBuffer: true,
+  });
   renderer.setSize(size, size, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
