@@ -7,13 +7,13 @@
 // player's Spark color), gameplay (the math IS the obstacle), a skill-based
 // completion gate, and a debrief that grants the guaranteed story item.
 //
-// Gated behind Chapter 0 (chapter0.isComplete). Jaylen — the recurring guide
-// who's been tracking the Hush — hands it over:
-//   offer    — talk to Jaylen: he explains the gray is thickest in Math Hall
+// Gated behind Chapter 0 (chapter0.isComplete). Imani — the Rift Crew student
+// who's been keeping an eye on the Hush — hands it over:
+//   offer    — talk to Imani: she explains the gray is thickest in Math Hall
 //              and sends you to run the Null field.
 //   play     — beat Null Run with a score >= 80 (skill gate, NO RNG — the
 //              game posts pure accuracy).
-//   complete — Jaylen debriefs; first clear grants the Null Fragment + fixed
+//   complete — Imani debriefs; first clear grants the Null Fragment + fixed
 //              XP. Replays pay XP only (storyItems enforces first-clear-only).
 //
 // Same architecture as chapter0.ts / mathQuest.ts: in-memory stage machine
@@ -28,7 +28,7 @@ import { storyItems, NULL_FRAGMENT } from './storyItems';
 
 export type Chapter1Stage = 'locked' | 'offer' | 'play' | 'complete';
 
-export const CHAPTER1_NPC_ID = 'npc_jaylen_guide';
+export const CHAPTER1_NPC_ID = 'npc_imani_guide';
 export const CHAPTER1_GAME_ID = 'null-run';
 export const CHAPTER1_QUEST_ID = 'chapter-1-null-run';
 export const CHAPTER1_PASS_SCORE = 80;   // matches the Null Run accuracy gate
@@ -85,7 +85,7 @@ class Chapter1 {
   private objective(): string {
     switch (this.stage) {
       case 'locked':
-      case 'offer':    return 'Talk to Jaylen — he tracked the gray to Math Hall';
+      case 'offer':    return 'Talk to Imani — she tracked the gray to Math Hall';
       case 'play':     return `Beat Null Run in Math Hall (score ${CHAPTER1_PASS_SCORE}+)`;
       case 'complete': return 'Chapter 1 complete — Null Fragment recovered! 🧊';
     }
@@ -94,16 +94,16 @@ class Chapter1 {
   private hint(): string {
     switch (this.stage) {
       case 'locked':
-      case 'offer':    return 'He wanders the central plaza — follow the arrow';
+      case 'offer':    return 'She wanders the central plaza — follow the arrow';
       case 'play':
         return this.lastScore === null
           ? 'The Null Run cabinet is in Math Hall (follow the arrow)'
           : `You scored ${this.lastScore}. Null's seal needs ${CHAPTER1_PASS_SCORE}+ — run it again!`;
-      case 'complete': return 'Show Jaylen the fragment — Chapter 2 is coming';
+      case 'complete': return 'Show Imani the fragment — Chapter 2 is coming';
     }
   }
 
-  /** Jaylen's dialogue for the current stage (rebuilt per conversation so it
+  /** Imani's dialogue for the current stage (rebuilt per conversation so it
    *  greets the player by their chosen name). */
   dialogue(): string[] {
     const name = getIdentity().name;
@@ -112,7 +112,7 @@ class Chapter1 {
       case 'locked':
       case 'offer':
         return [
-          `Okay — ${you}, you felt that gray earlier? I wasn't imagining it. I finally tracked where it's thickest.`,
+          `Okay, ${you}. Remember that gray I told you about? I wasn't imagining it. I looked closer, and I found where it's thickest.`,
           "Math Hall. The patterns in there are freezing over — numbers locking up, the equation cores going quiet. That's the Hush's Math lieutenant. We call it Null.",
           "There's a run through the frozen field — the Null Run cabinet, right there in Math Hall. Fly it, thaw the cores back, and we'll know for sure what we're dealing with.",
           `Score 80 or better and the field holds. Every Spark's worth following, ${you} — go follow yours into the gray.`,
@@ -130,7 +130,7 @@ class Chapter1 {
       case 'complete':
         return [
           "You pulled it out — a Null Fragment. Cold as anything, but it's real, and it's PROOF.",
-          "This is the first solid piece we've got that the Hush is one thing, not a hundred random glitches. I knew it.",
+          "This is the first solid piece we've got that the Hush is one thing, not a hundred random glitches. Professor Moon needs to see this.",
           `Hang onto that, ${you}. When the gray comes back — and it will — this is how we fight it. Chapter's just getting started.`,
         ];
     }
@@ -138,7 +138,7 @@ class Chapter1 {
 
   // ── transitions (called by the scene) ───────────────────────────────────────
 
-  /** locked → offer (Chapter 0 just completed; Jaylen can now brief Ch1). */
+  /** locked → offer (Chapter 0 just completed; Imani can now brief Ch1). */
   unlock(): boolean {
     if (this.stage !== 'locked') return false;
     this.stage = 'offer';
@@ -146,7 +146,7 @@ class Chapter1 {
     return true;
   }
 
-  /** offer → play (Jaylen's briefing conversation finished). */
+  /** offer → play (Imani's briefing conversation finished). */
   accept(): boolean {
     if (this.stage !== 'offer') return false;
     this.stage = 'play';

@@ -58,7 +58,7 @@ export const seoConfig = {
   defaultTitle: 'Learning Adventures | Free Learning Games for Kids',
   defaultDescription:
     'Free math, science and history mini-games for grades K–5 and up. No sign-up needed.',
-  defaultImage: '/og-image.png',
+  defaultImage: '/og-image.jpg',
   siteUrl: 'https://learningadventures.org',
 };
 
@@ -80,7 +80,7 @@ export function generateMetadata({
   const url = `${seoConfig.siteUrl}${path}`;
 
   return {
-    // Turns picture paths like /og-image.png into full addresses, which
+    // Turns picture paths like /og-image.jpg into full addresses, which
     // link previews on other sites need.
     metadataBase: new URL(seoConfig.siteUrl),
     title,

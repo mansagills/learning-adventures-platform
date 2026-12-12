@@ -1,8 +1,7 @@
 import { MetadataRoute } from 'next';
 import { publishedPosts } from '@/lib/content/blog';
 import { books, BOOKS_LIVE } from '@/lib/content/books';
-import { games } from '@/lib/content/games';
-import { subjects } from '@/lib/content/subjects';
+import { games, liveSubjects } from '@/lib/content/games';
 import { getNewsletterStatus } from '@/lib/newsletter';
 import { seoConfig } from '@/lib/seo';
 
@@ -29,7 +28,7 @@ export function GET(): Response {
   const sitemap: MetadataRoute.Sitemap = [
     page('', 'weekly', 1),
     page('/games', 'weekly', 0.9),
-    ...subjects.map((subject) =>
+    ...liveSubjects.map((subject) =>
       page(`/subjects/${subject.id}`, 'weekly', 0.8)
     ),
     ...games.map((game) => page(`/games/${game.slug}`, 'monthly', 0.7)),
@@ -39,6 +38,7 @@ export function GET(): Response {
           ...books.map((book) => page(`/books/${book.slug}`, 'monthly', 0.7)),
         ]
       : []),
+    page('/rift-crew', 'monthly', 0.6),
     page('/blog', 'weekly', 0.6),
     ...publishedPosts.map((post) => page(`/blog/${post.slug}`, 'monthly', 0.5)),
     ...(getNewsletterStatus() === 'live'

@@ -3,18 +3,13 @@
 import { useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { games } from '@/lib/content/games';
+import type { PlayableGame } from '@/lib/content/games';
 import { subjects, type SubjectId } from '@/lib/content/subjects';
 import PlayableGameCard from './PlayableGameCard';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
 
 type SubjectFilter = SubjectId | 'all';
-
-const counts = subjects.reduce<Record<string, number>>((acc, subject) => {
-  acc[subject.id] = games.filter((game) => game.subject === subject.id).length;
-  return acc;
-}, {});
 
 function matchesSearch(text: string, query: string) {
   return text.toLowerCase().includes(query);
@@ -24,7 +19,28 @@ function matchesSearch(text: string, query: string) {
  * Filterable grid of every playable game. The selected subject is kept in the
  * URL (?subject=math) so filtered views can be shared and bookmarked.
  */
-export default function GameBrowser() {
+export default function GameBrowser({ games }: { games: PlayableGame[] }) {
+  // The page passes the games this visitor may see (published games plus any
+  // switched-on games in development), so filters and search cover exactly
+  // those.
+  const liveSubjects = useMemo(
+    () =>
+      subjects.filter((subject) =>
+        games.some((game) => game.subject === subject.id)
+      ),
+    [games]
+  );
+  const counts = useMemo(
+    () =>
+      liveSubjects.reduce<Record<string, number>>((acc, subject) => {
+        acc[subject.id] = games.filter(
+          (game) => game.subject === subject.id
+        ).length;
+        return acc;
+      }, {}),
+    [games, liveSubjects]
+  );
+
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -52,7 +68,7 @@ export default function GameBrowser() {
           matchesSearch(game.description, q) ||
           game.skills.some((skill) => matchesSearch(skill, q)))
     );
-  }, [subjectFilter, query]);
+  }, [games, subjectFilter, query]);
 
   const chipClass = (active: boolean) =>
     cn(
@@ -78,25 +94,20 @@ export default function GameBrowser() {
           >
             All <span>{games.length}</span>
           </button>
-          {subjects.map((subject) => {
+          {liveSubjects.map((subject) => {
             const count = counts[subject.id];
             const active = subjectFilter === subject.id;
             return (
               <button
                 key={subject.id}
                 type="button"
-                className={cn(
-                  chipClass(active),
-                  count === 0 && 'cursor-not-allowed opacity-50 hover:bg-white'
-                )}
+                className={chipClass(active)}
                 aria-pressed={active}
-                disabled={count === 0}
                 onClick={() => setSubject(subject.id)}
-                title={count === 0 ? 'Coming soon' : undefined}
               >
                 <SiteIcon name={subject.icon} size={20} />
                 {subject.name}
-                <span>{count === 0 ? 'soon' : count}</span>
+                <span>{count}</span>
               </button>
             );
           })}

@@ -26,6 +26,14 @@ export interface SubjectTheme {
   border: string;
   /** Text color that meets contrast on the solid color */
   onSolid: string;
+  /**
+   * Bold background for the homepage "Pick a subject" cards. White text on
+   * it passes WCAG AA for large text (3:1), since the card label is big and
+   * bold; smaller text on the card sits on a white chip instead.
+   */
+  card: string;
+  /** Text color for the white chip on a card (passes 4.5:1 on white) */
+  cardChipText: string;
 }
 
 export interface Subject {
@@ -52,6 +60,8 @@ export const subjects: Subject[] = [
       text: 'text-brand-700',
       border: 'border-pg-violet',
       onSolid: 'text-white',
+      card: 'bg-blue-600', // white text: 5.2:1
+      cardChipText: 'text-blue-700',
     },
   },
   {
@@ -67,6 +77,8 @@ export const subjects: Subject[] = [
       text: 'text-grass-700',
       border: 'border-pg-mint',
       onSolid: 'text-ink-900',
+      card: 'bg-green-600', // white text: 3.3:1
+      cardChipText: 'text-green-700',
     },
   },
   {
@@ -82,6 +94,8 @@ export const subjects: Subject[] = [
       text: 'text-coral-700',
       border: 'border-pg-pink',
       onSolid: 'text-ink-900',
+      card: 'bg-pink-600', // white text: 4.6:1
+      cardChipText: 'text-pink-700',
     },
   },
   {
@@ -97,6 +111,8 @@ export const subjects: Subject[] = [
       text: 'text-sunshine-700',
       border: 'border-pg-yellow',
       onSolid: 'text-ink-900',
+      card: 'bg-orange-600', // white text: 3.6:1
+      cardChipText: 'text-orange-700',
     },
   },
   {
@@ -112,6 +128,8 @@ export const subjects: Subject[] = [
       text: 'text-ocean-700',
       border: 'border-ocean-600',
       onSolid: 'text-white',
+      card: 'bg-violet-600', // white text: 5.7:1
+      cardChipText: 'text-violet-700',
     },
   },
 ];

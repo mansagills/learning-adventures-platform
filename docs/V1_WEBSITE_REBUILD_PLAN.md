@@ -442,7 +442,7 @@ Each phase ends with a check-in; the owner approves before the next starts. One 
 | 0     | Decisions and accounts                                       | Provider choice, sender email, mailing address     | In progress: Kit chosen; team deciding the email setup |
 | 1     | Blog: `/blog`, `/blog/[slug]`, first welcome post            | Approve the draft post (can be rewritten later)    | COMPLETED ✅                                           |
 | 2     | Newsletter page and form (shows "coming soon" until Phase 3) | Approve the page copy                              | COMPLETED ✅ (copy review pending)                     |
-| 3     | Connect the email service, update the Privacy page           | API key added to Vercel; test sign-up on a preview | Planned                                                |
+| 3     | Connect the email service, update the Privacy page           | API key added to Vercel; test sign-up on a preview | Code built (2026-11-25); waits on the Kit account      |
 | 4     | Link everything together, docs, go live                      | Final review on the Vercel preview, then merge     | Planned                                                |
 
 **Owner decisions (2026-09-27):** use **Kit** for the newsletter, and **publish** the welcome post now (it can be rewritten any time).
@@ -472,6 +472,18 @@ Each phase ends with a check-in; the owner approves before the next starts. One 
 - Tests: `tests/newsletter/status.test.ts` covers the three statuses. The lint icon rule and the emoji check cover `components/newsletter` and `app/newsletter`.
 - Checked in production builds: preview mode (a bad email and a missing checkbox show errors; a good sign-up shows "Check your inbox" and makes no network request) and live-site mode (`VERCEL_ENV=production`: "Sign-ups open soon", no blog box, not in the sitemap). 1280px and 390px, no sideways scroll, no console errors.
 - Unchanged until Phase 3: the Privacy page (the form sends nothing yet) and the book pages' optional "Tell me when it's out" link.
+
+**Phase 3 notes (code built 2026-11-25; waits on the owner's Kit account):**
+
+- The owner picked Kit again on 2026-11-25 and asked for this order: set up Kit, then the form and page, then content.
+- New audience: the marketing plan (the "Learning Adventures ICP" doc) targets educators as well as parents. The form now asks "I'm signing up as: a parent or guardian / a teacher or educator", and each choice can get its own Kit tag. The checkbox is now "I'm 18 or older, and I'd like email updates from Learning Adventures" (it was "I'm a parent or guardian, 18 or older"). The page copy, title and the first promise ("For grown-ups only. We never ask for a child's name or email.") were widened to match, and a "Classroom ideas" perk was added. **The owner should confirm this copy and "about once a month".**
+- `app/api/newsletter/route.ts` (POST): checks the sign-up again on the server (`checkSignup` in `lib/newsletter.ts`: first name, email, audience, age box, honeypot), then `subscribeToNewsletter` calls Kit's v4 API with the `X-Kit-Api-Key` header: create the subscriber as `inactive` (Kit's default, `active`, would skip the confirmation email), add them to the form (this sends the form's double opt-in email), then tag them. A last name goes in the `last_name` custom field; if Kit refuses it, the sign-up is retried without it. Replies: 200, 400 with a message the form shows, 503 when not connected, 502 when Kit fails (logged without the email address).
+- Env vars (Vercel, Production and Preview; never committed): `NEWSLETTER_API_KEY` (secret), `NEWSLETTER_FORM_ID` (a number), and optional `NEWSLETTER_TAG_PARENT_ID` and `NEWSLETTER_TAG_EDUCATOR_ID`. The page is `live` only when the key and form ID are both set. With none set the site still builds and behaves as before.
+- The Privacy page has a new "Our newsletter" section (what we collect, Kit holds it, double opt-in, unsubscribe, deletion on request) and is dated November 2026. It is accurate before and after Kit is connected because it is written as "if you sign up".
+- Tests: `tests/newsletter/status.test.ts` (statuses and settings) and `tests/newsletter/signup.test.ts` (sign-up checks and the exact Kit calls, with a stand-in for Kit).
+- **Still to do once Kit exists:** create the form (double opt-in on), the `last_name` custom field and the two tags; put their numbers and the API key in Vercel; then sign up on a Vercel preview with a real address and check the confirmation email arrives (Kit's docs don't say outright that an inactive subscriber added to a form gets it, so this test matters), the contact appears with the right tag, and unsubscribing works.
+- Not changed: the hidden book pages' "Tell me when it's out" link (`NEXT_PUBLIC_NEWSLETTER_URL`); switch it to `/newsletter` when books return.
+- Open copy question for the owner: the site says K–5 (homepage, Privacy page) but some games reach grade 7 (Seeds of Genius is 3–7). The newsletter copy avoids naming grades.
 
 **How to add a blog post:** add an entry to `posts` in `lib/content/blog.ts`, write `content/blog/<slug>.md` (plain text; `##` for headings, `**bold**`, `- ` for bullet points, `[text](/games)` for links), then run `npm test`. Use `status: 'draft'` to keep it hidden until it's ready.
 
@@ -549,7 +561,7 @@ Follows the same pattern as games and books, so it stays backend-free:
 - **Owner decisions (2026-10-01):** 2D retro pixel art, merge overlapping games (43 become 27), Math first, a host character per game.
 - **Plan and status:** `docs/GAMES_3D_UPGRADE_PLAN.md`. Code: `games-src/adventures/` (the Adventure Kit and the rebuilt games).
 
-#### UX-5: Launch prep before promoting the site: IN REVIEW (draft PR, 2026-12-04)
+#### UX-5: Launch prep before promoting the site: COMPLETED ✅ (PR #275, merged 2026-12-05)
 
 - **Problem (owner, 2026-12-04):** before sharing the site widely, a review found an out-of-date link preview picture, no analytics, homepage copy promising reading games that don't exist yet, no page for teachers, a made-up X handle in the preview tags, Privacy and Terms text about the hidden demo and ebooks, and "K–5" while two games go up to grade 7.
 - **Owner decisions:** fix them all on one PR; hold the founder bios on the About page; the Privacy page's "we don't use analytics" line can go.
@@ -561,3 +573,17 @@ Follows the same pattern as games and books, so it stays backend-free:
   - Removed the twitter `site` handle; added `metadataBase` so preview pictures have full addresses.
   - Privacy (analytics described, demo, ebook and video lines removed) and Terms (ebook section removed), both dated December 2026.
 - **Owner steps:** turn on Web Analytics for the project in the Vercel dashboard (Analytics tab). Page views work on the Hobby plan (50,000 events a month, collection pauses past that, no charge). Custom events (game opened/finished, sign-ups) need the Pro plan; UTM campaign tracking needs the Web Analytics Plus add-on ($10/month on Pro).
+
+#### UX-6: The Rift Crew logo and homepage picture: COMPLETED ✅ (PR #281, merged 2026-12-10)
+
+- **Request (owner, 2026-12-10):** add the new logo to the site. The owner picked the **Crew Badge** (the six Rift Crew kids in the gold Rift ring, with "Learning Adventures" on a ribbon) as the main logo and the **Crew Icon** (six kid faces round the gold ring on a navy tile, no words) for small sizes. The source files are in the learning-adventures-books channel (`logo/a2-crew-badge-flat.png` and `logo/e2-crew-icon-refined.png`); the auto-traced SVGs were too heavy (150 to 540 KB) and rough, so the PNGs were used.
+- **Changes:**
+  - `components/icons/BrandLogo.tsx` shows the badge (`public/images/brand/crew-badge.png`, 512 x 493, transparent background). The header (52 px tall) and footer (64 px) use it in place of the old `logo-bolt` mark, which is removed from `components/icons/art.tsx`. The name stays next to the badge, because the ribbon text is too small to read at header size.
+  - The Crew Icon is the favicon (`public/favicon.ico` with 16, 32 and 48 px; the old file was a text file and showed no icon), the phone home-screen icon (`public/apple-touch-icon.png`, 180 px, navy corners because iPhones fill see-through corners with black), and `public/icon-192.png` and `icon-512.png`, listed in the new `public/site.webmanifest`.
+  - `public/logo.png` (the logo search engines read from the Organization data in `lib/seo.ts`) is now the badge.
+  - `/dev/icons` shows the new logo at every size.
+  - The link preview picture (`public/og-image.png`) never showed the logo, so it was unchanged here (it was replaced later; see "Share picture" below).
+- **Homepage picture (owner, 2026-12-10):** the homepage's top picture now shows the Rift Crew and Professor Moon waving beside the Rift Gate (`public/images/home/rift-crew-at-the-gate.jpg`, 963 x 602, a 16:10 crop of the owner's pick "Take 2"). It is set as `spotlightImage` on the Seeds of Genius entry in `lib/content/games.ts`. The "Featured games" card and the game's own card keep its screenshot (`public/games/thumbnails/seeds-of-genius.jpg`); PR #281 also put the Rift Gate picture on the Featured card, and the owner asked for the game picture back there (2026-12-10). Without a `spotlightImage` the top picture falls back to the card screenshot. A content test checks the file exists. A larger original (about 1600 x 1000) would look sharper on high-density screens.
+- **Header fit (follow-up, 2026-12-10):** with the Rift Crew and Newsletter links (PRs #282 and #280) the full header (badge and name, seven menu items, Play Now) is about 1,010 px wide, so it overflowed screens from 768 to about 1,080 px wide. The full menu now starts at 1024 px (the phone menu button covers everything narrower), the gaps between links are smaller below 1280 px, and between 1024 and 1279 px the badge shows without the name beside it (the name stays for screen readers).
+- **Share picture (owner, 2026-12-10, "Swap the share image"):** the link preview picture is now the Rift Crew and Professor Moon at the Rift Gate, with the Crew Badge and "Learning Adventures" on a white plate in the top left (`public/og-image.jpg`, 1200 x 630, about 250 KB; it replaces `og-image.png`, and the new file name also makes apps that cache link previews fetch it again). `scripts/make-og-image.py` draws it from the full 1070 x 602 frame in `scripts/og-source/`, trimmed top and bottom and scaled up about 12%. Every page uses it except game pages, which share their own card picture. A larger original would make it a little sharper.
+- **To swap the logo later:** replace `public/images/brand/crew-badge.png` (keep it about 512 px wide with a transparent background; if the shape changes, update `CREW_BADGE` in `BrandLogo.tsx`) and the icon files listed above.

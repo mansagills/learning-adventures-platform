@@ -61,7 +61,7 @@ gets thrown away.
    - **Check every answer in the partner's game is correct** (work each one out). A wrong answer key is the one thing you must flag back to the owner and partner, not silently fix.
 3. **Design it.** Read `references/learning-design.md` and `references/game-genres.md`. Then decide:
    - the setting
-   - a host and helper characters with names (each game has its own, never Jaylen or S.P.A.R.K.)
+   - a host and helper characters with names (each game has its own, never the Rift Crew or the Spark Bots)
    - the core play loop, and which existing game to model the code on
    - 3 levels per skill
    - the mistakes each wrong answer targets

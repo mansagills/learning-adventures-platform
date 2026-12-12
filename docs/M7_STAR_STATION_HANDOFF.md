@@ -58,7 +58,7 @@ Follow the `remaster-game` skill (`.claude/skills/remaster-game/SKILL.md`). Its 
    - **Check every answer key.** If any answer is wrong, flag it to the owner rather than silently fixing it.
 4. **Write the M7 plan** with `templates/plan.md`, as a new M7 section in `docs/GAMES_3D_UPGRADE_PLAN.md`. For each game, cover:
    - the setting
-   - a host and helpers with names (never Jaylen or S.P.A.R.K.)
+   - a host and helpers with names (never the Rift Crew or the Spark Bots)
    - the play loop
    - 3 levels per skill
    - the mistakes each wrong answer targets

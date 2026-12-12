@@ -13,7 +13,7 @@ import { WorldDialog, type NpcDialogState } from '@/components/world/WorldDialog
 import { QuestLog } from '@/components/world/QuestLog';
 import { QuestOfferDialog } from '@/components/world/QuestOfferDialog';
 import Minimap from '@/components/world/Minimap';
-import { JaylenGuide } from '@/components/onboarding/JaylenGuide';
+import { CrewGuide } from '@/components/onboarding/CrewGuide';
 import { SparkChat } from '@/components/world/SparkChat';
 import type { WorldBootstrap } from '@/game/worldBootstrap';
 
@@ -45,7 +45,7 @@ export default function WorldPage() {
   const [showInventory, setShowInventory] = useState(false);
   const [showJobBoard, setShowJobBoard] = useState(false);
   const [activeJob, setActiveJob] = useState<any>(null);
-  const [showJaylen, setShowJaylen] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   const [showSpark, setShowSpark] = useState(false);
   const [showQuestLog, setShowQuestLog] = useState(false);
   const [questOffer, setQuestOffer] = useState<{
@@ -144,9 +144,9 @@ export default function WorldPage() {
               setCoins(levelData.level.currency ?? 0);
               setUserLevel(levelData.level.currentLevel ?? 1);
             }
-            // Show Jaylen guide on first-ever world visit
+            // Show Imani's guide on first-ever world visit
             if (!charData.hasCompletedOnboarding) {
-              setShowJaylen(true);
+              setShowGuide(true);
             }
             setIsCheckingCharacter(false);
             // Pre-fetch quest markers so they're ready when Phaser scene fires
@@ -456,9 +456,9 @@ export default function WorldPage() {
         />
       )}
 
-      {/* Jaylen onboarding guide — shown on first visit only */}
-      {showJaylen && (
-        <JaylenGuide onComplete={() => setShowJaylen(false)} />
+      {/* Imani's onboarding guide — shown on first visit only */}
+      {showGuide && (
+        <CrewGuide onComplete={() => setShowGuide(false)} />
       )}
 
       {/* SPARK chat panel — fixed floating panel, bottom-right */}

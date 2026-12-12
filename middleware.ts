@@ -7,6 +7,13 @@ import {
   isNoAuthCampusDemoPath,
 } from '@/lib/campusDemoAccess';
 import { isAccountOnlyRoute, matchesRoute, siteConfig } from '@/lib/siteConfig';
+import {
+  flaggedGames,
+  flaggedSubjectIds,
+  gameFilesPath,
+  isFlaggedSlug,
+} from '@/lib/content/games';
+import { isTesterCookie, TESTER_COOKIE } from '@/lib/testerPass';
 
 // Routes that require a logged-in user
 const PROTECTED_ROUTES = [
@@ -24,8 +31,80 @@ const PROTECTED_ROUTES = [
   '/world',
 ];
 
+// Games still behind a Vercel Flag, by the address their files live at.
+const FLAGGED_GAME_FILES = flaggedGames.map((game) => ({
+  slug: game.slug,
+  path: gameFilesPath(game),
+}));
+
+/**
+ * May this request open the files of a game in development? Yes with the
+ * tester pass, or when the game's flag is on for everyone. Vercel Flags
+ * can't be read from here, so this asks /api/game-flags/<slug>, which can.
+ * Anything that goes wrong counts as "no".
+ */
+async function mayOpenFlaggedGame(
+  request: NextRequest,
+  slug: string
+): Promise<boolean> {
+  if (process.env.NODE_ENV === 'development') return true;
+  if (await isTesterCookie(request.cookies.get(TESTER_COOKIE)?.value)) {
+    return true;
+  }
+  try {
+    const res = await fetch(new URL(`/api/game-flags/${slug}`, request.url), {
+      cache: 'no-store',
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { on?: unknown };
+    return data.on === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // ── Games in development (Vercel Flags) ───────────────────────────────────
+  // Their pages, and the pages of their subjects, are made fresh on every
+  // visit by app/in-development/ (which checks the flags), so everything
+  // else stays pre-built. Visitors keep the usual addresses.
+  if (matchesRoute(pathname, '/in-development')) {
+    return new NextResponse('Not found', { status: 404 });
+  }
+  const [, section, id, ...rest] = pathname.split('/');
+  if (rest.filter(Boolean).length === 0 && id) {
+    if (section === 'games' && isFlaggedSlug(id)) {
+      return NextResponse.rewrite(
+        new URL(
+          `/in-development/games/${id}${request.nextUrl.search}`,
+          request.url
+        )
+      );
+    }
+    if (section === 'subjects' && flaggedSubjectIds.has(id)) {
+      return NextResponse.rewrite(
+        new URL(
+          `/in-development/subjects/${id}${request.nextUrl.search}`,
+          request.url
+        )
+      );
+    }
+  }
+
+  // The game files: a hidden game can't be opened by typing their address.
+  const flaggedFiles = FLAGGED_GAME_FILES.find((game) =>
+    game.path.endsWith('/')
+      ? pathname.startsWith(game.path) || pathname === game.path.slice(0, -1)
+      : pathname === game.path
+  );
+  if (flaggedFiles && !(await mayOpenFlaggedGame(request, flaggedFiles.slug))) {
+    return new NextResponse('Not found', {
+      status: 404,
+      headers: { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' },
+    });
+  }
 
   // ── Public site (v1) ──────────────────────────────────────────────────────
   // The old catalog page is replaced by /games.
@@ -124,6 +203,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|site.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };

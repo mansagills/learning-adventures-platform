@@ -1,9 +1,21 @@
-# Spark Chronicles — Timeline
+# Timeline
 
-Chronological history of the world, oldest to newest. Append new entries in order; don't just tack new material onto the end without checking where it actually belongs.
+What happened when, oldest to newest. Add new entries where they belong in time, not just at the end.
 
-### The Founder's Era (before Chapter 0)
-The Academy is founded by a small group of teachers who wanted to build a school where every student's curiosity was taken seriously as a basic assumption, not an afterthought — see `factions/the-academy.md` for the founding philosophy. Around this same time, they first theorize that some students carry a "Spark" — a source of curiosity-driven power — though at this point it's an unconfirmed idea, not an established system. During this same ordinary, unremarkable era, **Jaylen's** Spark ignites earlier than anyone expected, over something small he got curious about, before anyone knew to watch for it (see `characters/jaylen.md`). Whether the Hush's earliest, quietest signs were already present — unnoticed — during this same era is left open for now; it's the thread the Season 1 finale is expected to pull on.
+### The Founder's Era
+A small group of teachers founds the Academy so that every student's curiosity is taken seriously from day one (see `factions/the-academy.md`). One of them is **Professor Grace Moon** (see `characters/professor-grace-moon.md`). The founders believe some students carry a **Spark**, a spark of curiosity. The first Spark anyone records flares up one day in Professor Moon's workshop at the top of the clock tower. She catches it, keeps it safe and builds **S.P.A.R.K.** around it (see `characters/spark.md`). Whose Spark it was is left open.
 
-### Present day — Season 1 ("The Spark Chronicles")
-New students enroll and discover their own Sparks. Jaylen, now established as the campus guide, notices the Hush's quiet drain spreading and begins investigating with the help of new students. See `SEASON_1_ARC.md` for the full chapter breakdown.
+### Later
+Professor Moon builds the **Rift Gate** and the **Rift Suits** in the clock tower, and two more Spark Bots, **Volt** and **Dot** (see `artifacts/the-rift-gate.md`). When and why she started building the Gate is open.
+
+### Present day: the Rift Crew comes together
+Rifts start opening on the Academy campus. Six students, **Imani, Leo, Priya, Ayasha, Kenji and Tobi**, become the Rift Crew (see `factions/the-rift-crew.md`). The website tells it one way (they find a rift together and Professor Moon invites them up to the tower); the animated show tells it another (the suits arrive in packages with a card that says "Come curious"). See `shows/animated-show.md`.
+
+### Present day: the books
+- *The Plant Doctor* (`stories/the-plant-doctor.md`): bean plants droop in the greenhouse; Imani, Leo and Priya visit young George Washington Carver in Missouri, around 1872.
+- *Tracks in Time* (`stories/tracks-in-time.md`): strange prints cross the new nature trail; Ayasha, Kenji and Tobi go back about 70 million years and come home through a badlands dig site today.
+
+### Every game is a rift
+On the website, every game a child plays is a rift they step through: learning what's on the other side brings the answer home and closes it. Where each game sits in the timeline is open.
+
+*The paused world game ("The Spark Chronicles", with Echoes and the Hush) had its own present-day Season 1. It is not canon right now; see `archive/world-game/`.*

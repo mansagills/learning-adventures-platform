@@ -1,6 +1,6 @@
 /**
- * The Learning Adventures icon set: sticker-style drawings in the look of the
- * Jaylen & S.P.A.R.K. art. Every icon is drawn on a 48×48 grid.
+ * The Learning Adventures icon set: friendly sticker-style drawings, with
+ * S.P.A.R.K.'s cyan glow. Every icon is drawn on a 48×48 grid.
  *
  * House style (keep new icons consistent):
  * - navy outline (`ink`), 2.5 wide, round joins; set once on the <svg> by
@@ -1012,37 +1012,6 @@ export const art = {
         d="M24 32C15.5 26.5 16 18 21 18.5Q23 18.8 24 21Q25 18.8 27 18.5C32 18 32.5 26.5 24 32Z"
         fill={c.pink}
         strokeWidth={2.2}
-      />
-    </>
-  ),
-
-  /** The site logo mark: Jaylen's lightning bolt on a violet badge. */
-  'logo-bolt': (
-    <>
-      <Block
-        x={3}
-        y={3}
-        w={42}
-        h={42}
-        r={12}
-        fill={c.violet}
-        shade={c.violetShade}
-        shine={false}
-      />
-      <path
-        d="M8.5 13V10.5Q8.5 8.5 10.5 8.5H13"
-        stroke={c.white}
-        strokeWidth={2.2}
-        fill={none}
-      />
-      <path
-        d="M27 8L13.5 26.5H22.5L19.5 40L34.5 21H25.5L29 8Z"
-        fill={c.yellow}
-      />
-      <polygon
-        points={star(37, 37, 4, 1.5, 4)}
-        fill={c.white}
-        strokeWidth={1.6}
       />
     </>
   ),

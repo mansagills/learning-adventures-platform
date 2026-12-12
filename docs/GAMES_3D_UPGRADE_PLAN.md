@@ -35,7 +35,7 @@ Seeds of Genius is a ~24,000-line, nine-chapter adventure. The other games are s
 
 **Look and feel**
 - A real **Three.js** scene in the **2D retro pixel-art style** of Seeds of Genius (owner decision, 2026-10-01): the same crisp, integer-scaled pixels, warm palette, readable fonts (Pixelify Sans for titles, Atkinson Hyperlegible for reading) and wood-and-parchment panels. Each game gets its own setting (a carnival, a space station, a reef, a pyramid).
-- **Each game has its own host character** (owner decision). Jaylen and S.P.A.R.K. stay the site-wide theme, not the game hosts.
+- **Each game has its own host character** (owner decision). The Rift Crew and the Spark Bots (`docs/lore/`; they replaced Jaylen in December 2026) stay the site-wide theme, not the game hosts.
 - **No emoji, no stock icons.** All art is drawn for the game in code (sprites, props, item icons, portraits), like Seeds of Genius's `src/art/`.
 - Sound effects and a short music loop, with music and effects volume controls and mute (M).
 - Animation with game feel: things squash, bounce and sparkle when you are right, and react gently (never harshly) when you are wrong. Reduced motion turns this down.
@@ -2549,7 +2549,7 @@ Final pass over all 27: new card pictures, homepage featured games, the player g
 1. **Art style:** keep the Seeds of Genius look, **2D retro pixel art** rendered with Three.js.
 2. **Overlapping games:** **merge them into fewer, deeper games** (see the merge map in section 4).
 3. **Subject order:** Math → Science → English and History.
-4. **Characters:** **each game has its own host character.** Jaylen and S.P.A.R.K. are the overarching theme of the site.
+4. **Characters:** **each game has its own host character.** The Rift Crew and the Spark Bots (Jaylen until December 2026) are the overarching theme of the site.
 5. **Batches and approvals:** one PR per batch, with an owner check-in after each (recommended default; not changed).
 
 ## 6. Risks and how we handle them

@@ -5,7 +5,7 @@
 ### Current Development Status
 
 **Active Development Plan**: docs/V1_WEBSITE_REBUILD_PLAN.md (v1 public site: games by subject, interactive ebooks, Learning Adventures World demo)
-**Last Completed**: UX-1 ✅: custom icon set (Jaylen & S.P.A.R.K. style), real game screenshots on cards, bolt logo (PR #200 merged 2026-09-26 as `11f8406`). v1 went live in PR #198.
+**Last Completed**: UX-1 ✅: custom icon set (Jaylen & S.P.A.R.K. style), real game screenshots on cards, bolt logo (replaced by the Rift Crew logo in UX-6) (PR #200 merged 2026-09-26 as `11f8406`). v1 went live in PR #198.
 **Next Phase**: v1 UX changes. The site owner will describe them at the start of the session; ask for the page, the problem and the desired result (screenshots help) before coding. Record them as a "UX changes" section in docs/V1_WEBSITE_REBUILD_PLAN.md and work through them one at a time on a feature branch off `main`, with a PR to `main` (merging to `main` deploys to production).
 **Current Focus**: Public site that runs with no backend; accounts are hidden behind `siteConfig.features.accounts`
 **Earlier plan**: COMPREHENSIVE_PLATFORM_PLAN.md (account-based platform, paused for v1)
@@ -17,9 +17,12 @@
 - **Add a game**: save the HTML to `public/games/` (or `public/lessons/`), add an entry to `games` in `lib/content/games.ts`, then run `npm run thumbnails -- --only <slug>` to screenshot it for its card. To show it in the homepage "Featured games" section, add its slug to `homeFeaturedSlugs` in the same file (the first slug gets the big spotlight card). `lib/catalogData.ts` is the old catalog, used only by the hidden account features.
 - **Add or publish a book**: edit `lib/content/books.ts`. To publish, set `status: 'available'`, `ebookUrl`, `coverImage` and `samplePages` (images in `public/books/<slug>/`). Visitor-facing text calls them "interactive ebooks" and never names the ebook platform.
 - **Add a blog post**: add an entry to `posts` in `lib/content/blog.ts` and write its text in `content/blog/<slug>.md` (Markdown). `status: 'draft'` keeps it off the site.
+- **Games in development (Vercel Flags)**: add `flag: 'game-<name>'` to a game's entry in `lib/content/games.ts` and it can merge to `main` hidden everywhere (list, subject page, search, sitemap, homepage, its page and its files) until that boolean flag is on in the Vercel dashboard (Flags). The tester pass (`/tester-pass?key=<GAME_TESTER_KEY>`) shows every flagged game to one browser; `npm run dev` shows them too. To publish, delete the `flag` line. Guide: `docs/GAME_FLAGS.md`. Code: `lib/gameFlags.ts`, `lib/testerPass.ts`, `middleware.ts`, `app/in-development/`.
 - **Run `npm test` after content changes**: `tests/content/content.test.ts` checks files exist, slugs are unique and cross-links are valid.
 - **Routes**: `/`, `/games`, `/games/[gameId]`, `/subjects/[subject]`, `/books`, `/books/[slug]`, `/demo`, `/demo/play`, `/blog`, `/blog/[slug]`, `/newsletter`, `/about`, `/privacy`, `/terms`.
 - **Components**: `components/home/`, `components/play/`, `components/books/`, `components/blog/`, `components/newsletter/`, `components/demo/` (`CampusDemoExperience` is the playable demo).
+- **Newsletter env vars** (server-only, set in Vercel): `NEWSLETTER_API_KEY` (Kit v4 API key, secret), `NEWSLETTER_FORM_ID`, optional `NEWSLETTER_TAG_PARENT_ID` and `NEWSLETTER_TAG_EDUCATOR_ID`. Without them `/newsletter` shows a preview (laptop, Vercel preview) or "Sign-ups open soon" (production).
+- **Game flags env vars** (server-only, set in Vercel): `GAME_TESTER_KEY` (the tester pass phrase, 12+ characters; no tester pass without it). Vercel Flags itself signs in with the deployment's OIDC token, or `FLAGS` (an SDK key) when set.
 - **Optional env vars** (all `NEXT_PUBLIC_`): `CONTACT_EMAIL` (defaults to info@learningadventures.org), `EBOOK_STORE_URL`, `NEWSLETTER_URL`, `DEMO_TRAILER_URL`, `ENABLE_ACCOUNTS` (`true` restores accounts/dashboards/admin; off in v1), `ENABLE_TECH_PREP` (`true` brings back the hidden "Powered by Tech Prep" page at `/tech-prep` and its header link; off until the page is ready). The site builds and runs with none set.
 - **Keep it backend-free**: public pages must not need Supabase, Prisma or secrets. Check with `npm run build` and no env vars.
 - **Icons**: use `SiteIcon` (sticker icons: subjects, sections, big buttons, logo) or `UiIcon` (small controls: arrows, close, search) from `components/icons/`; preview them all at `/dev/icons`. No emoji, Lucide or `components/Icon` on public pages: lint and `npm test` fail if they come back. The icon guide is in `docs/V1_WEBSITE_REBUILD_PLAN.md` (UX-1).
@@ -29,10 +32,12 @@
 ### 🧭 Handoff notes (read first)
 
 - **Where things stand**: the v1 site is live. Production = Vercel project `learning-adventures-platform`, which deploys `main` automatically. Every PR gets a Vercel preview (behind Vercel login).
-- **UX changes so far**: UX-1 (icons + game screenshots, #200), the World Demo name-box fix (#201) and UX-3 (homepage "Featured games" section, in #205) are done. **UX-2 is in progress**: a newsletter sign-up page for parents (stored in Kit, an email marketing service, not Supabase) and a blog. Phase 1 (the blog, with the first welcome post) and Phase 2 (the `/newsletter` page, a preview until Kit is connected) are done. Phase 3 (connect Kit via `NEWSLETTER_API_KEY` and update the Privacy page) waits on the owner's team setting up the email account. The phases are in the UX-2 section of `docs/V1_WEBSITE_REBUILD_PLAN.md`; start at the first phase not marked done. UX-1 left three tools: `npm run thumbnails`, the `/dev/icons` preview page, and lint + `npm test` guards against emoji or stock icons on public pages.
+- **UX changes so far**: UX-1 (icons + game screenshots, #200), the World Demo name-box fix (#201) and UX-3 (homepage "Featured games" section, in #205) are done. **UX-2 is in progress**: a newsletter sign-up page for parents (stored in Kit, an email marketing service, not Supabase) and a blog. Phase 1 (the blog, with the first welcome post) and Phase 2 (the `/newsletter` page, a preview until Kit is connected) are done. Phase 3's code is built (2026-11-25): `/api/newsletter` sends sign-ups to Kit, the form asks parent or educator (each a Kit tag), and the Privacy page covers the newsletter. It goes live once `NEWSLETTER_API_KEY` and `NEWSLETTER_FORM_ID` (plus optional `NEWSLETTER_TAG_PARENT_ID`, `NEWSLETTER_TAG_EDUCATOR_ID`) are set in Vercel, after the owner creates the Kit account. The phases are in the UX-2 section of `docs/V1_WEBSITE_REBUILD_PLAN.md`; start at the first phase not marked done. UX-1 left three tools: `npm run thumbnails`, the `/dev/icons` preview page, and lint + `npm test` guards against emoji or stock icons on public pages.
+- **Logo (UX-6, 2026-12-10)**: the Crew Badge (`BrandLogo`, `public/images/brand/crew-badge.png`) in the header and footer; the Crew Icon for the favicon and app icons. Details in the UX-6 section of `docs/V1_WEBSITE_REBUILD_PLAN.md`.
 - **Owner decisions that still hold**:
   - accounts stay off until paid features exist (it's a kids' site)
-  - books are placeholders until real ones exist
+  - the site's characters are the Rift Crew (six students, Professor Grace Moon and the Spark Bots S.P.A.R.K., Volt and Dot; `docs/lore/`, start at its README), which replaced Jaylen in December 2026; Imani is the (paused) world game's guide. The Hush and the world game story are not canon and live in `docs/lore/archive/world-game/`
+  - the Books page lists the two real Rift Crew books, _The Plant Doctor_ and _Tracks in Time_, as coming soon; the Books section stays hidden (`BOOKS_LIVE` in `lib/content/books.ts`) until they are published
   - the demo is called "Learning Adventures World demo" (header: "World Demo")
   - never name the ebook platform
   - the legal pages are approved for now and will be refined later
@@ -50,6 +55,7 @@
 - Speed lesson: build big glows (256 pixels or wider) with ImageData, not one pixel at a time (see `feverPool` in `flight.ts`), and free each dive's graphics.
 
 Question wording rule (owner, 2026-10-10): short sentences, facts first, then one plain question, in words that match the picture and with no game jargon. `docs/M7_STAR_STATION_HANDOFF.md` (M7 is done) still has useful practical lessons for building a game in a world. Details: sections 2a, 4b, 6, 7, 7a and 7b of `docs/GAME_WORLDS_PROPOSAL.md`. The look development pages are in `games-src/adventures/lookdev/` and `src/lookdev/` (dev server only, left out of the build).
+
 - **Open follow-ups** (not UX; do only when asked):
   - retire `demo/la-campus-demo` and its Vercel project `learning-adventures-platform-2mxb` in a separate PR
   - the owner will rotate the flagged `GEMINI_API_KEY` in Vercel
