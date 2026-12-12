@@ -12,8 +12,8 @@ import type { Lighting } from '../world/sceneKit';
  * world and one setting.
  */
 
-/** 'wild-lands' (the nature world) is in look development: its style lives in wild-lands/style.ts until the owner approves it. */
-export type WorldId = 'sunny-town' | 'star-station' | 'ancient-kingdoms' | 'wild-lands';
+/** 'wild-lands' (the nature world) and 'storybook-realm' (the word world) keep their styles in their own folders, out of WORLD_STYLES. */
+export type WorldId = 'sunny-town' | 'star-station' | 'ancient-kingdoms' | 'wild-lands' | 'storybook-realm';
 export type TimeOfDay = 'day' | 'evening';
 
 export interface WorldStyle {

@@ -3,6 +3,8 @@ import { basename, join, resolve } from 'path';
 import { describe, expect, it } from 'vitest';
 import {
   allGames,
+  flaggedGames,
+  gameFilesPath,
   games,
   homeFeaturedSlugs,
   liveSubjects,
@@ -103,6 +105,55 @@ describe('public content data', () => {
   });
 });
 
+describe('games in development (behind a Vercel Flag)', () => {
+  it('point at an HTML file and a card picture that exist in public/', () => {
+    const missing = flaggedGames.flatMap((game) =>
+      [game.htmlPath, game.thumbnail]
+        .filter((path) => !existsSync(resolve(publicDir, `.${path}`)))
+        .map((path) => `${game.slug} -> ${path}`)
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('use flag keys Vercel accepts, each for one game', () => {
+    const keys = flaggedGames.map((game) => game.flag!);
+    for (const key of keys) expect(key).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    expect(duplicates(keys)).toEqual([]);
+  });
+
+  it('have slugs no other game uses, and use known subjects', () => {
+    expect(duplicates(allGames.map((game) => game.slug))).toEqual([]);
+    for (const game of flaggedGames) {
+      expect(game.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(subjectIds.has(game.subject)).toBe(true);
+    }
+  });
+
+  it('stay out of the published list, the homepage and the menus', () => {
+    const published = new Set(games.map((game) => game.slug));
+    for (const game of flaggedGames) {
+      expect(published.has(game.slug), game.slug).toBe(false);
+      expect(homeFeaturedSlugs.includes(game.slug), game.slug).toBe(false);
+    }
+  });
+
+  it("don't share their files with a published game", () => {
+    // The middleware answers "not found" for a flagged game's files while
+    // its flag is off, so a published game must never live there too.
+    const clashes = flaggedGames.flatMap((flagged) => {
+      const path = gameFilesPath(flagged);
+      return games
+        .filter((game) =>
+          path.endsWith('/')
+            ? game.htmlPath.startsWith(path)
+            : game.htmlPath === path
+        )
+        .map((game) => `${flagged.slug} and ${game.slug}`);
+    });
+    expect(clashes).toEqual([]);
+  });
+});
+
 describe('rebuilt games (Adventure Kit)', () => {
   const rebuilt = games.filter((game) =>
     game.htmlPath.startsWith('/games/play/')
@@ -112,9 +163,9 @@ describe('rebuilt games (Adventure Kit)', () => {
   function filesOf(htmlPath: string): string[] {
     const html = resolve(publicDir, `.${htmlPath}`);
     const text = readFileSync(html, 'utf8');
-    const refs = [...text.matchAll(/(?:src|href)="(\.\.\/assets\/[^"]+)"/g)].map(
-      (m) => resolve(html, '..', m[1])
-    );
+    const refs = [
+      ...text.matchAll(/(?:src|href)="(\.\.\/assets\/[^"]+)"/g),
+    ].map((m) => resolve(html, '..', m[1]));
     return [html, ...refs];
   }
 
