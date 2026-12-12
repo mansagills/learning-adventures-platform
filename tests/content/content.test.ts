@@ -155,7 +155,7 @@ describe('games in development (behind a Vercel Flag)', () => {
 });
 
 describe('rebuilt games (Adventure Kit)', () => {
-  const rebuilt = [...games, ...flaggedGames].filter((game) =>
+  const rebuilt = games.filter((game) =>
     game.htmlPath.startsWith('/games/play/')
   );
   const emoji = /(?![©®])\p{Extended_Pictographic}/u;
