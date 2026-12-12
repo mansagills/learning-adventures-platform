@@ -6,6 +6,7 @@ import GameRegistryInitializer from '@/components/GameRegistryInitializer';
 import HeaderFooterWrapper, {
   FooterWrapper,
 } from '@/components/navigation/HeaderFooterWrapper';
+import { liveSubjects } from '@/lib/content/games';
 import AppLayout from '@/components/navigation/AppLayout';
 import { Providers } from '@/components/Providers';
 import {
@@ -64,6 +65,10 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Subjects with games right now. Passed down as ids so the header and
+  // footer don't have to load the whole games list in the browser.
+  const liveSubjectIds = liveSubjects.map((subject) => subject.id);
+
   const organizationSchema = createJSONLD(generateOrganizationSchema());
   const websiteSchema = createJSONLD(generateWebSiteSchema());
 
@@ -90,13 +95,20 @@ export default function RootLayout({
           crossOrigin=""
         />
 
-        {/* Favicon */}
-        <link rel="icon" href="/favicon.ico" />
+        {/* Favicon and app icons: the Crew Icon (the logo's small version) */}
+        <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+        <link
+          rel="icon"
+          type="image/png"
+          sizes="192x192"
+          href="/icon-192.png"
+        />
         <link
           rel="apple-touch-icon"
           sizes="180x180"
           href="/apple-touch-icon.png"
         />
+        <link rel="manifest" href="/site.webmanifest" />
       </head>
       <body className="font-body antialiased bg-background text-foreground">
         {/* Skip to main content link for accessibility */}
@@ -107,13 +119,13 @@ export default function RootLayout({
         <Providers>
           <div className="min-h-screen flex flex-col">
             <GameRegistryInitializer />
-            <HeaderFooterWrapper />
+            <HeaderFooterWrapper liveSubjectIds={liveSubjectIds} />
 
             <main id="main-content" className="flex-1">
               <AppLayout>{children}</AppLayout>
             </main>
 
-            <FooterWrapper />
+            <FooterWrapper liveSubjectIds={liveSubjectIds} />
           </div>
         </Providers>
 

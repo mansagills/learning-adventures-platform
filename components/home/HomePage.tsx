@@ -6,13 +6,25 @@ import {
   games,
   getFeaturedGames,
   getHomeFeaturedGames,
+  liveSubjects,
 } from '@/lib/content/games';
 import PlayableGameCard from '@/components/play/PlayableGameCard';
 import { getSubject, subjects } from '@/lib/content/subjects';
 import GameRow from './GameRow';
 import HomeFaq from './HomeFaq';
+import HomeNewsletter from './HomeNewsletter';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
+
+/**
+ * Columns for the "Pick a subject" tiles, by how many subjects have games.
+ * Written out in full so Tailwind can find the class names.
+ */
+const SUBJECT_GRID_COLUMNS: Record<number, string> = {
+  2: 'max-w-2xl',
+  3: 'max-w-4xl md:grid-cols-3',
+  4: 'max-w-5xl md:grid-cols-4',
+};
 
 /** Subjects with enough games for a row of their own */
 const ROW_MIN_GAMES = 3;
@@ -28,6 +40,17 @@ export default function HomePage() {
   );
   const [spotlight, ...moreFeatured] = getHomeFeaturedGames();
   const spotlightSubject = spotlight && getSubject(spotlight.subject);
+  // The homepage's top picture: the first featured game's own spotlight
+  // picture if it has one, otherwise its card screenshot (640 x 400). The
+  // Featured games card below always shows the game's card screenshot.
+  const spotlightImage =
+    spotlight &&
+    (spotlight.spotlightImage ?? {
+      src: spotlight.thumbnail,
+      width: 640,
+      height: 400,
+      alt: `A look at ${spotlight.title}, one of our free games`,
+    });
 
   return (
     <>
@@ -85,18 +108,27 @@ export default function HomePage() {
             </div>
 
             <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
-              {spotlight && (
+              {spotlightImage && (
                 <div className="rotate-1 rounded-3xl border-2 border-pg-border bg-white p-2 shadow-pop transition-transform duration-300 hover:rotate-0">
                   <Image
-                    src={spotlight.thumbnail}
-                    alt={`A look at ${spotlight.title}, one of our free games`}
-                    width={1376}
-                    height={768}
+                    src={spotlightImage.src}
+                    alt={spotlightImage.alt}
+                    width={spotlightImage.width}
+                    height={spotlightImage.height}
                     className="h-auto w-full rounded-2xl"
                     priority
                   />
                 </div>
               )}
+              {/* Leads to the Rift Crew story; the picture above shows the crew. */}
+              <div className="mt-6 flex justify-center">
+                <Link
+                  href="/rift-crew"
+                  className={cn(primaryButton, 'bg-white text-ink-900')}
+                >
+                  <SiteIcon name="high-five" size={30} /> Meet the Rift Crew
+                </Link>
+              </div>
               <span className="absolute -left-3 -top-4 rotate-[-6deg] rounded-2xl border-2 border-pg-border bg-pg-yellow px-3 py-2 text-sm font-extrabold text-ink-900 shadow-pop md:-left-6">
                 {games.length} free games
               </span>
@@ -115,40 +147,71 @@ export default function HomePage() {
             Pick a subject
           </h2>
           <p className="mt-2 text-center text-lg text-ink-600">
-            Every subject is packed with games you can play right now.
+            Each one is packed with games you can play right now, and more
+            subjects are on the way.
           </p>
-          <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-            {subjects.map((subject, index) => {
+          <div
+            className={cn(
+              'mx-auto mt-10 grid grid-cols-2 gap-4',
+              SUBJECT_GRID_COLUMNS[liveSubjects.length] ??
+                'md:grid-cols-3 lg:grid-cols-5'
+            )}
+          >
+            {liveSubjects.map((subject, index) => {
               const count = countFor(subject.id);
               return (
                 <Link
                   key={subject.id}
                   href={`/subjects/${subject.id}`}
                   className={cn(
-                    'group relative flex flex-col items-center rounded-3xl border-2 border-pg-border p-5 text-center shadow-pop transition-all duration-200 ease-bounce hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-pop-hover',
-                    subject.theme.soft,
-                    // Center the odd fifth tile on the 2-column phone layout
-                    index === subjects.length - 1 && 'col-span-2 md:col-span-1'
+                    'group relative flex flex-col items-center overflow-hidden rounded-[2rem] border-2 border-pg-border px-3 pb-5 pt-6 text-center shadow-pop transition-all duration-200 ease-bounce hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-pop-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-pg-violet/40 sm:px-4 md:px-6 md:pb-7 md:pt-8',
+                    subject.theme.card,
+                    // Center an odd last card on the 2-column phone layout, at the same
+                    // width as the others; from md up it fills its column like the rest
+                    liveSubjects.length % 2 === 1 &&
+                      index === liveSubjects.length - 1 &&
+                      'col-span-2 w-[calc(50%-0.5rem)] justify-self-center md:col-span-1 md:w-auto md:justify-self-stretch'
                   )}
                 >
+                  {/* Soft light behind the icon, so it pops off the color */}
                   <span
-                    className={cn(
-                      'flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-pg-border transition-transform group-hover:-rotate-6 group-hover:scale-110',
-                      subject.theme.soft
-                    )}
-                  >
-                    <SiteIcon name={subject.icon} size={44} />
+                    className="pointer-events-none absolute left-1/2 top-2 h-40 w-40 -translate-x-1/2 rounded-full bg-white/20 blur-2xl md:h-52 md:w-52"
+                    aria-hidden
+                  />
+                  <SiteIcon
+                    name="sparkle"
+                    size={28}
+                    className="absolute left-3 top-3 opacity-90 md:left-4 md:top-4"
+                  />
+                  <span className="relative transition-transform duration-200 ease-bounce group-hover:-rotate-6 group-hover:scale-110">
+                    <SiteIcon
+                      name={subject.icon}
+                      size={112}
+                      className="h-20 w-20 drop-shadow-[0_4px_0_rgba(15,23,42,0.25)] sm:h-24 sm:w-24 md:h-28 md:w-28"
+                    />
                   </span>
-                  <span className="mt-3 font-display text-xl font-bold text-ink-900">
+                  <span className="relative mt-3 font-display text-2xl font-extrabold leading-none text-white min-[360px]:text-3xl [text-shadow:0_3px_0_rgba(15,23,42,0.35)] md:text-4xl">
                     {subject.name}
                   </span>
-                  <span className="mt-1 text-sm text-ink-600">
-                    {subject.tagline}
-                  </span>
+                  {/* Yellow swash under the name */}
+                  <svg
+                    viewBox="0 0 120 14"
+                    className="relative mt-1 h-3 w-24 md:h-3.5 md:w-32"
+                    fill="none"
+                    aria-hidden
+                    focusable="false"
+                  >
+                    <path
+                      d="M4 9.5C30 3.5 72 2.5 116 6.5"
+                      stroke="#FBBF24"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
                   <span
                     className={cn(
-                      'mt-3 rounded-full bg-white px-3 py-0.5 text-xs font-bold',
-                      subject.theme.text
+                      'relative mt-3 rounded-full border-2 border-pg-border bg-white px-3 py-0.5 text-xs font-bold md:text-sm',
+                      subject.theme.cardChipText
                     )}
                   >
                     {count === 0 ? 'Coming soon' : `${count} to play`}
@@ -364,6 +427,9 @@ export default function HomePage() {
       </section>
 
       <HomeFaq />
+
+      {/* ── Newsletter sign-up (hidden until sign-ups are open) ─────── */}
+      <HomeNewsletter />
     </>
   );
 }

@@ -109,7 +109,7 @@ interface NpcPresentation {
 
 const NPC_PRESENTATION: Record<string, NpcPresentation> = {
   // Hub guides wander the open plaza
-  npc_jaylen_guide: {
+  npc_imani_guide: {
     charKey: 'human-2',
     patrol: [{ dc: 0, dr: 0 }, { dc: -2, dr: -1 }, { dc: 2, dr: -1 }],
   },

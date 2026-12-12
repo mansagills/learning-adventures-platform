@@ -12,7 +12,7 @@ this summary, the plan wins. Re-read it if the owner has changed something.
   - crisp whole-number pixel scaling and a warm palette
   - Pixelify Sans for titles and Atkinson Hyperlegible for reading (both bundled, never loaded from Google)
   - wood-and-parchment panels from `kit.css`
-- Its own setting and its **own host and helper characters, with names**. Jaylen and S.P.A.R.K. are the site's theme, not game hosts.
+- Its own setting and its **own host and helper characters, with names**. The Rift Crew and the Spark Bots (Imani, S.P.A.R.K. and the rest, `docs/lore/`) are the site's theme, not game hosts.
 - All art painted in code. No emoji, no stock icons, no image files from the internet.
 - Sound effects and 2–3 short songs made in code: a main loop, an intense or special mode, and the finale or night. Mute is on M.
 - Game feel: squash, bounce, sparkle and a toast when right; a gentle reaction when wrong. Reduced motion turns animation down.

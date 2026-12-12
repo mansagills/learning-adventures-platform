@@ -38,6 +38,16 @@ export const posts: BlogPost[] = [
     icon: 'high-five',
     status: 'published',
   },
+  {
+    slug: 'free-multiplication-games',
+    title: 'Free Multiplication Games That Make Times Tables Click',
+    excerpt:
+      'Free multiplication games for grades 3-5, plus simple ways to practice the tricky 6s, 7s, 8s and 9s facts. Play in the browser with no sign-up.',
+    publishedAt: '2026-12-10',
+    author: 'The Learning Adventures Team',
+    icon: 'math',
+    status: 'published',
+  },
 ];
 
 /** Posts visitors can see, newest first. */

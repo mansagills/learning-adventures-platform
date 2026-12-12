@@ -3,7 +3,7 @@ import SiteIcon from '@/components/icons/SiteIcon';
 
 export default function Benefits() {
   // Planned features for the full Learning Adventures World (see
-  // docs/lore/SEASON_1_ARC.md). None of these are in the demo yet.
+  // docs/lore/archive/world-game/SEASON_1_ARC.md). None of these are in the demo yet.
   const benefits = [
     {
       icon: 'open-book' as const,

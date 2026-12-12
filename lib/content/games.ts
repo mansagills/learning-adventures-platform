@@ -11,7 +11,7 @@
  * run `npm run thumbnails -- --only <slug>` to make its card picture.
  */
 
-import type { SubjectId } from './subjects';
+import { subjects, type Subject, type SubjectId } from './subjects';
 
 export interface PlayableGame {
   /** URL slug: the game plays at /games/[slug] */
@@ -35,10 +35,36 @@ export interface PlayableGame {
   thumbnail: string;
   featured?: boolean;
   /**
+   * Optional picture for the homepage's top picture when this game is first
+   * in homeFeaturedSlugs. Without it the top picture uses `thumbnail`. The
+   * "Featured games" card always shows `thumbnail`. 16:10, like the card
+   * pictures.
+   */
+  spotlightImage?: {
+    src: string;
+    width: number;
+    height: number;
+    /** What the picture shows, for screen readers */
+    alt: string;
+  };
+  /**
    * Not shown on the site yet (the game hasn't been updated). It stays in this
    * file; remove `hidden: true` to republish it.
    */
   hidden?: boolean;
+  /**
+   * Still in development: the key of the Vercel Flag that controls this game
+   * (for example 'game-word-battler'). While the flag is off, the game is
+   * hidden everywhere: the game list, subject pages, search, the sitemap, the
+   * homepage, and its own page and game files (they show "not found").
+   * Anyone with the tester pass can still see and play it.
+   *
+   * Switching the flag on in the Vercel dashboard (no new deploy needed)
+   * puts the game on the game list, its subject page and its own page for
+   * everyone. The homepage, menus, counts and sitemap pick it up once this
+   * line is deleted, which publishes it for good. See docs/GAME_FLAGS.md.
+   */
+  flag?: string;
 }
 
 export const allGames: PlayableGame[] = [
@@ -68,7 +94,12 @@ export const allGames: PlayableGame[] = [
     difficulty: 'medium',
     description:
       'Help Baker Livia get a Roman forum ready for the festival. Cut fair shares, mark fractions on the milestone road, compare shares at the market and match equal fractions in the mosaic to light four bronze braziers, then race the clock in Frenzy mode.',
-    skills: ['Fractions', 'Fractions on a Number Line', 'Comparing Fractions', 'Equivalent Fractions'],
+    skills: [
+      'Fractions',
+      'Fractions on a Number Line',
+      'Comparing Fractions',
+      'Equivalent Fractions',
+    ],
     estimatedTime: '30–45 min',
     // Rebuilt with the Adventure Kit in the Ancient Kingdoms world (game worlds W2); Fraction Pizza Party is merged in (UX-4 M6)
     htmlPath: '/games/play/pizza-fraction-frenzy/index.html',
@@ -100,7 +131,12 @@ export const allGames: PlayableGame[] = [
     difficulty: 'medium',
     description:
       'Explore an island and light its four torches by solving word problems. Find buried treasure with estimation clues from Pip the parrot, then beat Pip at the Island Quiz Show.',
-    skills: ['Word Problems', 'Mixed Operations', 'Estimation', 'Coordinate Grids'],
+    skills: [
+      'Word Problems',
+      'Mixed Operations',
+      'Estimation',
+      'Coordinate Grids',
+    ],
     estimatedTime: '30–45 min',
     htmlPath: '/games/play/math-adventure-island/index.html',
     thumbnail: '/games/thumbnails/math-adventure-island.jpg',
@@ -189,7 +225,7 @@ export const allGames: PlayableGame[] = [
     grades: 'K–4',
     difficulty: 'medium',
     description:
-      'Help Shape Town build its clubhouse. Sort shapes at Kofi\'s arcade, pick solid blocks with Lupe, read blueprints with Mr. Haruto and measure gardens and fences with Priya, then open the clubhouse at sunset.',
+      "Help Shape Town build its clubhouse. Sort shapes at Kofi's arcade, pick solid blocks with Lupe, read blueprints with Mr. Haruto and measure gardens and fences with Priya, then open the clubhouse at sunset.",
     skills: ['2D and 3D Shapes', 'Composing Shapes', 'Area', 'Perimeter'],
     estimatedTime: '30–45 min',
     htmlPath: '/games/play/geometry-builder-challenge/index.html',
@@ -313,7 +349,13 @@ export const allGames: PlayableGame[] = [
     difficulty: 'medium',
     description:
       'Bring bare islands back to life, one season at a time. Place plants, animals and decomposers where they can really live: food chains, pollination and rich soil make combos, and the island grows healthier. Restore a meadow, a pond, the woods and a wetland, then the whole Archipelago.',
-    skills: ['Ecosystems', 'Food Chains', 'Food Webs', 'Decomposers', 'Energy Pyramid'],
+    skills: [
+      'Ecosystems',
+      'Food Chains',
+      'Food Webs',
+      'Decomposers',
+      'Energy Pyramid',
+    ],
     estimatedTime: '10–30 min a run',
     // Rebuilt with the Adventure Kit in the Wild Lands world (UX-4 Phase 2, Science), as a roguelike island builder
     htmlPath: '/games/play/ecosystem-building-tycoon/index.html',
@@ -400,7 +442,12 @@ export const allGames: PlayableGame[] = [
     difficulty: 'medium',
     description:
       'Race as a rock in 3D! Roll out of a volcano, down a river, onto the sea floor and deep under the mountains. Every fork is a real change in the rock cycle, so the way you pick decides the rock you become. Then try the Volcano Lab and the night Grand Prix all the way round the cycle.',
-    skills: ['Rock Cycle', 'Volcanoes', 'Weathering and Erosion', 'Rock Layers'],
+    skills: [
+      'Rock Cycle',
+      'Volcanoes',
+      'Weathering and Erosion',
+      'Rock Layers',
+    ],
     estimatedTime: '45–75 min',
     // Rebuilt with the Adventure Kit in low-poly 3D in the Wild Lands world (UX-4 Phase 2, Science); Volcano Explorer Lab is merged in
     htmlPath: '/games/play/rock-cycle-racing/index.html',
@@ -518,6 +565,15 @@ export const allGames: PlayableGame[] = [
     estimatedTime: '45–60 min',
     htmlPath: '/games/seeds-of-genius/index.html',
     thumbnail: '/games/thumbnails/seeds-of-genius.jpg',
+    // The homepage's top picture shows the Rift Crew at the Rift Gate
+    // (owner's pick, 2026-12-10). The Featured games card and the game's own
+    // card keep the screenshot above.
+    spotlightImage: {
+      src: '/images/home/rift-crew-at-the-gate.jpg',
+      width: 963,
+      height: 602,
+      alt: 'Professor Moon and the six Rift Crew kids waving beside the Rift Gate, which opens onto a farm field',
+    },
     featured: true,
   },
   {
@@ -538,8 +594,54 @@ export const allGames: PlayableGame[] = [
   },
 ];
 
-/** Every game that is live on the site (hidden games are left out). */
-export const games: PlayableGame[] = allGames.filter((game) => !game.hidden);
+/**
+ * Every published game on the site. Hidden games and games still behind a
+ * Vercel Flag (`flag`) are left out, so everything built from this list (the
+ * homepage, menus, sitemap, counts) stays the same whatever the flags say.
+ */
+export const games: PlayableGame[] = allGames.filter(
+  (game) => !game.hidden && !game.flag
+);
+
+/**
+ * Games in development, each behind its own Vercel Flag. They only show up
+ * where the site checks the flags at request time: the game list
+ * (/games), subject pages and the game's own page. See lib/gameFlags.ts.
+ */
+export const flaggedGames: PlayableGame[] = allGames.filter(
+  (game) => !game.hidden && Boolean(game.flag)
+);
+
+/** Is `slug` a game in development (whatever its flag says)? */
+export function isFlaggedSlug(slug: string): boolean {
+  return flaggedGames.some((game) => game.slug === slug);
+}
+
+/** Subjects with at least one game in development. */
+export const flaggedSubjectIds: ReadonlySet<string> = new Set(
+  flaggedGames.map((game) => game.subject)
+);
+
+/**
+ * The address a flagged game's files are served from: its whole folder for
+ * a rebuilt game (/games/play/word-battler/, which holds its index.html), or
+ * the single file for an older one-file game. While the game's flag is off,
+ * the middleware answers "not found" for anything under this address.
+ */
+export function gameFilesPath(game: PlayableGame): string {
+  const match = game.htmlPath.match(/^\/games\/play\/[^/]+\//);
+  return match ? match[0] : game.htmlPath;
+}
+
+/**
+ * Subjects that have at least one listed game, in the usual subject order.
+ * The menus, footer, homepage, game filters, sitemap and subject pages use
+ * this list, so a subject with no games yet (English, Mixed Skills) stays
+ * hidden and shows up by itself once its first game is added.
+ */
+export const liveSubjects: Subject[] = subjects.filter((subject) =>
+  games.some((game) => game.subject === subject.id)
+);
 
 /**
  * The homepage "Featured games" section, in order. The first game gets the

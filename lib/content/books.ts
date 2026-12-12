@@ -12,9 +12,10 @@ export const BOOKS_LIVE = false;
  * platform itself is never named to visitors; we only link to it via
  * `ebookUrl`. Buying and reading happen there, behind its own sign-in.
  *
- * PLACEHOLDERS: these three entries are working titles built from the Spark
- * Chronicles lore (docs/lore/). Swap in real titles, covers, sample pages and
- * links as the books are finished.
+ * These are the first two Rift Crew books (cast and story rules in
+ * docs/lore/). They stay 'coming-soon' until each one is published: then set
+ * `status: 'available'`, `ebookUrl` and a portrait `coverImage` (the cover is
+ * shown at 3:4, so the wide book art would be cropped).
  */
 
 import type { SubjectId } from './subjects';
@@ -43,66 +44,54 @@ export interface Book {
 
 export const books: Book[] = [
   {
-    slug: 'jaylen-and-the-frozen-numbers',
-    title: 'Jaylen and the Frozen Numbers',
-    series: 'The Spark Chronicles',
-    subject: 'math',
-    ageRange: 'Ages 5–8',
-    hook: 'The numbers at the Academy have stopped moving. Can a curious new student get them counting again?',
+    slug: 'the-plant-doctor',
+    title: 'The Plant Doctor',
+    series: 'The Rift Crew',
+    subject: 'history',
+    ageRange: 'Ages 7–10',
+    hook: 'The greenhouse beans are drooping, and a rift opens to 1870s Missouri.',
     synopsis:
-      "On their very first day at the Academy, a new student notices something strange in the Math wing: the patterns on the walls have frozen solid and the numbers refuse to add up. With help from Jaylen, the Academy's first Spark, and SPARK, his wise-cracking study buddy, they follow the clues through fractions, number lines and a very hungry monster to face Null, the shadow who wants every number stuck in place forever.",
+      "Every bean plant in the Academy greenhouse is drooping, and a thin gold rift has opened by the potting bench. Professor Moon sends Imani, Leo and Priya through the Rift Gate with S.P.A.R.K. to Missouri around 1872, where they meet a quiet boy named George Washington Carver. He teaches them the one rule that saves the beans back home: wait, look first.",
     samplePages: [
-      '/books/jaylen-and-the-frozen-numbers/sample-1.svg',
-      '/books/jaylen-and-the-frozen-numbers/sample-2.svg',
-      '/books/jaylen-and-the-frozen-numbers/sample-3.svg',
+      '/books/the-plant-doctor/sample-1.jpg',
+      '/books/the-plant-doctor/sample-2.jpg',
+      '/books/the-plant-doctor/sample-3.jpg',
     ],
     status: 'coming-soon',
-    companionGameSlugs: [
-      'number-line-ninja',
-      'pizza-fraction-frenzy',
-      'counting-carnival',
+    companionGameSlugs: ['seeds-of-genius'],
+    characters: [
+      'Imani Hart',
+      'Leo Navarro',
+      'Priya Mehta',
+      'S.P.A.R.K.',
+      'Professor Grace Moon',
+      'George Washington Carver',
     ],
-    characters: ['Jaylen', 'SPARK', 'Null'],
   },
   {
-    slug: 'the-experiment-that-wouldnt-spark',
-    title: "The Experiment That Wouldn't Spark",
-    series: 'The Spark Chronicles',
+    slug: 'tracks-in-time',
+    title: 'Tracks in Time',
+    series: 'The Rift Crew',
     subject: 'science',
-    ageRange: 'Ages 6–9',
-    hook: 'Every experiment in the Science wing is fizzling out, and nobody knows why.',
+    ageRange: 'Ages 7–10',
+    hook: 'Strange footprints cross the nature trail. The rift behind them leads 70 million years back.',
     synopsis:
-      "Crystals won't grow, magnets won't stick and the light lab has gone dark. Jaylen suspects Static, a sneaky jammer who stops discoveries before they start. To bring the Science wing back to life, our heroes will need to mix, measure and test like real scientists, and remember that the best experiments begin with a question.",
+      "After a rainy Sunday, a line of strange prints crosses the Academy's nature trail, and everyone has a wild guess. Ayasha, Kenji and Tobi follow a two-ended rift with Dot: first to a river valley 70 million years ago, where they watch dinosaurs make the tracks, then to the same valley today, where Dr. Mateo Ruiz shows them the prints turned to stone. Don't guess. Read the clues.",
     samplePages: [
-      '/books/the-experiment-that-wouldnt-spark/sample-1.svg',
-      '/books/the-experiment-that-wouldnt-spark/sample-2.svg',
-      '/books/the-experiment-that-wouldnt-spark/sample-3.svg',
+      '/books/tracks-in-time/sample-1.jpg',
+      '/books/tracks-in-time/sample-2.jpg',
+      '/books/tracks-in-time/sample-3.jpg',
     ],
     status: 'coming-soon',
-    companionGameSlugs: [
-      'crystal-cave-chemistry',
-      'magnet-power-puzzle',
-      'light-laboratory-escape',
+    companionGameSlugs: ['fossil-dig-adventure'],
+    characters: [
+      'Ayasha Begay',
+      'Kenji Watanabe',
+      'Tobi Adeyemi',
+      'Dot',
+      'Professor Grace Moon',
+      'Dr. Mateo Ruiz',
     ],
-    characters: ['Jaylen', 'SPARK', 'Static'],
-  },
-  {
-    slug: 'the-day-the-stories-went-quiet',
-    title: 'The Day the Stories Went Quiet',
-    series: 'The Spark Chronicles',
-    subject: 'english',
-    ageRange: 'Ages 6–9',
-    hook: 'Words are vanishing from the Academy library. Only the right spelling can bring them back.',
-    synopsis:
-      "Something called the Blot is drinking the stories right off the page. Books go blank, signs lose their letters and even Jaylen can't remember the end of his favorite tale. Spelling bee by spelling bee, word by word, our heroes set out to fill the library with stories again.",
-    samplePages: [
-      '/books/the-day-the-stories-went-quiet/sample-1.svg',
-      '/books/the-day-the-stories-went-quiet/sample-2.svg',
-      '/books/the-day-the-stories-went-quiet/sample-3.svg',
-    ],
-    status: 'coming-soon',
-    companionGameSlugs: ['spelling-bee-challenge'],
-    characters: ['Jaylen', 'SPARK', 'The Blot'],
   },
 ];
 

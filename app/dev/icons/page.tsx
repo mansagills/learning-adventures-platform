@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import Container from '@/components/Container';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
+import BrandLogo from '@/components/icons/BrandLogo';
 import { uiIconNames } from '@/components/icons/ui';
 import { iconNames, type IconName } from '@/components/icons/art';
 import { subjects } from '@/lib/content/subjects';
@@ -132,25 +134,29 @@ export default function IconPreviewPage() {
       </section>
 
       <section className="mt-12">
-        <h2 className="font-display text-2xl font-bold text-ink-900">
-          Logo mark
-        </h2>
+        <h2 className="font-display text-2xl font-bold text-ink-900">Logo</h2>
+        <p className="mt-1 text-ink-600">
+          The Crew Badge in the header and footer (BrandLogo), and the Crew Icon
+          for browser tabs and phone home screens.
+        </p>
         <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto]">
           <div className="flex h-16 items-center gap-2 rounded-2xl border-2 border-pg-border bg-white px-5">
-            <SiteIcon name="logo-bolt" size={34} />
+            <BrandLogo size={52} />
             <span className="font-display text-xl font-bold text-brand-500">
               Learning Adventures
             </span>
           </div>
-          <div className="flex h-16 items-center gap-2 rounded-2xl border-2 border-pg-border bg-ink-900 px-5">
-            <SiteIcon name="logo-bolt" size={34} />
+          <div className="flex h-20 items-center gap-3 rounded-2xl border-2 border-pg-border bg-ink-900 px-5">
+            <BrandLogo size={64} />
             <span className="font-display text-xl font-bold text-white">
               Learning Adventures
             </span>
           </div>
-          <div className="flex items-center gap-3 rounded-2xl border-2 border-pg-border bg-white px-4">
-            <SiteIcon name="logo-bolt" size={96} />
-            <SiteIcon name="logo-bolt" size={16} />
+          <div className="flex items-center gap-3 rounded-2xl border-2 border-pg-border bg-white px-4 py-3">
+            <BrandLogo size={160} />
+            <Image src="/icon-192.png" alt="" width={96} height={96} />
+            <Image src="/icon-192.png" alt="" width={32} height={32} />
+            <Image src="/icon-192.png" alt="" width={16} height={16} />
           </div>
         </div>
       </section>

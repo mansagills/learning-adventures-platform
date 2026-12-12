@@ -1,7 +1,14 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { basename, join, resolve } from 'path';
 import { describe, expect, it } from 'vitest';
-import { allGames, games, homeFeaturedSlugs } from '@/lib/content/games';
+import {
+  allGames,
+  flaggedGames,
+  gameFilesPath,
+  games,
+  homeFeaturedSlugs,
+  liveSubjects,
+} from '@/lib/content/games';
 import { books } from '@/lib/content/books';
 import { posts } from '@/lib/content/blog';
 import { subjects } from '@/lib/content/subjects';
@@ -15,6 +22,14 @@ function duplicates(values: string[]): string[] {
 }
 
 describe('public content data', () => {
+  it('menus list exactly the subjects that have games', () => {
+    const withGames = subjects.filter((subject) =>
+      games.some((game) => game.subject === subject.id)
+    );
+    expect(liveSubjects.map((s) => s.id)).toEqual(withGames.map((s) => s.id));
+    expect(liveSubjects.length).toBeGreaterThan(0);
+  });
+
   it('every game points at an HTML file that exists in public/', () => {
     const missing = games
       .filter((game) => !existsSync(resolve(publicDir, `.${game.htmlPath}`)))
@@ -29,6 +44,17 @@ describe('public content data', () => {
         (game) =>
           `${game.slug} -> ${game.thumbnail} (run: npm run thumbnails -- --only ${game.slug})`
       );
+    expect(missing).toEqual([]);
+  });
+
+  it('every homepage spotlight picture exists in public/', () => {
+    const missing = games
+      .filter(
+        (game) =>
+          game.spotlightImage &&
+          !existsSync(resolve(publicDir, `.${game.spotlightImage.src}`))
+      )
+      .map((game) => `${game.slug} -> ${game.spotlightImage?.src}`);
     expect(missing).toEqual([]);
   });
 
@@ -79,8 +105,57 @@ describe('public content data', () => {
   });
 });
 
+describe('games in development (behind a Vercel Flag)', () => {
+  it('point at an HTML file and a card picture that exist in public/', () => {
+    const missing = flaggedGames.flatMap((game) =>
+      [game.htmlPath, game.thumbnail]
+        .filter((path) => !existsSync(resolve(publicDir, `.${path}`)))
+        .map((path) => `${game.slug} -> ${path}`)
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('use flag keys Vercel accepts, each for one game', () => {
+    const keys = flaggedGames.map((game) => game.flag!);
+    for (const key of keys) expect(key).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    expect(duplicates(keys)).toEqual([]);
+  });
+
+  it('have slugs no other game uses, and use known subjects', () => {
+    expect(duplicates(allGames.map((game) => game.slug))).toEqual([]);
+    for (const game of flaggedGames) {
+      expect(game.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(subjectIds.has(game.subject)).toBe(true);
+    }
+  });
+
+  it('stay out of the published list, the homepage and the menus', () => {
+    const published = new Set(games.map((game) => game.slug));
+    for (const game of flaggedGames) {
+      expect(published.has(game.slug), game.slug).toBe(false);
+      expect(homeFeaturedSlugs.includes(game.slug), game.slug).toBe(false);
+    }
+  });
+
+  it("don't share their files with a published game", () => {
+    // The middleware answers "not found" for a flagged game's files while
+    // its flag is off, so a published game must never live there too.
+    const clashes = flaggedGames.flatMap((flagged) => {
+      const path = gameFilesPath(flagged);
+      return games
+        .filter((game) =>
+          path.endsWith('/')
+            ? game.htmlPath.startsWith(path)
+            : game.htmlPath === path
+        )
+        .map((game) => `${flagged.slug} and ${game.slug}`);
+    });
+    expect(clashes).toEqual([]);
+  });
+});
+
 describe('rebuilt games (Adventure Kit)', () => {
-  const rebuilt = games.filter((game) =>
+  const rebuilt = [...games, ...flaggedGames].filter((game) =>
     game.htmlPath.startsWith('/games/play/')
   );
   const emoji = /(?![©®])\p{Extended_Pictographic}/u;
@@ -88,9 +163,9 @@ describe('rebuilt games (Adventure Kit)', () => {
   function filesOf(htmlPath: string): string[] {
     const html = resolve(publicDir, `.${htmlPath}`);
     const text = readFileSync(html, 'utf8');
-    const refs = [...text.matchAll(/(?:src|href)="(\.\.\/assets\/[^"]+)"/g)].map(
-      (m) => resolve(html, '..', m[1])
-    );
+    const refs = [
+      ...text.matchAll(/(?:src|href)="(\.\.\/assets\/[^"]+)"/g),
+    ].map((m) => resolve(html, '..', m[1]));
     return [html, ...refs];
   }
 
@@ -184,6 +259,7 @@ describe('site icons', () => {
       'components/demo',
       'components/blog',
       'components/newsletter',
+      'components/rift-crew',
       'components/Header.tsx',
       'components/Footer.tsx',
       'components/ContentPage.tsx',
@@ -195,6 +271,7 @@ describe('site icons', () => {
       'app/blog',
       'app/newsletter',
       'app/about',
+      'app/rift-crew',
       'app/privacy',
       'app/terms',
       'app/not-found.tsx',

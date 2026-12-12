@@ -1,9 +1,9 @@
 /**
- * Colors for the Learning Adventures icon set, taken from the Jaylen &
- * S.P.A.R.K. character art and the site's subject colors
+ * Colors for the Learning Adventures icon set: the site's sticker style,
+ * S.P.A.R.K.'s screen glow and the site's subject colors
  * (tailwind.config.js). Each fill has a darker "shade" for the cel shadow.
  */
-export const ink = '#1B2340'; // outline navy (Jaylen's jacket)
+export const ink = '#1B2340'; // outline navy
 
 export const palette = {
   violet: '#8B5CF6',
@@ -16,7 +16,7 @@ export const palette = {
   yellowShade: '#D97706',
   ocean: '#3B82F6',
   oceanShade: '#1D4ED8',
-  orange: '#F28C28', // Jaylen's headband and jacket stripes
+  orange: '#F28C28', // warm accent (also close to Imani's coral Rift Suit)
   orangeShade: '#C2570C',
   cyan: '#5EE6F0', // S.P.A.R.K.'s screen glow
   cyanShade: '#0EA5B7',
