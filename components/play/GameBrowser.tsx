@@ -3,18 +3,13 @@
 import { useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { games, liveSubjects } from '@/lib/content/games';
-import type { SubjectId } from '@/lib/content/subjects';
+import type { PlayableGame } from '@/lib/content/games';
+import { subjects, type SubjectId } from '@/lib/content/subjects';
 import PlayableGameCard from './PlayableGameCard';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
 
 type SubjectFilter = SubjectId | 'all';
-
-const counts = liveSubjects.reduce<Record<string, number>>((acc, subject) => {
-  acc[subject.id] = games.filter((game) => game.subject === subject.id).length;
-  return acc;
-}, {});
 
 function matchesSearch(text: string, query: string) {
   return text.toLowerCase().includes(query);
@@ -24,7 +19,28 @@ function matchesSearch(text: string, query: string) {
  * Filterable grid of every playable game. The selected subject is kept in the
  * URL (?subject=math) so filtered views can be shared and bookmarked.
  */
-export default function GameBrowser() {
+export default function GameBrowser({ games }: { games: PlayableGame[] }) {
+  // The page passes the games this visitor may see (published games plus any
+  // switched-on games in development), so filters and search cover exactly
+  // those.
+  const liveSubjects = useMemo(
+    () =>
+      subjects.filter((subject) =>
+        games.some((game) => game.subject === subject.id)
+      ),
+    [games]
+  );
+  const counts = useMemo(
+    () =>
+      liveSubjects.reduce<Record<string, number>>((acc, subject) => {
+        acc[subject.id] = games.filter(
+          (game) => game.subject === subject.id
+        ).length;
+        return acc;
+      }, {}),
+    [games, liveSubjects]
+  );
+
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -52,7 +68,7 @@ export default function GameBrowser() {
           matchesSearch(game.description, q) ||
           game.skills.some((skill) => matchesSearch(skill, q)))
     );
-  }, [subjectFilter, query]);
+  }, [games, subjectFilter, query]);
 
   const chipClass = (active: boolean) =>
     cn(
