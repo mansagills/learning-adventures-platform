@@ -1,4 +1,17 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+
+// The signup route only works while accounts are on (they're off on the v1
+// site), so these tests switch them on.
+vi.mock('@/lib/siteConfig', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/siteConfig')>();
+  return {
+    ...actual,
+    siteConfig: {
+      ...actual.siteConfig,
+      features: { ...actual.siteConfig.features, accounts: true },
+    },
+  };
+});
 import { NextRequest } from 'next/server';
 import { POST } from '@/app/api/auth/signup/route';
 import { prisma } from '@/lib/prisma';

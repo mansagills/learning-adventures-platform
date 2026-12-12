@@ -12,6 +12,7 @@
  */
 
 import { subjects, type Subject, type SubjectId } from './subjects';
+import uploadedGamesJson from './uploaded-games.json';
 
 export interface PlayableGame {
   /** URL slug: the game plays at /games/[slug] */
@@ -65,9 +66,16 @@ export interface PlayableGame {
    * line is deleted, which publishes it for good. See docs/GAME_FLAGS.md.
    */
   flag?: string;
+  /**
+   * Uploaded through the team upload page (not built in this repo). These
+   * play in a locked frame that can't see the site's pages or cookies, and
+   * their files live in /public/games/uploads/. They're listed in
+   * lib/content/uploaded-games.json, which the Publish button adds to.
+   */
+  sandboxed?: boolean;
 }
 
-export const allGames: PlayableGame[] = [
+const builtGames: PlayableGame[] = [
   // ── Math ────────────────────────────────────────────────────────────────
   {
     slug: 'math-race-rally',
@@ -593,6 +601,17 @@ export const allGames: PlayableGame[] = [
     featured: true,
   },
 ];
+
+/**
+ * Games the team uploaded and published with the Publish button on the team
+ * upload page (/team/uploads). Each one always plays in a locked frame.
+ */
+const uploadedGames: PlayableGame[] = (
+  uploadedGamesJson as unknown as PlayableGame[]
+).map((game) => ({ ...game, sandboxed: true }));
+
+/** Every game in this repo, built here or uploaded by the team. */
+export const allGames: PlayableGame[] = [...builtGames, ...uploadedGames];
 
 /**
  * Every published game on the site. Hidden games and games still behind a

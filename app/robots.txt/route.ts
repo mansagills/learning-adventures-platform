@@ -11,6 +11,7 @@ Sitemap: ${seoConfig.siteUrl}/sitemap.xml
 Disallow: /api/
 Disallow: /_next/
 Disallow: /internal/
+Disallow: /team/
 Disallow: /staging/
 Disallow: /dev/`;
 

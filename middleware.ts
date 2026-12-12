@@ -128,6 +128,24 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
+  // ── Team upload area (/team) ──────────────────────────────────────────────
+  // A private sign-in for the team. It's on when NEXT_PUBLIC_ENABLE_ADMIN_AREA
+  // (or accounts) is on. Here we only check that someone is signed in; the
+  // pages and their API routes check the person's team role themselves.
+  if (matchesRoute(pathname, '/team')) {
+    if (!siteConfig.features.adminArea && !siteConfig.features.accounts) {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+    const { supabaseResponse, user } = await updateSession(request);
+    supabaseResponse.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    if (!user && !matchesRoute(pathname, '/team/login')) {
+      const loginUrl = new URL('/team/login', request.url);
+      loginUrl.searchParams.set('next', pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+    return supabaseResponse;
+  }
+
   // With accounts switched off, account-only pages send visitors home.
   if (!siteConfig.features.accounts && isAccountOnlyRoute(pathname)) {
     return NextResponse.redirect(new URL('/', request.url));
