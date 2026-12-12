@@ -112,8 +112,31 @@ const nextConfig = {
         ],
       },
       {
+        // Games uploaded by the team run locked, even when opened directly:
+        // their code runs, but in a blank origin of its own with no access to
+        // the site's pages, sign-in or cookies.
+        source: '/games/uploads/(.*)',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: 'sandbox allow-scripts allow-pointer-lock allow-modals',
+          },
+        ],
+      },
+      {
+        // The team upload page's preview of a draft game (served locked by
+        // its route) is shown in a frame on the same site.
+        source: '/api/team/play/(.*)',
+        headers: [
+          {
+            key: 'X-Frame-Options',
+            value: 'SAMEORIGIN',
+          },
+        ],
+      },
+      {
         // All other pages deny framing
-        source: '/((?!games|lessons).*)',
+        source: '/((?!games|lessons|api/team/play).*)',
         headers: [
           {
             key: 'X-Frame-Options',

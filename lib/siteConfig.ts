@@ -34,6 +34,16 @@ export const siteConfig = {
      * NEXT_PUBLIC_ENABLE_ACCOUNTS=true.
      */
     accounts: process.env.NEXT_PUBLIC_ENABLE_ACCOUNTS === 'true',
+
+    /**
+     * The team upload area (/team): a private sign-in for the team, where
+     * teammates upload games as drafts and the owner publishes them. It works
+     * while accounts stay off; nothing links to it from the public site and
+     * nobody can sign themselves up. Needs the Supabase and Vercel Blob
+     * settings in docs/GAME_UPLOADS.md. Set NEXT_PUBLIC_ENABLE_ADMIN_AREA=true
+     * to switch it on.
+     */
+    adminArea: process.env.NEXT_PUBLIC_ENABLE_ADMIN_AREA === 'true',
   },
 
   links: {
