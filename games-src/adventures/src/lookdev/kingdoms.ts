@@ -11,22 +11,7 @@ import { CAST, CHAPTERS, EGYPT_BUILDS, HUB_LINES, NEEDS, SEASONS, type Season } 
 import { buildEgypt } from '../games/african-kingdoms-builder/egyptScene';
 import { buildHub } from '../games/african-kingdoms-builder/hubScene';
 import { ICONS, NEED_COLORS } from '../games/african-kingdoms-builder/icons';
-import {
-  C,
-  SKIN,
-  datePalm,
-  granary,
-  jeliAwa,
-  koko,
-  mudHouse,
-  nebet,
-  papyrus,
-  person,
-  pyramidBuild,
-  reedBoat,
-  shaduf,
-  wheatField,
-} from '../games/african-kingdoms-builder/models';
+import { C, SKIN, datePalm, granary, jeliAwa, koko, mudHouse, nebet, papyrus, person, pyramidBuild, reedBoat, shaduf, wheatField } from '../games/african-kingdoms-builder/models';
 import { portrait } from '../games/african-kingdoms-builder/portrait';
 
 /**
@@ -82,7 +67,16 @@ function icon(name: string): HTMLElement {
 
 function cameraButtons(lp: LowpolyRenderer): HTMLElement {
   const btn = (name: string, label: string, fn: () => void, flip = false) => {
-    const b = h('button', { class: 'akb-icon-btn', type: 'button', 'aria-label': label, title: label }, icon(name));
+    const b = h(
+      'button',
+      {
+        class: 'akb-icon-btn',
+        type: 'button',
+        'aria-label': label,
+        title: label,
+      },
+      icon(name),
+    );
     if (flip) (b.firstElementChild as HTMLElement).style.transform = 'scaleX(-1)';
     b.addEventListener('click', fn);
     return b;
@@ -103,7 +97,11 @@ function talk(name: string, picture: string, line: string): HTMLElement {
 
 function seasonWheel(season: Season): SVGElement {
   const order: Season[] = ['akhet', 'peret', 'shemu'];
-  const colors: Record<Season, string> = { akhet: '#8f7a52', peret: '#6fae3e', shemu: '#e3b94b' };
+  const colors: Record<Season, string> = {
+    akhet: '#8f7a52',
+    peret: '#6fae3e',
+    shemu: '#e3b94b',
+  };
   const arc = (i: number) => {
     const a0 = (i / 3) * Math.PI * 2 - Math.PI / 2 + 0.06;
     const a1 = ((i + 1) / 3) * Math.PI * 2 - Math.PI / 2 - 0.06;
@@ -122,7 +120,12 @@ function showEgypt(): void {
   const evening = flags.has('evening');
   const lp = new LowpolyRenderer(stage, {
     lighting: evening ? LIGHTING.evening : LIGHTING.day,
-    view: { target: new THREE.Vector3(-1.5, 0, -1), distance: 57, yaw: 35, pitch: 44 },
+    view: {
+      target: new THREE.Vector3(-1.5, 0, -1),
+      distance: 57,
+      yaw: 35,
+      pitch: 44,
+    },
     bounds: 22,
     minDistance: 10,
     maxDistance: 80,
@@ -138,7 +141,10 @@ function showEgypt(): void {
     ['stone', 'Stone', 6],
     ['papyrus', 'Papyrus', 4],
   ];
-  const resBox = h('div', { class: 'akb-res akb-panel', 'aria-label': 'Your town’s goods' });
+  const resBox = h('div', {
+    class: 'akb-res akb-panel',
+    'aria-label': 'Your town’s goods',
+  });
   for (const [ic, label, n] of res) resBox.append(h('span', { class: 'akb-chip', title: label }, icon(ic), String(n), h('small', {}, label)));
   const seasonBox = h('div', { class: 'akb-season akb-panel' }, seasonWheel(season), h('div', {}, h('b', {}, s.name), h('span', {}, s.meaning)));
   ui.append(h('div', { class: 'akb-top' }, resBox, seasonBox));
@@ -149,11 +155,33 @@ function showEgypt(): void {
     const fill = h('i', {});
     fill.style.width = `${Math.round(levels[i] * 100)}%`;
     fill.style.background = NEED_COLORS[i];
-    needs.append(h('div', { class: 'akb-need' }, h('span', {}, n), h('div', { class: 'akb-bar', role: 'meter', 'aria-label': n, 'aria-valuenow': String(Math.round(levels[i] * 100)), 'aria-valuemin': '0', 'aria-valuemax': '100' }, fill)));
+    needs.append(
+      h(
+        'div',
+        { class: 'akb-need' },
+        h('span', {}, n),
+        h(
+          'div',
+          {
+            class: 'akb-bar',
+            role: 'meter',
+            'aria-label': n,
+            'aria-valuenow': String(Math.round(levels[i] * 100)),
+            'aria-valuemin': '0',
+            'aria-valuemax': '100',
+          },
+          fill,
+        ),
+      ),
+    );
   });
   ui.append(needs, nav(), cameraButtons(lp));
 
-  const build = h('div', { class: 'akb-build akb-panel', role: 'toolbar', 'aria-label': 'Build' });
+  const build = h('div', {
+    class: 'akb-build akb-panel',
+    role: 'toolbar',
+    'aria-label': 'Build',
+  });
   for (const b of EGYPT_BUILDS) {
     const card = h('button', { class: 'akb-card', type: 'button', 'aria-pressed': 'false' }, icon(b.id), b.name);
     card.addEventListener('click', () => {
@@ -181,7 +209,19 @@ function showHub(): void {
   const phone = window.innerWidth < 720;
   const lp = new LowpolyRenderer(stage, {
     // On a phone the timeline sits under the map, so the map moves up and zooms out.
-    view: phone ? { target: new THREE.Vector3(-0.5, 0, 9), distance: 182, yaw: 0, pitch: 66 } : { target: new THREE.Vector3(9, 0, -1), distance: 122, yaw: 0, pitch: 62 },
+    view: phone
+      ? {
+          target: new THREE.Vector3(-0.5, 0, 9),
+          distance: 182,
+          yaw: 0,
+          pitch: 66,
+        }
+      : {
+          target: new THREE.Vector3(9, 0, -1),
+          distance: 122,
+          yaw: 0,
+          pitch: 62,
+        },
     bounds: 38,
     minDistance: 30,
     maxDistance: 200,
@@ -205,7 +245,7 @@ function showHub(): void {
   });
   lp.onFrame(() => {
     for (const { el, pin } of labels) {
-      const p = lp.toScreen(pin.top.clone().setY(pin.group.position.y + 2.4));
+      const p = lp.toScreen(pin.top);
       el.style.left = `${p.x + (pin.chapter.labelDx ?? 0)}px`;
       el.style.top = `${p.y + (pin.chapter.labelDy ?? 0)}px`;
       el.style.display = p.visible ? '' : 'none';
@@ -224,7 +264,22 @@ function showHub(): void {
     bar.style.background = c.color;
     bar.style.color = c.color;
     const when = `${yearLabel(c.from)} to ${c.today ? HUB_LINES.todayNote : yearLabel(c.to)}`;
-    side.append(h('div', { class: 'akb-row', title: when }, h('span', {}, c.name), h('div', { class: 'akb-track', role: 'img', 'aria-label': `${c.name}: ${when}` }, bar)));
+    side.append(
+      h(
+        'div',
+        { class: 'akb-row', title: when },
+        h('span', {}, c.name),
+        h(
+          'div',
+          {
+            class: 'akb-track',
+            role: 'img',
+            'aria-label': `${c.name}: ${when}`,
+          },
+          bar,
+        ),
+      ),
+    );
   }
   side.append(h('div', { class: 'akb-scale' }, h('span', {}, '3000 BCE'), h('span', {}, '1 CE'), h('span', {}, 'today')));
   side.append(h('p', { class: 'akb-note' }, 'An arrow means the people still live on today.'));
@@ -257,7 +312,12 @@ function showHub(): void {
 
 function showCast(): void {
   const lp = new LowpolyRenderer(stage, {
-    view: { target: new THREE.Vector3(0, 0.6, 1.2), distance: 19, yaw: 0, pitch: 22 },
+    view: {
+      target: new THREE.Vector3(0, 0.6, 1.2),
+      distance: 19,
+      yaw: 0,
+      pitch: 22,
+    },
     bounds: 8,
     minDistance: 6,
     maxDistance: 40,
@@ -265,18 +325,61 @@ function showCast(): void {
   });
   const ground = new ModelBuilder().cyl(0xe2c08a, 11, 11.4, 0.3, 32, { y: -0.3 }).cyl(0x9a7a56, 11.4, 11.4, 0.6, 32, { y: -0.9 }).build();
   lp.scene.add(ground);
-  const items: Array<{ label: string; obj: THREE.Object3D; x: number; z: number; ry?: number; s?: number }> = [
+  const items: Array<{
+    label: string;
+    obj: THREE.Object3D;
+    x: number;
+    z: number;
+    ry?: number;
+    s?: number;
+  }> = [
     { label: 'Jeli Awa', obj: jeliAwa().group, x: -4.6, z: 4.4, ry: 0.3 },
     { label: 'Koko', obj: koko().group, x: -3.3, z: 4.6, ry: -0.2 },
     { label: 'Nebet', obj: nebet().group, x: -2, z: 4.4 },
-    { label: 'Villagers', obj: person({ skin: SKIN[3], cloth: C.linen, outfit: 'kilt', carry: 'jar' }).group, x: -0.6, z: 4.5 },
-    { label: '', obj: person({ skin: SKIN[0], cloth: C.linenShade, outfit: 'dress', hair: 'bob' }).group, x: 0.2, z: 4.3 },
-    { label: '', obj: person({ skin: SKIN[4], cloth: C.linen, outfit: 'kilt', hair: 'none', collar: C.gold }).group, x: 1, z: 4.5 },
+    {
+      label: 'Villagers',
+      obj: person({
+        skin: SKIN[3],
+        cloth: C.linen,
+        outfit: 'kilt',
+        carry: 'jar',
+      }).group,
+      x: -0.6,
+      z: 4.5,
+    },
+    {
+      label: '',
+      obj: person({
+        skin: SKIN[0],
+        cloth: C.linenShade,
+        outfit: 'dress',
+        hair: 'bob',
+      }).group,
+      x: 0.2,
+      z: 4.3,
+    },
+    {
+      label: '',
+      obj: person({
+        skin: SKIN[4],
+        cloth: C.linen,
+        outfit: 'kilt',
+        hair: 'none',
+        collar: C.gold,
+      }).group,
+      x: 1,
+      z: 4.5,
+    },
     { label: 'Shaduf', obj: shaduf().group, x: 2.9, z: 4.2, ry: -0.9 },
     { label: 'Reed boat', obj: reedBoat(), x: 5.3, z: 4.2, ry: -0.3, s: 0.8 },
     { label: 'Mud-brick house', obj: mudHouse(101), x: -5.2, z: 0.6, ry: 0.35 },
     { label: 'Granary', obj: granary(), x: -2.2, z: 0.8, ry: 0.15 },
-    { label: 'Wheat field', obj: wheatField(2.2, 1.8, 'green', 3), x: 0.9, z: 0.9 },
+    {
+      label: 'Wheat field',
+      obj: wheatField(2.2, 1.8, 'green', 3),
+      x: 0.9,
+      z: 0.9,
+    },
     { label: 'Date palm', obj: datePalm(8, 2.3), x: 3, z: 0.7 },
     { label: 'Papyrus', obj: papyrus(9), x: 4.4, z: 1 },
     { label: 'A pyramid going up', obj: pyramidBuild(5), x: 0, z: -6, s: 0.55 },

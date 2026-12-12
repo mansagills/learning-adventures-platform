@@ -17,10 +17,12 @@
 - **Add a game**: save the HTML to `public/games/` (or `public/lessons/`), add an entry to `games` in `lib/content/games.ts`, then run `npm run thumbnails -- --only <slug>` to screenshot it for its card. To show it in the homepage "Featured games" section, add its slug to `homeFeaturedSlugs` in the same file (the first slug gets the big spotlight card). `lib/catalogData.ts` is the old catalog, used only by the hidden account features.
 - **Add or publish a book**: edit `lib/content/books.ts`. To publish, set `status: 'available'`, `ebookUrl`, `coverImage` and `samplePages` (images in `public/books/<slug>/`). Visitor-facing text calls them "interactive ebooks" and never names the ebook platform.
 - **Add a blog post**: add an entry to `posts` in `lib/content/blog.ts` and write its text in `content/blog/<slug>.md` (Markdown). `status: 'draft'` keeps it off the site.
+- **Games in development (Vercel Flags)**: add `flag: 'game-<name>'` to a game's entry in `lib/content/games.ts` and it can merge to `main` hidden everywhere (list, subject page, search, sitemap, homepage, its page and its files) until that boolean flag is on in the Vercel dashboard (Flags). The tester pass (`/tester-pass?key=<GAME_TESTER_KEY>`) shows every flagged game to one browser; `npm run dev` shows them too. To publish, delete the `flag` line. Guide: `docs/GAME_FLAGS.md`. Code: `lib/gameFlags.ts`, `lib/testerPass.ts`, `middleware.ts`, `app/in-development/`.
 - **Run `npm test` after content changes**: `tests/content/content.test.ts` checks files exist, slugs are unique and cross-links are valid.
 - **Routes**: `/`, `/games`, `/games/[gameId]`, `/subjects/[subject]`, `/books`, `/books/[slug]`, `/demo`, `/demo/play`, `/blog`, `/blog/[slug]`, `/newsletter`, `/about`, `/privacy`, `/terms`.
 - **Components**: `components/home/`, `components/play/`, `components/books/`, `components/blog/`, `components/newsletter/`, `components/demo/` (`CampusDemoExperience` is the playable demo).
 - **Newsletter env vars** (server-only, set in Vercel): `NEWSLETTER_API_KEY` (Kit v4 API key, secret), `NEWSLETTER_FORM_ID`, optional `NEWSLETTER_TAG_PARENT_ID` and `NEWSLETTER_TAG_EDUCATOR_ID`. Without them `/newsletter` shows a preview (laptop, Vercel preview) or "Sign-ups open soon" (production).
+- **Game flags env vars** (server-only, set in Vercel): `GAME_TESTER_KEY` (the tester pass phrase, 12+ characters; no tester pass without it). Vercel Flags itself signs in with the deployment's OIDC token, or `FLAGS` (an SDK key) when set.
 - **Optional env vars** (all `NEXT_PUBLIC_`): `CONTACT_EMAIL` (defaults to info@learningadventures.org), `EBOOK_STORE_URL`, `NEWSLETTER_URL`, `DEMO_TRAILER_URL`, `ENABLE_ACCOUNTS` (`true` restores accounts/dashboards/admin; off in v1), `ENABLE_TECH_PREP` (`true` brings back the hidden "Powered by Tech Prep" page at `/tech-prep` and its header link; off until the page is ready). The site builds and runs with none set.
 - **Keep it backend-free**: public pages must not need Supabase, Prisma or secrets. Check with `npm run build` and no env vars.
 - **Icons**: use `SiteIcon` (sticker icons: subjects, sections, big buttons, logo) or `UiIcon` (small controls: arrows, close, search) from `components/icons/`; preview them all at `/dev/icons`. No emoji, Lucide or `components/Icon` on public pages: lint and `npm test` fail if they come back. The icon guide is in `docs/V1_WEBSITE_REBUILD_PLAN.md` (UX-1).
@@ -35,7 +37,7 @@
 - **Owner decisions that still hold**:
   - accounts stay off until paid features exist (it's a kids' site)
   - the site's characters are the Rift Crew (six students, Professor Grace Moon and the Spark Bots S.P.A.R.K., Volt and Dot; `docs/lore/`, start at its README), which replaced Jaylen in December 2026; Imani is the (paused) world game's guide. The Hush and the world game story are not canon and live in `docs/lore/archive/world-game/`
-  - the Books page lists the two real Rift Crew books, *The Plant Doctor* and *Tracks in Time*, as coming soon; the Books section stays hidden (`BOOKS_LIVE` in `lib/content/books.ts`) until they are published
+  - the Books page lists the two real Rift Crew books, _The Plant Doctor_ and _Tracks in Time_, as coming soon; the Books section stays hidden (`BOOKS_LIVE` in `lib/content/books.ts`) until they are published
   - the demo is called "Learning Adventures World demo" (header: "World Demo")
   - never name the ebook platform
   - the legal pages are approved for now and will be refined later
@@ -53,6 +55,7 @@
 - Speed lesson: build big glows (256 pixels or wider) with ImageData, not one pixel at a time (see `feverPool` in `flight.ts`), and free each dive's graphics.
 
 Question wording rule (owner, 2026-10-10): short sentences, facts first, then one plain question, in words that match the picture and with no game jargon. `docs/M7_STAR_STATION_HANDOFF.md` (M7 is done) still has useful practical lessons for building a game in a world. Details: sections 2a, 4b, 6, 7, 7a and 7b of `docs/GAME_WORLDS_PROPOSAL.md`. The look development pages are in `games-src/adventures/lookdev/` and `src/lookdev/` (dev server only, left out of the build).
+
 - **Open follow-ups** (not UX; do only when asked):
   - retire `demo/la-campus-demo` and its Vercel project `learning-adventures-platform-2mxb` in a separate PR
   - the owner will rotate the flagged `GEMINI_API_KEY` in Vercel

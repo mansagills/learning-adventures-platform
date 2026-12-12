@@ -1,6 +1,6 @@
 # Kingdom Builders: Africa (History, H1): game plan and learning design
 
-**Status: PLAN APPROVED (2026-11-25). Look preview BUILT (2026-11-25), waiting for the owner’s look before part 1.** Part of Phase 3 in [`GAMES_3D_UPGRADE_PLAN.md`](GAMES_3D_UPGRADE_PLAN.md).
+**Status: PLAN APPROVED (2026-11-25). Look preview MERGED (PR #269). Part 1 BUILT (2026-11-27): Egypt, Kush and Aksum are playable at `/games/play/african-kingdoms-builder/index.html`, not listed on the site yet. The owner play-tested it (2026-11-27: “it feels appropriate for the age group”) and asked for a step-by-step tutorial and a help feature; both are built. Waiting for the owner’s look before part 2.**
 
 ## Context
 
@@ -137,3 +137,46 @@ Built: `src/kit/render/lowpolyRenderer.ts` (new kit renderer; the pixel renderer
 Checks: 10 unit tests in `tests/akb.test.ts` (chapters on land and the river kingdoms on their rivers, the biomes, the Nile strip, the dates, the flood never reaching the mounds, desert or plateau, no emoji); `scripts/akb-lookdev-shots.mjs` loads all six pages at 1280×800 and 390×844 with no errors, no requests to other websites and no sideways scrolling (36/36).
 
 Not in the preview yet (part 1): placing buildings, gathering and the needs actually changing, Story Questions, saving, sound and the For grown-ups page. The numbers in the top bar are for show.
+
+## 7. Part 1 (built 2026-11-27)
+
+Playable at `/games/play/african-kingdoms-builder/index.html` (and `npx vite --port 5179` at `/african-kingdoms-builder/`). Not listed in `lib/content/games.ts` until part 3, like the other games' first halves.
+
+**What a child does:** the title, then the map of Africa, where Jeli Awa introduces herself and the continent. Egypt is open; Kush opens after Egypt's Golden Age, and Aksum after Kush's; the other five pins say they are coming. In a chapter, the child picks buildings from the bottom bar and taps the map to build (a green or red preview, and Koko says why a spot is wrong). People join when there are homes, food and water; buildings need workers; idle people build the great work. Seasons turn on a wheel, and the land changes with them (Egypt's flood covers the fields and doubles the pyramid builders). Milestones (Village, Town, City, Golden Age) each need goals and two Story Questions; the Golden Age adds the talk-it-through question. Each milestone gives a story card with its evidence. Traders come once there is a harbor or market.
+
+**The three chapters:**
+
+| | Egypt | Kush | Aksum |
+|---|---|---|---|
+| Land | Kemet (the black land) and Deshret (the red land), the west-bank plateau | The river bank, savanna, acacia woods, rocky hills | A valley, hillsides, juniper woods, granite hilltops |
+| Seasons | Peret, Shemu, Akhet (the flood) | Rainy, dry | Kiremt (big rains), Bega (dry) |
+| Special rule | Fields only on the black land, homes only on dry ground; the flood stops farms and brick-making and doubles builders; a low flood cuts the harvest | Iron furnaces burn wood; woodcutters shrink the woods and nurseries grow them back; iron tools make farms grow half as much again | Terraces only on hillsides; reservoirs fill in Kiremt and carry water through Bega; the mint makes coins, and paying with coins is cheaper than swapping goods |
+| Great work | The pyramid (6 levels, golden capstone) | Three steep pyramids of Meroë with chapels | Three carved stelae, carved lying down, then raised |
+| Trade | Byblos (cedar), Aswan (granite), Nubia (ebony) | Egypt (grain), the Red Sea (stone), the south (ebony) | Adulis, the lowlands, India (goods or coins) |
+
+**Built:** `sim.ts` (the rules, pure functions), `chapters.ts` (the three chapters as data), `maps.ts` (Kush and Aksum ground; Egypt in `egyptMap.ts`), `questions.ts` (39 questions, 13 per chapter over three levels, and 3 talk-it-through questions; every wrong answer names its misconception), `buildings.ts` (every building and great work as low-poly models), `scene.ts` (the 3D chapter map: land, seasonal water, woods that shrink, buildings that rise as they are built, villagers, the placement preview), `play.ts` (the chapter screen), `game.ts` (title and map), `save.ts`, `guide.ts` (For grown-ups, with C3 standards and sources), `music.ts` (four tunes made in code), `bot.ts` (a simple test player). The kit renderer gained `dispose()` and a switch so arrow keys can move the building cursor.
+
+**Checks:** 35 unit tests (`tests/akb*.test.ts`: every rule, each chapter winnable by the test player on three seeds in 8 to 25 minutes, every question, a damaged save); the browser test `scripts/e2e-african-kingdoms-builder.mjs` plays all three chapters to their Golden Ages, plus a phone (55 checks); the site content test passes; every built game still loads with no errors (the new game changes how the shared code is split into files, so all game pages point at new file names).
+
+**Self-score (provisional, 8.6/10):** gameplay and feel 2.1/2.5 (three different chapters, the flood and the woods change how you play; villagers only wander); learning 1.8/2.0 (the rules are the lessons, misconception-based answers, evidence on every card; needs the planned history review); visual and audio 1.3/1.5 (original low-poly models and code-made music; no particle effects yet); usability 1.25/1.5 (mouse, touch, keyboard placement, read-aloud, larger text, reduced motion, phone layout; the build bar scrolls sideways on a phone); technical 1.3/1.5 (no errors, no network requests, saves safely; frame rate not yet measured on a real device); completeness 0.85/1.0 (the Griot's Book is part 2, as planned).
+
+**For the owner to try:** Is the pace right (about 10 to 20 minutes a chapter at normal speed; fast-forward goes to 3x)? Are the questions the right level? Anything to change in how the people, buildings or great works look?
+
+## 8. Tutorial and "Ask Jeli Awa" (built 2026-11-27, after the owner's play-test)
+
+**The owner's request:** better onboarding ("build a wheat field, then a mud hut... kids can't continue to the next step until they complete the task") and help when kids get stuck. The owner first suggested an AI chatbot with pre-selected questions; after weighing cost (an estimated $26 a month per 100,000 answers on Claude Haiku 5.5, plus the risk of a public route being abused) and privacy (the games would make network requests for the first time), the owner chose **no live AI**, with answers that use the child's own town.
+
+**Tutorial** (`tutorial.ts`): the first time a child plays each chapter. Time waits, only the building for the current step can be picked (the others are dimmed and say "Not yet!"), its card glows, a pulsing gold ring on the map shows a good spot, and **Next only appears when the task is done**. A wrong spot shows Koko's reason in the tutorial panel. The play step lights up the speed buttons and ends when a new season begins. A child who has finished a chapter once can skip its tutorial; progress through the tutorial is saved.
+
+| Chapter | Steps |
+|---|---|
+| Egypt (9) | Jeli Awa and Nebet's welcome, a wheat field on the black land, a shaduf by the river, a mud-brick house on dry ground, a brick yard, a granary, let a season pass, "build on your own" |
+| Kush (8) | the welcome, a sorghum field on the bank, a woodcutter by the woods, a round house, a season, a note on the woods and tree nurseries, "build on your own" |
+| Aksum (7) | the welcome, a terrace on a hillside, a reservoir in the valley, a stone house, a season, "build on your own" |
+
+**Ask Jeli Awa** (`helper.ts`): a Help button (and the H key) opens a list of questions; no typing. Each answer is worked out from the town: for example, "Your 12 people eat 12 food a season, but your 1 field grows about 7. Build 1 more wheat field on the dark black land by the river." Questions: what to do next (the first unmet goal and how to meet it), food, water, why people won't move in, the orange "needs workers" sign, why a spot didn't work (the child's last failed spot), what the season means, how to build the great work, how to trade, how to raise Prosperity, and each chapter's own rule (Egypt's flood, Kush's woods and iron, Aksum's coins). Questions that matter right now go first, marked "Helpful now". "Show me" lights up the building card and rings a good spot, or flies the camera to the great work, the river or the woods. Everything is computed in the game: it works offline and sends nothing.
+
+**Checks:** 12 more unit tests (`tests/akb-help.test.ts`: every chapter has the basic questions, answers use the town's numbers, farms without workers, the failed spot comes first, full houses, the next goal, the woods; each tutorial can be finished from a fresh town in order, with enough goods). The browser test now plays all three tutorials as a child would (the dimmed cards, "Not yet", a wrong spot, the mouse, the keyboard, the play step) and opens the Help panel: 76 checks, all passing.
+
+**Layout fixes after the owner's second play-test (2026-11-27):** the owner saw map labels on top of the chapter card. A check of every screen (title, map, chapter card, timeline, tutorial, play, a selected building, traders, the great work, Help, a question with hints) at seven sizes (1920x1080, 1440x900, 1280x800, 1024x768, an upright 768x1024 tablet, 390x844 and 360x740 phones) found 59 overlaps; all are fixed. Labels now sit beneath every panel and hide when a card covers them, and stay fully on screen. On screens narrower than 1200 pixels, the timeline opens from a "When they lived" button (phones had no timeline before), and upright tablets get a map that fills the screen. Panels above the build bar follow its real height, and the goals panel shrinks to stay clear of Jeli Awa's card. On narrow screens only one bottom panel shows at a time, and the selected-building and trade panels stay clear of the camera buttons, which sit in a row on phones. Toasts appear between the goals and the camera buttons. While Jeli Awa is talking on a narrow screen, the building hover text waits.
+

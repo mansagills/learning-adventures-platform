@@ -186,7 +186,9 @@ body {
   color: var(--akb-ink);
   cursor: pointer;
   box-shadow: 0 2px 0 rgba(90, 60, 30, 0.12);
-  transition: transform 0.12s ease, border-color 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease;
 }
 .akb-card svg {
   width: 34px;
