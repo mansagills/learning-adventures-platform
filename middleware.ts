@@ -54,6 +54,9 @@ async function mayOpenFlaggedGame(
   try {
     const res = await fetch(new URL(`/api/game-flags/${slug}`, request.url), {
       cache: 'no-store',
+      // Pass the visitor's cookies along: on Vercel preview deployments the
+      // Vercel sign-in cookie is what lets this request through.
+      headers: { cookie: request.headers.get('cookie') ?? '' },
     });
     if (!res.ok) return false;
     const data = (await res.json()) as { on?: unknown };
