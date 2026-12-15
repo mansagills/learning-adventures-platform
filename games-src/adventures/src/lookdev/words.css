@@ -1,0 +1,177 @@
+/* The Word Battler look preview page (dev only). */
+.wd-body {
+  margin: 0;
+  background: #efe4c6;
+  color: #2a2140;
+  font-family: var(--font-body);
+}
+.wd-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: flex-start;
+  justify-content: space-between;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 12px 14px 0;
+}
+.wd-head h1 {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 26px;
+  color: #2c4a8c;
+}
+.wd-head p {
+  margin: 4px 0 0;
+  max-width: 60ch;
+  font-size: 16px;
+}
+.wd-nav {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.wd-nav-lbl {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6a5a6a;
+}
+.wd-nav a,
+.wd-chip {
+  padding: 4px 10px;
+  border: 2px solid #2a2140;
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #2a2140;
+  font: 600 14px var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.wd-nav a[aria-current='page'],
+.wd-chip[aria-pressed='true'] {
+  background: #2c4a8c;
+  color: #fff;
+}
+.wd-level {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 15px;
+}
+.wd-play {
+  max-width: 980px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+.wd-still {
+  display: block;
+  width: calc(100% - 20px);
+  margin: 10px;
+  border: 4px solid #2a2140;
+  border-radius: 10px;
+  image-rendering: pixelated;
+}
+.wd-px {
+  image-rendering: pixelated;
+}
+.wd-cast {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 14px 30px;
+}
+.wd-row h2 {
+  font-family: var(--font-pixel);
+  font-size: 22px;
+  margin: 20px 0 10px;
+}
+.wd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+.wd-person,
+.wd-creature {
+  margin: 0;
+  padding: 10px;
+  background: #f6efd8;
+  border: 3px solid #2a2140;
+  border-radius: 10px;
+}
+.wd-person {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.wd-sprites {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+}
+.wd-person figcaption {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+.wd-creature {
+  margin-bottom: 14px;
+}
+.wd-ctitle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.wd-ctitle h3 {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 22px;
+}
+.wd-home {
+  font-size: 14px;
+  color: #5a4a5a;
+}
+.wd-creature p {
+  margin: 6px 0;
+}
+.wd-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.wd-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px;
+  background: #e6efd2;
+  border-radius: 8px;
+}
+.wd-frame small {
+  font-size: 12px;
+}
+.wd-words {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.wd-bond {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f2c14e;
+  font-size: 12px;
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .wd-head h1 {
+    font-size: 21px;
+  }
+}
