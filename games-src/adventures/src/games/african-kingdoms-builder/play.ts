@@ -8,13 +8,13 @@ import { h, Modal } from '../../kit/ui/dom';
 import { botTurn } from './bot';
 import { helpQuestions, type HelpAnswer, type HelpShow } from './helper';
 import { TUTORIALS, type TutorialStep } from './tutorial';
-import { chapterDef, PLAYABLE } from './chapters';
+import { chapterDef } from './chapters';
 import { CHAPTERS, GUIDES, LINES, NEEDS } from './content';
 import { ICONS, NEED_COLORS } from './icons';
 import { C, SKIN, jeliAwa, koko, nebet, person } from './models';
 import { makeQuestion, debrief, QUESTIONS_PER_MILESTONE, type Question, type Tier } from './questions';
 import { portrait } from './portrait';
-import { allDone, freeTown, store, type AkbSave, type ChapterId } from './save';
+import { allDone, freeTown, nextToOpen, store, type AkbSave, type ChapterId } from './save';
 import { ChapterScene } from './scene';
 import {
   acceptTrade,
@@ -1619,9 +1619,8 @@ export class Play {
     const ch = this.ch;
     const chapter = CHAPTERS.find((c) => c.id === this.id)!;
     if (!this.save.done.includes(this.id)) this.save.done.push(this.id);
-    const order: ChapterId[] = PLAYABLE.map((c) => c.id);
-    const nextId = order[order.indexOf(this.id) + 1];
-    if (nextId && !this.save.open.includes(nextId)) this.save.open.push(nextId);
+    const nextId = nextToOpen(this.save.open, this.id);
+    if (nextId) this.save.open.push(nextId);
     this.persist();
     // Fly to the great work and let it shine.
     const w = this.scene.focusPoint('wonder');

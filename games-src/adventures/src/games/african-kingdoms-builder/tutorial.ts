@@ -37,7 +37,7 @@ export const TUTORIALS: Record<ChapterDef['id'], TutorialStep[]> = {
       kind: 'build',
       who: 'koko',
       build: 'field',
-      text: 'Food first! Tap the Wheat field card, then tap the dark black land next to the river. The flood makes that land rich. The gold ring shows a good spot.',
+      text: 'Food first! Tap the Wheat field card, then tap the dark black land next to the river. The flood makes that land rich. The gold ring shows a good spot, and the light green squares show every spot where it fits.',
     },
     { kind: 'build', who: 'koko', build: 'shaduf', text: 'People and fields need water. Tap Shaduf, then tap right next to the river. Next to your field is best: the field will grow more.' },
     {
@@ -78,7 +78,7 @@ export const TUTORIALS: Record<ChapterDef['id'], TutorialStep[]> = {
   zimbabwe: [
     { kind: 'read', who: 'awa', text: GUIDES.zimbabwe.awa },
     { kind: 'read', who: 'guide', text: GUIDES.zimbabwe.guide },
-    { kind: 'build', who: 'koko', build: 'field', text: 'Sorghum grows in the soft soil by the stream. Tap Sorghum field and put it in the valley.' },
+    { kind: 'build', who: 'koko', build: 'field', text: 'Food first! Sorghum grows in the soft soil by the stream. Tap the Sorghum field card, then tap the green valley by the stream. The gold ring shows a good spot, and the light green squares show every spot where it fits.' },
     { kind: 'build', who: 'koko', build: 'cattle', text: 'Cattle are wealth here: they give milk all year. Tap Cattle kraal and put it on the open grassland.' },
     { kind: 'build', who: 'koko', build: 'quarry', text: 'Great Zimbabwe is built of granite. Tap Stone quarry and put it on one of the grey granite hills.' },
     { kind: 'build', who: 'koko', build: 'house', text: 'Now a home. Tap Daga house and build it on the grassland.' },

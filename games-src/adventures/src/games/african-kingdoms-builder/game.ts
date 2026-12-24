@@ -352,7 +352,7 @@ export class Game {
       this.hubTalk(ui, [
         `Hello! I am ${CAST.awa.name}, a griot. Griots keep the history of their people in songs and stories, and pass it on.`,
         'Africa is the second-biggest continent. Many peoples and kingdoms have lived here, in deserts, rainforests, grasslands and highlands, over thousands of years.',
-        'Come with me to Ancient Egypt, on the river Nile. Pick Egypt on the map to begin!',
+        'You can start in one of two places: Ancient Egypt, on the river Nile in the north, or Great Zimbabwe, the city of stone in the south. Pick one on the map to begin! The other stays open for later.',
       ]);
     }
   }
@@ -456,6 +456,7 @@ export class Game {
     } else if (playable) {
       const before = PLAYABLE_IDS[PLAYABLE_IDS.indexOf(id) - 1];
       body.push(h('p', { class: 'akb-note' }, icon('lock'), `Finish ${CHAPTERS.find((x) => x.id === before)!.name} first to open this chapter.`));
+      if (!this.save.done.length) body.push(h('p', { class: 'akb-note' }, 'You can start with Ancient Egypt or Great Zimbabwe.'));
     } else body.push(h('p', { class: 'akb-note' }, 'This chapter is coming in a later update.'));
     card.replaceChildren(...body);
     card.hidden = false;

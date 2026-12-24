@@ -4,7 +4,7 @@ import { MAASAI, PLAYABLE, ZULU } from '../src/games/african-kingdoms-builder/ch
 import { CHAPTERS, GUIDES } from '../src/games/african-kingdoms-builder/content';
 import { helpQuestions } from '../src/games/african-kingdoms-builder/helper';
 import { ACACIAS, MAASAI_MAP, maasaiRiverZ, maasaiZone, MAPS, ZULU_MAP, zuluRiverX, zuluZone } from '../src/games/african-kingdoms-builder/maps';
-import { allDone, cleanSave, freeTown, freshSave, ORDER, ROUTE_IDS } from '../src/games/african-kingdoms-builder/save';
+import { allDone, cleanSave, freeTown, freshSave, nextToOpen, ORDER, ROUTE_IDS, STARTERS } from '../src/games/african-kingdoms-builder/save';
 import { canPlace, cellCenter, count, freshState, milestoneProgress, needs, place, step, HOMESTEAD_RADIUS } from '../src/games/african-kingdoms-builder/sim';
 import { nextRoute, routePoints, ROUTES, TRADE_MAP } from '../src/games/african-kingdoms-builder/tradeMap';
 import type { BuildingId, ChapterDef, SimState } from '../src/games/african-kingdoms-builder/types';
@@ -231,5 +231,39 @@ describe('Kingdom Builders: building by the river', () => {
           expect(MAPS[ch.id].land('riverbank', c.x, c.z), `${ch.id} ${b.id}`).toBe(true);
         }
       }
+  });
+});
+
+describe('Kingdom Builders: two places to start', () => {
+  it('opens Ancient Egypt and Great Zimbabwe for a new player', () => {
+    expect(freshSave().open).toEqual(STARTERS);
+    expect(STARTERS).toEqual(['egypt', 'zimbabwe']);
+    expect(cleanSave(null).open).toEqual(STARTERS);
+  });
+
+  it('opens one new chapter for every chapter finished, on either path', () => {
+    let open: string[] = [...STARTERS];
+    const finish = (id: string) => {
+      const n = nextToOpen(open as never, id as never);
+      if (n) open.push(n);
+      return n;
+    };
+    // Start in Great Zimbabwe: Mali comes next, then the Dogon.
+    expect(finish('zimbabwe')).toBe('mali');
+    expect(finish('mali')).toBe('dogon');
+    // Then Egypt's path: Kush, Aksum, and Aksum opens the Zulu Kingdom (the later ones are already open).
+    expect(finish('egypt')).toBe('kush');
+    expect(finish('kush')).toBe('aksum');
+    expect(finish('aksum')).toBe('zulu');
+    expect(finish('dogon')).toBe('maasai');
+    expect(finish('zulu')).toBeNull();
+    expect(new Set(open).size).toBe(ORDER.length);
+    open = [...STARTERS];
+  });
+
+  it('keeps what a save had opened when it loads again', () => {
+    const s = cleanSave(JSON.parse(JSON.stringify({ ...freshSave(), open: ['egypt', 'zimbabwe', 'kush', 'aksum', 'mali'], done: ['egypt', 'kush', 'aksum'] })));
+    expect(s.open).toContain('mali');
+    expect(s.open).not.toContain('dogon');
   });
 });

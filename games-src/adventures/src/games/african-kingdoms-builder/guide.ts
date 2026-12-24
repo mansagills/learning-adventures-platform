@@ -80,6 +80,7 @@ export const GROWNUPS: GrownupsContent = {
     'Open the Griot’s Book and pick a story card. How do historians know that fact?',
   ],
   help: [
+    'A new player can start with Ancient Egypt or Great Zimbabwe. Each finished chapter opens the next one, so the two paths meet.',
     'Play together for the first few seasons and read Jeli Awa’s lines aloud (or turn on Read aloud in Settings).',
     'If your child is stuck, point them to the Help button. The "Helpful now" questions are the ones that matter most right now.',
     'When a question comes, ask your child to explain their choice before they answer. Hints never cost progress.',

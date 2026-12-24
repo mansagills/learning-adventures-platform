@@ -14,12 +14,24 @@ export type ChapterId = ChapterDef['id'];
 /** Every playable chapter, in the order they open. */
 export const ORDER: ChapterId[] = PLAYABLE.map((c) => c.id);
 const IDS = ORDER;
+/** The chapters a new player can start with: Egypt in the north, or Great Zimbabwe in the south. */
+export const STARTERS: ChapterId[] = ['egypt', 'zimbabwe'];
+
+/**
+ * The chapter that finishing `id` opens: the next one after it in time order
+ * that is not open yet (or, if every later one is open, the first one still
+ * closed). Two starting chapters mean two paths that meet.
+ */
+export function nextToOpen(open: readonly ChapterId[], id: ChapterId): ChapterId | null {
+  const after = ORDER.slice(ORDER.indexOf(id) + 1).find((c) => !open.includes(c));
+  return after ?? ORDER.find((c) => !open.includes(c)) ?? null;
+}
 /** The Trade Map's routes (tradeMap.ts), listed here so the save can check them without loading the map. */
 export const ROUTE_IDS = ['nile', 'redsea', 'sahara', 'indian', 'niger', 'natal', 'swahili'];
 
 export interface AkbSave {
   version: 1;
-  /** Chapters the child can play (Egypt from the start; each finished chapter opens the next). */
+  /** Chapters the child can play (Egypt and Great Zimbabwe from the start; each finished chapter opens the next). */
   open: ChapterId[];
   done: ChapterId[];
   towns: Partial<Record<ChapterId, SimState>>;
@@ -45,7 +57,7 @@ export interface AkbSave {
 export function freshSave(): AkbSave {
   return {
     version: 1,
-    open: ['egypt'],
+    open: [...STARTERS],
     done: [],
     towns: {},
     cards: [],
@@ -83,12 +95,13 @@ export function cleanSave(raw: unknown): AkbSave {
   const s = freshSave();
   if (typeof raw !== 'object' || raw === null) return s;
   const r = raw as Record<string, unknown>;
-  s.open = [...new Set<ChapterId>(['egypt', ...ids(r.open)])];
+  s.open = [...new Set<ChapterId>([...STARTERS, ...ids(r.open)])];
   s.done = [...new Set(ids(r.done))];
   // A finished chapter opens the next one (this also opens new chapters for a save from before they were added).
+  for (const id of s.done) if (!s.open.includes(id)) s.open.push(id);
   for (const id of s.done) {
-    const next = ORDER[ORDER.indexOf(id) + 1];
-    if (next && !s.open.includes(next)) s.open.push(next);
+    const later = ORDER.slice(ORDER.indexOf(id) + 1);
+    if (later.length && !later.some((c) => s.open.includes(c))) s.open.push(later[0]);
   }
   const towns = (r.towns ?? {}) as Record<string, unknown>;
   for (const id of IDS) {

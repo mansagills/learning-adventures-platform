@@ -171,6 +171,7 @@ if (want('egypt')) {
   await talkAll(page);
   check((await page.locator('[data-chapter]').count()) === 8, 'hub: eight chapter pins');
   check((await page.locator('[data-chapter=kush].akb-pin-locked').count()) === 1, 'hub: Kush is locked at the start');
+  check((await page.locator('[data-chapter=zimbabwe]:not(.akb-pin-locked)').count()) === 1, 'hub: Great Zimbabwe is open from the start');
   await page.click('[data-chapter=zulu]');
   check((await page.textContent('.akb-chapter')).includes('Finish Dogon first'), 'hub: the Zulu Kingdom says to finish the Dogon first');
   check((await page.$('[data-action=trade-map]')) === null, 'hub: no Trade Map until every chapter is finished');
@@ -425,7 +426,7 @@ if (want('egypt')) {
   await shot(page, '19-aksum-city');
   await reachMilestone(page, 'aksum Golden Age', { golden: true });
   await page.waitForSelector('.akb-golden');
-  check((await page.textContent('.akb-golden')).includes('Great Zimbabwe'), 'aksum: Great Zimbabwe opens next');
+  check((await page.textContent('.akb-golden')).includes('Mali'), 'aksum: Mali opens next (Great Zimbabwe is open from the start)');
   await page.waitForTimeout(1200);
   await shot(page, '20-aksum-golden-age');
   await page.click('[data-action=to-map]');
