@@ -1,5 +1,5 @@
 /**
- * Jeli Awa's Story Questions for the part-1 chapters, as data and pure
+ * Jeli Awa's Story Questions for every chapter, as data and pure
  * functions so every question can be unit tested. Questions come when the
  * town is ready for its next milestone, never while building.
  *
@@ -13,7 +13,7 @@
  * sentences, the fact first, then one plain question.
  */
 
-export type QChapter = 'egypt' | 'kush' | 'aksum';
+export type QChapter = 'egypt' | 'kush' | 'aksum' | 'zimbabwe' | 'mali' | 'dogon';
 export type Tier = 1 | 2 | 3;
 
 export type Misconception =
@@ -29,7 +29,8 @@ export type Misconception =
   | 'more-is-better' // thinks using more (cutting more trees) is always better
   | 'season-mixup' // mixed up what happens in a season
   | 'place-mixup' // put a place or people in the wrong part of the map
-  | 'wrong-reason'; // gave a reason that does not explain it
+  | 'wrong-reason' // gave a reason that does not explain it
+  | 'all-in-the-past'; // thinks the peoples in the game only lived long ago
 
 export const MISCONCEPTION_LABEL: Record<Misconception, string> = {
   'egypt-not-africa': 'thinking Egypt is not in Africa',
@@ -45,6 +46,7 @@ export const MISCONCEPTION_LABEL: Record<Misconception, string> = {
   'season-mixup': 'mixing up the seasons',
   'place-mixup': 'mixing up where places are',
   'wrong-reason': 'giving a reason that does not explain it',
+  'all-in-the-past': 'thinking these peoples only lived long ago',
 };
 
 export interface Choice {
@@ -590,6 +592,498 @@ export const BANK: Record<QChapter, Record<Tier, QDef[]>> = {
       },
     ],
   },
+  zimbabwe: {
+    1: [
+      {
+        id: 'z1-where',
+        text: 'Where was Great Zimbabwe?',
+        choices: [
+          ok('On a high, grassy plateau in southern Africa'),
+          no('In the middle of the Sahara Desert', 'africa-one-land', 'Look around: green grass, woods and granite hills.'),
+          no('Next to the Nile in Egypt', 'place-mixup', 'Find the Great Zimbabwe pin on the map of Africa.'),
+        ],
+        nudge: 'Find the Great Zimbabwe pin. Is it in the north or the south of Africa?',
+        focus: 'hills',
+        model: 'Look at the grassland and the granite hills around your town.',
+        explain: 'Great Zimbabwe was built on the high plateau between two rivers, the Zambezi and the Limpopo, in what is now the country of Zimbabwe.',
+      },
+      {
+        id: 'z1-name',
+        text: 'The name Zimbabwe comes from Shona words. What does it mean?',
+        choices: [
+          ok('Houses of stone'),
+          no('River of gold', 'wrong-reason', 'Think about what the city is famous for building.'),
+          no('Land of rain', 'wrong-reason', 'Look at your great work.'),
+        ],
+        nudge: 'What are the city’s great walls made of?',
+        focus: 'wonder',
+        model: 'Look at the Great Enclosure: granite blocks.',
+        explain: 'Zimbabwe comes from Shona words that mean “houses of stone”. Today a whole country is named after the city.',
+      },
+      {
+        id: 'z1-cattle',
+        text: 'On the plateau, what showed that a family was rich?',
+        choices: [
+          ok('A big herd of cattle'),
+          no('A big pile of sand', 'wrong-reason', 'Sand is everywhere. What did people look after on the grassland?'),
+          no('Lots of fish', 'place-mixup', 'There is no big river or sea here.'),
+        ],
+        nudge: 'What animals live in your kraals?',
+        focus: 'town',
+        model: 'Look at the cattle kraals on the grassland.',
+        explain: 'Cattle gave milk and meat, and a big herd was wealth. Leaders with many cattle could feed many people.',
+      },
+      {
+        id: 'z1-gold-season',
+        text: 'Miners dug most of the gold in the dry season. Why then?',
+        choices: [
+          ok('The harvest was done, so farmers had time to dig'),
+          no('Gold only appears in the dry season', 'wrong-reason', 'The gold is always in the rock.'),
+          no('It rained gold in the dry season', 'season-mixup', 'No rain falls in the dry season.'),
+        ],
+        nudge: 'What are farmers busy with in the rainy season?',
+        focus: 'hills',
+        model: 'Watch the gold diggings: they work in the dry season.',
+        explain: 'In the rains, everyone was needed in the fields. After the harvest, people had time for other work, like digging gold.',
+      },
+    ],
+    2: [
+      {
+        id: 'z2-trade',
+        text: 'Where did Great Zimbabwe’s gold go?',
+        choices: [
+          ok('To the coast of the Indian Ocean, where Swahili traders bought it'),
+          no('Nowhere: nobody wanted gold', 'africa-cut-off', 'Traders came a long way for it.'),
+          no('Only to the house next door', 'africa-cut-off', 'Think about the traders at your trading camp.'),
+        ],
+        nudge: 'Where did the traders at your trading camp come from?',
+        focus: 'town',
+        model: 'Look at the trading camp: traders from the coast.',
+        explain: 'Gold went down to towns on the coast like Sofala and Kilwa. From there, ships carried it across the Indian Ocean.',
+      },
+      {
+        id: 'z2-mortar',
+        text: 'What holds the blocks of the Great Enclosure together?',
+        choices: [
+          ok('Nothing: the blocks are stacked so carefully that they stay up'),
+          no('Glue made of gold', 'wrong-reason', 'Gold was for trade, not for walls.'),
+          no('Steel bars inside', 'wrong-reason', 'There is no metal inside the walls.'),
+        ],
+        nudge: 'Look closely at the wall. Can you see anything between the blocks?',
+        focus: 'wonder',
+        model: 'Look at the courses of blocks in the Great Enclosure.',
+        explain: 'It is a dry-stone wall: no mortar at all. The builders shaped and stacked the granite blocks so well that the wall still stands after 700 years.',
+      },
+      {
+        id: 'z2-granite',
+        text: 'How did builders get flat granite slabs?',
+        choices: [
+          ok('The granite hills split into flat slabs, and builders broke them into blocks'),
+          no('They bought them from Egypt', 'place-mixup', 'Egypt is very far away, in the north.'),
+          no('They made them from mud bricks', 'wrong-reason', 'These walls are stone, not mud.'),
+        ],
+        nudge: 'Look at the grey hills around the town.',
+        focus: 'hills',
+        model: 'Look at the granite hills: flat slabs peel off the rock.',
+        explain: 'Hot days and cold nights make granite peel off in flat layers. Builders broke these slabs into neat blocks.',
+      },
+      {
+        id: 'z2-woods',
+        text: 'A big city needs a lot of wood for roofs and fires. What happens if people cut too much?',
+        choices: [
+          ok('The woodland gets smaller, and wood runs out'),
+          no('More trees grow right away', 'more-is-better', 'Trees take many years to grow back.'),
+          no('Nothing changes', 'wrong-reason', 'Watch the woods number at the top.'),
+        ],
+        nudge: 'Watch your woods number when the woodcutters work.',
+        focus: 'woods',
+        model: 'Look at the miombo woodland.',
+        explain: 'Cutting faster than trees grow back shrinks the woodland. Some historians think the big city may have used up wood and grass nearby.',
+      },
+    ],
+    3: [
+      {
+        id: 'z3-who',
+        text: 'Who built Great Zimbabwe?',
+        choices: [
+          ok('The ancestors of the Shona people, who live in Zimbabwe today'),
+          no('Visitors from another continent', 'outsiders-built', 'The evidence points to the people who lived right here.'),
+          no('Nobody knows anything about it', 'no-evidence', 'Archaeologists have found a lot.'),
+        ],
+        nudge: 'Who lived in the houses next to the walls?',
+        focus: 'houses',
+        model: 'Look at your daga houses next to the stone walls.',
+        explain: 'Archaeology, pottery and Shona history all show that Great Zimbabwe was built by the ancestors of the Shona. Long ago, some people wrongly said outsiders built it.',
+      },
+      {
+        id: 'z3-china',
+        text: 'How do we know Great Zimbabwe traded with faraway lands?',
+        choices: [
+          ok('Dishes from China and glass beads were dug up there'),
+          no('Someone guessed it', 'no-evidence', 'We know from things that were found.'),
+          no('The walls are made of Chinese stone', 'wrong-reason', 'The walls are local granite.'),
+        ],
+        nudge: 'What could traders have brought and left behind?',
+        focus: 'town',
+        model: 'Look at the trading camp.',
+        explain: 'Archaeologists found Chinese dishes, Persian pottery, glass beads and a coin from Kilwa at Great Zimbabwe: things that came by sea.',
+      },
+      {
+        id: 'z3-bird',
+        text: 'Carved soapstone birds were found at Great Zimbabwe. Where can you see a bird like them today?',
+        choices: [
+          ok('On the flag of the country of Zimbabwe'),
+          no('Nowhere: they were all lost', 'no-evidence', 'Several of them survive.'),
+          no('On the pyramids of Egypt', 'place-mixup', 'Egypt is far to the north.'),
+        ],
+        nudge: 'The country is named after the city. What else might it take from it?',
+        focus: 'wonder',
+        model: 'The birds stood on pillars on the hill.',
+        explain: 'Eight carved birds were found at Great Zimbabwe. A Zimbabwe Bird is on the country’s flag and coat of arms today.',
+      },
+      {
+        id: 'z3-built',
+        text: 'Some old books said Great Zimbabwe was too grand to be built by Africans. What does the evidence show?',
+        choices: [
+          ok('African builders made it, using local granite and their own skills'),
+          no('The old books were right', 'outsiders-built', 'Archaeologists checked, and the evidence says otherwise.'),
+          no('It built itself', 'wrong-reason', 'Walls need builders.'),
+        ],
+        nudge: 'Who did your Story Questions say lived here?',
+        focus: 'wonder',
+        model: 'Look at the Great Enclosure.',
+        explain: 'Those old ideas were wrong and unfair. Digs and dating show the city was built over about 300 years by local people.',
+      },
+    ],
+  },
+  mali: {
+    1: [
+      {
+        id: 'm1-where',
+        text: 'Where was the Mali Empire?',
+        choices: [
+          ok('In West Africa, along the Niger River'),
+          no('On the coast of the Red Sea', 'place-mixup', 'That is Aksum. Find the Mali pin on the map.'),
+          no('In the far south of Africa', 'place-mixup', 'Find the Mali pin on the map of Africa.'),
+        ],
+        nudge: 'Find the Mali pin. Which big river is next to it?',
+        focus: 'river',
+        model: 'Look at the river by your town: the Niger.',
+        explain: 'Mali grew up along the Niger River in West Africa, between the Sahara Desert to the north and green forests to the south.',
+      },
+      {
+        id: 'm1-rice',
+        text: 'In Egypt, nothing grew in the flood. What grows in Mali’s flood?',
+        choices: [
+          ok('Rice, in the flood water'),
+          no('Nothing: it is the same as Egypt', 'season-mixup', 'Look at your fields in the flood season.'),
+          no('Only cactus', 'africa-one-land', 'This is a green river plain, not a desert.'),
+        ],
+        nudge: 'Look at your fields when the water rises.',
+        focus: 'fields',
+        model: 'Look at the rice fields under the flood water.',
+        explain: 'African rice was first grown here, about 3,000 years ago. It grows in the flood water and is harvested when the water goes down.',
+      },
+      {
+        id: 'm1-mounds',
+        text: 'Why are Mali’s towns and villages built on mounds?',
+        choices: [
+          ok('To stay dry above the flood'),
+          no('To be closer to the sun', 'wrong-reason', 'Think about what covers the plain each year.'),
+          no('Because there was no flat ground', 'wrong-reason', 'The plain is very flat.'),
+        ],
+        nudge: 'What happens to the plain in the flood season?',
+        focus: 'houses',
+        model: 'Look at the houses on the mounds when the water rises.',
+        explain: 'Every year the Niger floods the plain. Towns like Djenné were built on raised mounds, so they stay dry.',
+      },
+      {
+        id: 'm1-griots',
+        text: 'Sundiata Keita started the Mali Empire about 800 years ago. How do we know his story?',
+        choices: [
+          ok('Griots have sung and told it for hundreds of years'),
+          no('From a film made at the time', 'no-evidence', 'There were no films 800 years ago.'),
+          no('Nobody knows anything about him', 'no-evidence', 'His story is still told today.'),
+        ],
+        nudge: 'Who is telling you these stories right now?',
+        focus: 'town',
+        model: 'Jeli Awa is a griot, like the ones who keep Sundiata’s story.',
+        explain: 'Griots keep history in songs and stories and pass them on. The Epic of Sundiata is still told by griots today.',
+      },
+    ],
+    2: [
+      {
+        id: 'm2-salt',
+        text: 'Why did traders from the south give gold for salt?',
+        choices: [
+          ok('There was very little salt where they lived, and people need salt'),
+          no('Salt was prettier than gold', 'wrong-reason', 'Think about what salt is for.'),
+          no('They had no gold at all', 'wrong-reason', 'They are the ones bringing the gold.'),
+        ],
+        nudge: 'Where did the salt come from? Where did the gold come from?',
+        focus: 'town',
+        model: 'At the market: salt from the Sahara, gold from the south.',
+        explain: 'Salt came from mines in the Sahara, and gold from the south. Each side had what the other lacked, so they traded.',
+      },
+      {
+        id: 'm2-caravans',
+        text: 'How did salt cross the Sahara Desert?',
+        choices: [
+          ok('On camels, in long caravans'),
+          no('By train', 'wrong-reason', 'This was about 700 years ago.'),
+          no('Down the Nile', 'place-mixup', 'The Nile is far to the east.'),
+        ],
+        nudge: 'Which animal can walk for days with little water?',
+        focus: 'town',
+        model: 'Look at the trade box: a salt caravan from Taghaza.',
+        explain: 'Caravans of camels carried big slabs of salt for weeks across the desert. Salt caravans still come to Timbuktu today.',
+      },
+      {
+        id: 'm2-fish',
+        text: 'Your fishing camps use salt. What is it for?',
+        choices: [
+          ok('Salt helps keep the fish from going bad'),
+          no('It makes the fish swim faster', 'wrong-reason', 'The fish has already been caught.'),
+          no('It makes the river taste better', 'wrong-reason', 'The salt goes on the fish.'),
+        ],
+        nudge: 'How can food be kept for a long time without a fridge?',
+        focus: 'river',
+        model: 'Look at the fish drying on the racks.',
+        explain: 'Drying and salting keeps fish good for a long time, so it can be stored and traded far away.',
+      },
+      {
+        id: 'm2-mosque',
+        text: 'The great mosque of Djenné is made of mud. Why is it replastered every year?',
+        choices: [
+          ok('The rains wash some mud away, so fresh mud keeps it strong'),
+          no('To change its color', 'wrong-reason', 'Think about what rain does to mud.'),
+          no('Because it is new every year', 'wrong-reason', 'The building stays; only its coat of mud is new.'),
+        ],
+        nudge: 'What does heavy rain do to mud?',
+        focus: 'wonder',
+        model: 'Look at the wooden poles on the towers: builders stand on them.',
+        explain: 'Each year, before the rains, the whole town helps put fresh mud on the mosque in a big festival. The wooden poles help them climb.',
+      },
+    ],
+    3: [
+      {
+        id: 'm3-timbuktu',
+        text: 'What was Timbuktu famous for?',
+        choices: [
+          ok('Scholars, schools and books'),
+          no('Nothing: there was no writing in West Africa', 'no-writing', 'Your copyists make books.'),
+          no('Only for being a desert', 'africa-one-land', 'People came from far away to study there.'),
+        ],
+        nudge: 'What do your copyists make?',
+        focus: 'town',
+        model: 'Look at the copyists’ house and the scholars’ school.',
+        explain: 'Timbuktu was a city of learning. Scholars wrote and copied books about science, law, history and stars.',
+      },
+      {
+        id: 'm3-books',
+        text: 'How do we know Timbuktu’s scholars wrote so much?',
+        choices: [
+          ok('Hundreds of thousands of their handwritten books still exist'),
+          no('Somebody imagined it', 'no-evidence', 'You can see the books today.'),
+          no('The books were all lost', 'no-evidence', 'Families kept them safe for hundreds of years.'),
+        ],
+        nudge: 'What did the scholars leave behind?',
+        focus: 'town',
+        model: 'Look at the books at the copyists’ house.',
+        explain: 'Families in Timbuktu kept the old books safe for centuries. Today they are being studied and copied.',
+      },
+      {
+        id: 'm3-musa',
+        text: 'Mansa Musa, a king of Mali, was famous in Europe and Arabia. Why?',
+        choices: [
+          ok('He was very rich in gold, and people far away heard about it'),
+          no('He invented the camel', 'wrong-reason', 'Camels were around long before him.'),
+          no('He never left home', 'africa-cut-off', 'He made a long journey across the Sahara.'),
+        ],
+        nudge: 'What did traders from the south bring to Mali?',
+        focus: 'town',
+        model: 'Look at your gold from the trade.',
+        explain: 'In 1324 Mansa Musa traveled to Mecca with so much gold that people talked about it for years. A map made in Spain in 1375 shows him holding gold.',
+      },
+      {
+        id: 'm3-delta',
+        text: 'Is Mali’s land all desert?',
+        choices: [
+          ok('No: the Niger floods a huge green plain, with rice, fish and cattle'),
+          no('Yes: it is all sand', 'africa-one-land', 'Look at the river and your fields.'),
+          no('Yes, and nobody could live there', 'africa-one-land', 'Your town lives there.'),
+        ],
+        nudge: 'Look around your town.',
+        focus: 'river',
+        model: 'Look at the river and the green plain.',
+        explain: 'The Sahara is to the north, but the Niger’s inland delta is a huge wetland full of life. Africa has many kinds of land.',
+      },
+    ],
+  },
+  dogon: {
+    1: [
+      {
+        id: 'd1-where',
+        text: 'Where do the Dogon live?',
+        choices: [
+          ok('Along the Bandiagara cliff in Mali, in West Africa'),
+          no('On an island in the sea', 'place-mixup', 'Find the Dogon pin on the map of Africa.'),
+          no('In the rainforest by the Congo River', 'place-mixup', 'Look around: a cliff, rock and a sandy plain.'),
+        ],
+        nudge: 'Find the Dogon pin. Which chapter is close to it?',
+        focus: 'hills',
+        model: 'Look at the tall cliff behind the village.',
+        explain: 'The Dogon live along the Bandiagara cliff in Mali, not far from the Niger River and the old towns of the Mali Empire.',
+      },
+      {
+        id: 'd1-cliff',
+        text: 'Why are Dogon villages on the rocky slope at the foot of the cliff?',
+        choices: [
+          ok('The slope is dry and safe, and the fields stay free on the plain'),
+          no('Because it is the warmest place', 'wrong-reason', 'Think about what the plain is used for.'),
+          no('Because the plain is under the sea', 'wrong-reason', 'The plain is dry land for fields.'),
+        ],
+        nudge: 'Where do your fields go, and where do your homes go?',
+        focus: 'houses',
+        model: 'Look at the houses on the slope and the fields below.',
+        explain: 'Building on the rocky slope keeps homes safe and dry and leaves the good sandy soil of the plain for farming.',
+      },
+      {
+        id: 'd1-millet',
+        text: 'Rain falls for only about three months here. Which grain grows well?',
+        choices: [
+          ok('Millet, which needs little rain'),
+          no('Rice, which grows in deep water', 'place-mixup', 'There is no big river here.'),
+          no('Nothing can grow here', 'africa-one-land', 'Look at your fields.'),
+        ],
+        nudge: 'What grows in your fields?',
+        focus: 'fields',
+        model: 'Look at the millet on the plain.',
+        explain: 'Millet grows quickly in the short rains and can stand the heat, so it is the main food of the Dogon.',
+      },
+      {
+        id: 'd1-granary',
+        text: 'Why do Dogon families keep millet in granaries?',
+        choices: [
+          ok('So there is food in the long months with no rain'),
+          no('To keep the millet wet', 'wrong-reason', 'Granaries keep grain dry.'),
+          no('Because millet grows inside them', 'wrong-reason', 'Millet grows in the fields.'),
+        ],
+        nudge: 'What happens in the hot season?',
+        focus: 'houses',
+        model: 'Look at the granaries with their straw hats.',
+        explain: 'The harvest has to last until the next one. Granaries keep millet dry and safe from animals for a long time.',
+      },
+    ],
+    2: [
+      {
+        id: 'd2-pools',
+        text: 'There is no river here. Where does the water come from?',
+        choices: [
+          ok('Rain saved in rock pools, and deep wells'),
+          no('From the sea next door', 'place-mixup', 'The sea is very far away.'),
+          no('It rains every day', 'season-mixup', 'Remember the long hot season.'),
+        ],
+        nudge: 'What did you build on the plateau?',
+        focus: 'hills',
+        model: 'Look at the rock pools on the plateau.',
+        explain: 'In the rains, water collects in hollows in the rock. Low stone walls make the pools hold more, and deep wells reach water underground.',
+      },
+      {
+        id: 'd2-market',
+        text: 'Dogon villages hold a market every five days. Who comes?',
+        choices: [
+          ok('People from many villages, the plain and the river, to trade'),
+          no('Nobody: the Dogon never trade', 'africa-cut-off', 'Look at the traders at your market.'),
+          no('Only people from far across the sea', 'wrong-reason', 'The traders come from nearby.'),
+        ],
+        nudge: 'Who came to your market?',
+        focus: 'town',
+        model: 'Look at the market.',
+        explain: 'Markets bring together people from nearby villages, herders from the plain and traders from the river towns.',
+      },
+      {
+        id: 'd2-stories',
+        text: 'How do Dogon children learn their history?',
+        choices: [
+          ok('Elders tell the stories, and children learn them by heart'),
+          no('There is no Dogon history', 'no-evidence', 'The elders know a lot of it.'),
+          no('Only from video games', 'wrong-reason', 'Dogon history is much older than video games.'),
+        ],
+        nudge: 'What happens at the story circle?',
+        focus: 'town',
+        model: 'Look at the story circle.',
+        explain: 'Much of Dogon history is kept by telling it: elders pass it on in stories, songs and masked dances.',
+      },
+      {
+        id: 'd2-trees',
+        text: 'What happens if people cut too many trees on the plain?',
+        choices: [
+          ok('The trees run out, and the land dries out more'),
+          no('More trees grow right away', 'more-is-better', 'Trees take many years to grow back.'),
+          no('It starts to rain more', 'wrong-reason', 'Cutting trees does not bring rain.'),
+        ],
+        nudge: 'Watch your woods number when the woodcutters work.',
+        focus: 'woods',
+        model: 'Look at the baobabs and the other trees on the plain.',
+        explain: 'Trees give shade, wood, food and leaves. Cutting faster than they grow back leaves the land bare.',
+      },
+    ],
+    3: [
+      {
+        id: 'd3-today',
+        text: 'Do the Dogon still live by the cliff?',
+        choices: [
+          ok('Yes: they live there today, and still farm millet'),
+          no('No: they all lived long ago', 'all-in-the-past', 'The Dogon live there right now.'),
+          no('No: nobody ever lived there', 'no-evidence', 'The villages are still there.'),
+        ],
+        nudge: 'Look at the timeline on the map of Africa. Does the Dogon bar stop?',
+        focus: 'houses',
+        model: 'The Dogon bar on the timeline runs all the way to today.',
+        explain: 'The Dogon live along the cliff today. Their villages, granaries and togu nas are a World Heritage Site.',
+      },
+      {
+        id: 'd3-tellem',
+        text: 'Who lived at the cliff before the Dogon?',
+        choices: [
+          ok('The Tellem, who built little houses high in the cliff'),
+          no('Nobody ever lived there before', 'no-evidence', 'There are old buildings high in the cliff.'),
+          no('People from Ancient Egypt', 'place-mixup', 'Egypt is very far away, and much older.'),
+        ],
+        nudge: 'Look high up on the cliff face.',
+        focus: 'hills',
+        model: 'Look at the cliff behind the village.',
+        explain: 'The Tellem lived here before the Dogon came, about 600 years ago. Their buildings are still high up in the cliff.',
+      },
+      {
+        id: 'd3-togu',
+        text: 'Why is the roof of a togu na so low?',
+        choices: [
+          ok('So people stay sitting, and talk calmly'),
+          no('Because the builders ran out of stone', 'wrong-reason', 'It is low on purpose.'),
+          no('To keep out the sunshine forever', 'wrong-reason', 'Think about the people inside.'),
+        ],
+        nudge: 'Can you stand up in a togu na?',
+        focus: 'wonder',
+        model: 'Look at the togu na’s thick, low roof.',
+        explain: 'Nobody can stand up under a togu na. People say it keeps everyone sitting, so arguments stay calm.',
+      },
+      {
+        id: 'd3-know',
+        text: 'How do we know about Tellem life long ago?',
+        choices: [
+          ok('Archaeologists found Tellem baskets, cloth and tools in the cliff'),
+          no('Someone made it up', 'no-evidence', 'We know from things that were found.'),
+          no('From photos taken by the Tellem', 'no-evidence', 'There were no cameras then.'),
+        ],
+        nudge: 'What could have been left in the dry caves of the cliff?',
+        focus: 'hills',
+        model: 'Look at the cliff face.',
+        explain: 'The dry cliff kept things safe for hundreds of years. Archaeologists found baskets, cloth and tools left by the Tellem.',
+      },
+    ],
+  },
 };
 
 /** The talk-it-through question at the end of each chapter (pick the best reason). */
@@ -632,6 +1126,45 @@ export const DEBRIEFS: Record<QChapter, QDef> = {
     focus: 'town',
     model: 'Reservoirs, terraces and the market.',
     explain: 'Aksum planned for the dry season: reservoirs for water, terraces to farm the hills, granaries for food, and trade for what the land lacked.',
+  },
+  zimbabwe: {
+    id: 'z-debrief',
+    text: 'Talk it through: how did Great Zimbabwe become rich enough to build its great walls?',
+    choices: [
+      ok('Its cattle fed people, and its gold was traded with the coast'),
+      no('Gold fell from the sky', 'wrong-reason', 'Think about where your gold came from.'),
+      no('People from far away built it for them', 'outsiders-built', 'Think about who did the building in your town.'),
+    ],
+    nudge: 'Think back: what did your town have plenty of?',
+    focus: 'town',
+    model: 'Cattle kraals, gold diggings and the trading camp.',
+    explain: 'Cattle made the plateau rich, and gold traded with the Swahili coast linked it to the Indian Ocean world. That wealth fed the skilled builders.',
+  },
+  mali: {
+    id: 'm-debrief',
+    text: 'Talk it through: why did Mali’s towns grow rich and full of scholars?',
+    choices: [
+      ok('They sat between salt in the north and gold in the south, and traded both'),
+      no('They had no neighbors to trade with', 'africa-cut-off', 'Remember the traders at your market.'),
+      no('The desert gave them everything they needed', 'africa-one-land', 'What did the river give?'),
+    ],
+    nudge: 'Think back: who came to your market, and what did they bring?',
+    focus: 'town',
+    model: 'Look at the market: salt and gold.',
+    explain: 'Rice and fish from the river fed the towns, and the salt-for-gold trade made them rich. That wealth paid for mosques, schools and books.',
+  },
+  dogon: {
+    id: 'd-debrief',
+    text: 'Talk it through: the rains last only about three months. How did your village have enough all year?',
+    choices: [
+      ok('We grew millet in the rains, stored it in granaries, and saved water in rock pools'),
+      no('It rained all year', 'season-mixup', 'Remember the long hot season.'),
+      no('We ate everything at the harvest', 'more-is-better', 'Then there is nothing left for the hot season.'),
+    ],
+    nudge: 'Think back: what did you build for the dry months?',
+    focus: 'houses',
+    model: 'Granaries by the cliff, and rock pools on the plateau.',
+    explain: 'The Dogon plan ahead: millet that needs little rain, granaries that keep it for a long time, and water saved for the dry months.',
   },
 };
 

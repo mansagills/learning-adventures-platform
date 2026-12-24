@@ -6,6 +6,7 @@ import '../../kit/ui/kit.css';
 import './akb.css';
 import './akb-game.css';
 import './akb-help.css';
+import './akb-book.css';
 import { Game } from './game';
 
 function boot(): void {

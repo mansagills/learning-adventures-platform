@@ -4,7 +4,7 @@
  * can be unit tested and every chapter can be checked to be winnable.
  */
 
-export type ResId = 'food' | 'water' | 'wood' | 'brick' | 'stone' | 'papyrus' | 'iron' | 'coins';
+export type ResId = 'food' | 'water' | 'wood' | 'brick' | 'stone' | 'papyrus' | 'iron' | 'coins' | 'gold' | 'salt' | 'books';
 export type Res = Partial<Record<ResId, number>>;
 
 /** Where a building may go. Each chapter's map decides what each rule means. */
@@ -14,7 +14,8 @@ export type PlaceRule =
   | 'dry' // above the flood, on solid ground
   | 'rock' // stone to quarry
   | 'slope' // hillsides (Aksum terraces)
-  | 'forest-edge'; // next to the woods
+  | 'forest-edge' // next to the woods
+  | 'cliff'; // the rocky slope at the foot of a cliff (the Dogon build their villages here)
 
 export type BuildingId =
   | 'house'
@@ -35,7 +36,10 @@ export type BuildingId =
   | 'terrace'
   | 'reservoir'
   | 'mint'
-  | 'market';
+  | 'market'
+  | 'goldmine'
+  | 'fishers'
+  | 'copyist';
 
 export interface BuildingDef {
   id: BuildingId;
@@ -122,7 +126,7 @@ export interface ChapterEvent {
 }
 
 export interface ChapterDef {
-  id: 'egypt' | 'kush' | 'aksum';
+  id: 'egypt' | 'kush' | 'aksum' | 'zimbabwe' | 'mali' | 'dogon';
   name: string;
   resources: ResId[];
   seasons: SeasonDef[];

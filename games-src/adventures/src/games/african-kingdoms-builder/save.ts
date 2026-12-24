@@ -1,6 +1,6 @@
 import { cleanLearner, type LearnerState } from '../../kit/learning/mastery';
 import { SaveStore } from '../../kit/systems/save';
-import { chapterDef, PART1 } from './chapters';
+import { chapterDef, PLAYABLE } from './chapters';
 import { cleanState } from './sim';
 import type { ChapterDef, SimState } from './types';
 
@@ -11,7 +11,9 @@ import type { ChapterDef, SimState } from './types';
  */
 
 export type ChapterId = ChapterDef['id'];
-const IDS: ChapterId[] = PART1.map((c) => c.id);
+/** Every playable chapter, in the order they open. */
+export const ORDER: ChapterId[] = PLAYABLE.map((c) => c.id);
+const IDS = ORDER;
 
 export interface AkbSave {
   version: 1;
@@ -19,7 +21,7 @@ export interface AkbSave {
   open: ChapterId[];
   done: ChapterId[];
   towns: Partial<Record<ChapterId, SimState>>;
-  /** Story card titles earned, for the Griot's Book (part 2). */
+  /** Story card titles earned, for the Griot's Book. */
   cards: string[];
   learner: LearnerState;
   recent: Partial<Record<ChapterId, string[]>>;
@@ -56,6 +58,11 @@ export function cleanSave(raw: unknown): AkbSave {
   const r = raw as Record<string, unknown>;
   s.open = [...new Set<ChapterId>(['egypt', ...ids(r.open)])];
   s.done = [...new Set(ids(r.done))];
+  // A finished chapter opens the next one (this also opens new chapters for a save from before they were added).
+  for (const id of s.done) {
+    const next = ORDER[ORDER.indexOf(id) + 1];
+    if (next && !s.open.includes(next)) s.open.push(next);
+  }
   const towns = (r.towns ?? {}) as Record<string, unknown>;
   for (const id of IDS) {
     const t = cleanState(towns[id], chapterDef(id));

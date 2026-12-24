@@ -184,8 +184,8 @@ export const EGYPT_BUILDS = [
 
 export const NEEDS = ['Food', 'Water', 'Shelter', 'Joy', 'Knowledge'] as const;
 
-/** Each part-1 chapter's local guide and its opening lines (draft names). */
-export const GUIDES: Record<'egypt' | 'kush' | 'aksum', { name: string; role: string; awa: string; guide: string; koko: string }> = {
+/** Each chapter's local guide and its opening lines (draft names). */
+export const GUIDES: Record<'egypt' | 'kush' | 'aksum' | 'zimbabwe' | 'mali' | 'dogon', { name: string; role: string; awa: string; guide: string; koko: string }> = {
   egypt: {
     name: 'Nebet',
     role: 'a farmer',
@@ -206,6 +206,27 @@ export const GUIDES: Record<'egypt' | 'kush' | 'aksum', { name: string; role: st
     awa: 'Aksum, about 1,700 years ago, in the green highlands near the Red Sea.',
     guide: 'Welcome to Aksum, high in the hills! Caravans come up from the sea to trade with us.',
     koko: 'The valley floor is for fields and reservoirs. The hillsides are for terraces. Granite comes from the hilltops.',
+  },
+  zimbabwe: {
+    name: 'Tendai',
+    role: 'a stonemason',
+    awa: 'Great Zimbabwe, about 700 years ago, on the high, grassy plateau of southern Africa.',
+    guide: 'Welcome to our city of stone! Our cattle, our gold and our skilled builders make us strong. Help us build the Great Enclosure.',
+    koko: 'Fields go in the valley by the stream. Cattle kraals go on the grassland. Stone and gold come from the granite hills.',
+  },
+  mali: {
+    name: 'Mariam',
+    role: 'a rice farmer',
+    awa: 'The Mali Empire, about 700 years ago, at the great bend of the Niger River. This is where griots like me come from!',
+    guide: 'Welcome to our town on the Niger! When the river floods, our rice grows. Traders come from the desert in the north and the gold fields in the south.',
+    koko: 'Rice fields go on the flat plain by the river: the flood waters them. Houses go on the mounds or the sand, above the flood.',
+  },
+  dogon: {
+    name: 'Ogobara',
+    role: 'a millet farmer',
+    awa: 'The Dogon, at the Bandiagara cliff in Mali. The Dogon have lived here for about 600 years, and they still live here today.',
+    guide: 'Welcome to our village at the foot of the cliff! The rains are short here, so we plan ahead and keep our millet safe.',
+    koko: 'Homes and granaries go on the rocky slope at the foot of the cliff. Fields go on the sandy plain. Stone and rock pools are up on the plateau.',
   },
 };
 

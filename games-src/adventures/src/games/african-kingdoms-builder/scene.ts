@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import type { LowpolyRenderer } from '../../kit/render/lowpolyRenderer';
 import { settings } from '../../kit/systems/settings';
-import { mat, rand } from '../../kit/world/lowpoly/shapes';
+import { mat, rand, wobble } from '../../kit/world/lowpoly/shapes';
 import { buildingModel, cropStage, wonderModel, woodsTree, type Stage } from './buildings';
 import { FLOODPLAIN_HALF_WIDTH, riverX as egyptRiverX, zoneAt as egyptZone } from './egyptMap';
-import { aksumValleyZ, kushRiverX, MAPS, type ChapterMap } from './maps';
+import { aksumValleyZ, dogonCliffX, KOPJES, kushRiverX, maliRiverZ, MAPS, zimStreamZ, type ChapterMap } from './maps';
 import { C, SKIN, datePalm, papyrus, person, reedBoat, walkPose, type Person, type PersonLook } from './models';
 import { CELL, GRID, cellAt, cellCenter, def, seasonAt } from './sim';
 import type { BuildingId, ChapterDef, Placed, SimState } from './types';
@@ -18,6 +18,18 @@ import type { Focus } from './questions';
 
 const HALF = (GRID * CELL) / 2;
 const N = 112;
+
+/** A lumpy granite boulder (shared shapes, by seed). */
+const rocks = new Map<number, THREE.BufferGeometry>();
+function wobbleRock(seed: number): THREE.BufferGeometry {
+  const k = seed % 5;
+  let g = rocks.get(k);
+  if (!g) {
+    g = wobble(new THREE.DodecahedronGeometry(0.6, 0), 0.25, k + 1);
+    rocks.set(k, g);
+  }
+  return g;
+}
 
 function terrainColor(ch: ChapterDef['id'], map: ChapterMap, x: number, z: number, h: number, season: string, r: () => number): THREE.Color {
   const c = new THREE.Color();
@@ -40,6 +52,27 @@ function terrainColor(ch: ChapterDef['id'], map: ChapterMap, x: number, z: numbe
     else if (zone === 'woods') c.set(wet ? 0x8a9a46 : 0xa89a55);
     else if (zone === 'rock') c.set(h > 1.2 ? 0xa8704a : 0xbf8a58);
     else c.set(wet ? 0xb2b25a : 0xcdb46a).lerp(new THREE.Color(0xd6b46e), r() * 0.3);
+  } else if (ch === 'zimbabwe') {
+    const wet = season === 'rainy';
+    if (zone === 'stream') c.set(0x5a5040);
+    else if (zone === 'valley') c.set(wet ? 0x6f9a40 : 0x9a8f50);
+    else if (zone === 'rock') c.set(h > 2.4 ? 0xa8a29a : h > 1.5 ? 0x948d84 : 0x8a8478);
+    else if (zone === 'woods') c.set(wet ? 0x6a8a3a : 0x8a8a48);
+    else c.set(wet ? 0x93ad52 : 0xc2b06a).lerp(new THREE.Color(0xb7a463), r() * 0.3);
+  } else if (ch === 'mali') {
+    const wet = season === 'flood';
+    if (zone === 'river') c.set(0x6b5a44);
+    else if (zone === 'plain') c.set(wet ? 0x5e6e3e : season === 'harvest' ? 0x8a9a46 : 0x9a7a52).lerp(new THREE.Color(0x6f9640), season === 'harvest' ? r() * 0.3 : 0);
+    else if (zone === 'mound') c.set(0xb58a5a);
+    else if (zone === 'woods') c.set(0xb8a060);
+    else c.set(0xd9b57a).lerp(new THREE.Color(0xcf9f62), r() * 0.4);
+  } else if (ch === 'dogon') {
+    const wet = season === 'rains';
+    if (zone === 'plateau') c.set(h > 4.35 ? 0xb27a4c : 0xa36a42).lerp(new THREE.Color(0x8a5a3a), r() * 0.3);
+    else if (zone === 'face') c.set(0x8a5236);
+    else if (zone === 'scree') c.set(0xa8784e).lerp(new THREE.Color(0xc08a5a), r() * 0.5);
+    else if (zone === 'woods') c.set(wet ? 0x8a9a46 : 0xc0a060);
+    else c.set(wet ? 0xb8b062 : 0xd9b57a).lerp(new THREE.Color(0xe2c08a), r() * 0.35);
   } else {
     const wet = season === 'kiremt';
     if (zone === 'stream') c.set(0x5a5040);
@@ -309,6 +342,59 @@ export class ChapterScene {
         });
       }
     }
+    if (this.ch.id === 'zimbabwe') {
+      // Granite boulders piled on the hills (the kopjes), as they still stand around Great Zimbabwe.
+      for (const k of KOPJES)
+        for (let i = 0; i < Math.round(k.r * 2.2); i++) {
+          const a = r() * Math.PI * 2;
+          const d = r() * k.r * 0.75;
+          const x = k.x + Math.cos(a) * d;
+          const z = k.z + Math.sin(a) * d;
+          if (Math.abs(x) > HALF - 1 || Math.abs(z) > HALF - 1 || busy(x, z)) continue;
+          const s = 0.35 + r() * 0.6;
+          const rock = new THREE.Mesh(wobbleRock(i + 7), mat(r() > 0.5 ? 0xa8a29a : 0x8f897f));
+          rock.scale.set(s * 1.3, s, s);
+          rock.castShadow = true;
+          rock.receiveShadow = true;
+          add(rock, x, z, r() * 6);
+        }
+    }
+    if (this.ch.id === 'mali') {
+      // Canoes on the Niger.
+      for (const [x0, speed] of [
+        [-14, 1],
+        [10, -0.8],
+      ] as const) {
+        const boat = reedBoat();
+        boat.scale.setScalar(0.7);
+        this.root.add(boat);
+        let x = x0;
+        this.lp.onFrame((dt, t) => {
+          x += speed * dt;
+          if (x > HALF - 3) x = -HALF + 3;
+          if (x < -HALF + 3) x = HALF - 3;
+          boat.position.set(x, this.waterY + 0.02 + Math.sin(t * 2 + x0) * 0.03, maliRiverZ(x) + (speed > 0 ? -0.6 : 0.6));
+          boat.rotation.y = Math.atan2(maliRiverZ(x + Math.sign(speed)) - maliRiverZ(x), Math.sign(speed)) - Math.PI / 2;
+        });
+      }
+    }
+    if (this.ch.id === 'dogon') {
+      // Little Tellem buildings high in the cliff face.
+      for (let i = 0; i < 9; i++) {
+        const z = -HALF + 4 + i * 5.6 + r() * 2;
+        const x = dogonCliffX(z) - 0.6;
+        const g = new THREE.Group();
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.4), mat(0x9a6440));
+        box.position.y = 0.2;
+        g.add(box);
+        const door = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.02), mat(0x2a1d16));
+        door.position.set(0.26, 0.15, 0);
+        door.rotation.y = Math.PI / 2;
+        g.add(door);
+        g.position.set(x, 3.2 + r() * 0.7, z);
+        this.root.add(g);
+      }
+    }
     if (this.ch.id === 'aksum') {
       // Stepping stones across the stream, and the road east toward Adulis.
       for (let i = 0; i < 40; i++) {
@@ -393,7 +479,8 @@ export class ChapterScene {
   }
 
   private waterLevelFull(s: SimState): boolean {
-    return this.ch.seasons[seasonAt(this.ch, s.time).index].id === 'kiremt' || s.res.water > 40;
+    const id = this.ch.seasons[seasonAt(this.ch, s.time).index].id;
+    return id === 'kiremt' || id === 'rains' || s.res.water > 40;
   }
 
   /** The lowest ground under a footprint, so buildings never float. */
@@ -417,6 +504,7 @@ export class ChapterScene {
       const rx = this.ch.id === 'egypt' ? egyptRiverX(z) : this.ch.id === 'kush' ? kushRiverX(z) : x;
       return rx > x ? Math.PI / 2 : -Math.PI / 2;
     }
+    if (id === 'fishers') return maliRiverZ(x) > z ? 0 : Math.PI;
     if (id === 'terrace') {
       // The low side faces down the hill, toward the valley.
       return z > aksumValleyZ(x) ? Math.PI : 0;
@@ -464,6 +552,12 @@ export class ChapterScene {
         hair: 'short',
         carry,
       };
+    if (this.ch.id === 'zimbabwe')
+      return { skin, cloth: [0x9a6a42, 0xd9473a, 0xe6d6b8][i % 3], band: i % 2 ? 0x2f2f2f : undefined, outfit: i % 2 ? 'dress' : 'kilt', hair: 'short', carry };
+    if (this.ch.id === 'mali')
+      return { skin, cloth: [0x2f4f93, 0xf3efe6, 0xc77d43][i % 3], band: [0xe2b23c, 0x2f4f93, 0xf3efe6][i % 3], outfit: i % 2 ? 'dress' : 'robe', hair: i % 2 ? 'wrap' : 'short', wrap: 0xe2b23c, carry };
+    if (this.ch.id === 'dogon')
+      return { skin, cloth: [0x26405e, 0x3a5a7a, 0xe6d6b8][i % 3], band: i % 2 ? 0xe6d6b8 : undefined, outfit: i % 2 ? 'dress' : 'robe', hair: i % 2 ? 'wrap' : 'short', wrap: 0x26405e, carry };
     return {
       skin,
       cloth: 0xf3efe6,
@@ -641,11 +735,16 @@ export class ChapterScene {
       case 'woods':
         return ofB(first(['woodcutter', 'nursery'])) ?? at(-12, 0);
       case 'hills':
+        if (this.ch.id === 'dogon') return ofB(first(['quarry', 'reservoir'])) ?? at(dogonCliffX(0) - 2, 0);
+        if (this.ch.id === 'zimbabwe') return ofB(first(['quarry', 'goldmine'])) ?? at(KOPJES[0].x, KOPJES[0].z);
         return ofB(first(['terrace', 'quarry'])) ?? at(0, -10);
       case 'river': {
         const z = ofB(first(['house']))?.z ?? 0;
         if (this.ch.id === 'egypt') return at(egyptRiverX(z), z);
         if (this.ch.id === 'kush') return at(kushRiverX(z), z);
+        if (this.ch.id === 'zimbabwe') return at(0, zimStreamZ(0));
+        if (this.ch.id === 'mali') return at(0, maliRiverZ(0));
+        if (this.ch.id === 'dogon') return at(dogonCliffX(0) - 6, 0); // the rock pools up on the plateau
         return at(0, aksumValleyZ(0));
       }
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BANK, DEBRIEFS, MISCONCEPTION_LABEL, debrief, makeQuestion, type QChapter, type QDef, type Tier } from '../src/games/african-kingdoms-builder/questions';
 
-const CHAPTERS: QChapter[] = ['egypt', 'kush', 'aksum'];
+const CHAPTERS: QChapter[] = ['egypt', 'kush', 'aksum', 'zimbabwe', 'mali', 'dogon'];
 const TIERS: Tier[] = [1, 2, 3];
 const all = (): QDef[] => [...CHAPTERS.flatMap((c) => TIERS.flatMap((t) => BANK[c][t])), ...Object.values(DEBRIEFS)];
 
@@ -46,7 +46,7 @@ describe('Kingdom Builders: Story Questions', () => {
 
   it('corrects the big misconceptions from the plan somewhere in the game', () => {
     const used = new Set(all().flatMap((q) => q.choices.map((c) => c.misconception).filter(Boolean)));
-    for (const m of ['egypt-not-africa', 'africa-one-land', 'no-writing', 'enslaved-builders', 'outsiders-built', 'kush-part-of-egypt', 'africa-cut-off', 'more-is-better', 'no-evidence'])
+    for (const m of ['egypt-not-africa', 'africa-one-land', 'no-writing', 'enslaved-builders', 'outsiders-built', 'kush-part-of-egypt', 'africa-cut-off', 'more-is-better', 'no-evidence', 'all-in-the-past'])
       expect(used.has(m as never), m).toBe(true);
   });
 

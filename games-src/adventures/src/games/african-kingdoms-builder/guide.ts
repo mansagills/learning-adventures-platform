@@ -1,7 +1,7 @@
 import { topMisconception, type LearnerState } from '../../kit/learning/mastery';
 import type { GrownupsContent } from '../../kit/ui/grownups';
 import { h } from '../../kit/ui/dom';
-import { PART1 } from './chapters';
+import { PLAYABLE } from './chapters';
 import { MISCONCEPTION_LABEL, type Misconception } from './questions';
 import type { AkbSave } from './save';
 
@@ -10,11 +10,11 @@ export const GROWNUPS: GrownupsContent = {
   game: 'Kingdom Builders: Africa',
   grades: '3–5',
   summary:
-    'A peaceful city builder set in African kingdoms. Children farm, build, trade and finish each people’s great work, and learn how the land shaped food, homes, trade and knowledge. There are no armies and no battles. This first part has three chapters: Ancient Egypt, Kush and Aksum. More kingdoms and peoples (Great Zimbabwe, Mali, the Dogon, the Zulu Kingdom and the Maasai) come in later updates.',
+    'A peaceful city builder set in African kingdoms. Children farm, build, trade and finish each people’s great work, and learn how the land shaped food, homes, trade and knowledge. There are no armies and no battles. There are six chapters so far: Ancient Egypt, Kush, Aksum, Great Zimbabwe, the Mali Empire and the Dogon. Two more peoples, the Zulu Kingdom and the Maasai, come in a later update.',
   teaches: [
     {
       title: 'The land shapes how people live',
-      text: 'Fields only grow on the right ground (the Nile’s black land, a river bank, a valley or terraces), homes go on dry ground, and each season changes what can be done.',
+      text: 'Fields only grow on the right ground (the Nile’s black land, a river bank, a valley, terraces, the Niger’s flood plain or the plain below the Dogon cliff), homes go on dry ground, and each season changes what can be done. In Egypt nothing grows in the flood; in Mali, rice grows in it.',
     },
     {
       title: 'Surplus and specialization',
@@ -22,15 +22,15 @@ export const GROWNUPS: GrownupsContent = {
     },
     {
       title: 'Trade',
-      text: 'Each kingdom trades what it has plenty of for what its land lacks. In Aksum, coins make trading easier than swapping goods.',
+      text: 'Each kingdom trades what it has plenty of for what its land lacks. In Aksum, coins make trading easier than swapping goods. Great Zimbabwe trades gold with the Swahili coast, and Mali sits between salt from the Sahara and gold from the south.',
     },
     {
       title: 'Living with the environment',
-      text: 'Kush’s iron furnaces burn wood, so the woods shrink unless trees are planted. Aksum stores rain in reservoirs for the dry season and builds terraces to keep soil on the hills.',
+      text: 'Kush’s iron furnaces burn wood, so the woods shrink unless trees are planted. Aksum stores rain in reservoirs for the dry season and builds terraces to keep soil on the hills. The Dogon store millet in granaries and save rain in rock pools to get through months with no rain.',
     },
     {
       title: 'How do we know?',
-      text: 'Every story card names its evidence: the pyramid workers’ town, papyrus, the Rosetta Stone, slag heaps at Meroë, coins found in India, the stelae.',
+      text: 'Every story card names its evidence: the pyramid workers’ town, papyrus, the Rosetta Stone, slag heaps at Meroë, coins found in India, the stelae, Chinese dishes found at Great Zimbabwe, Timbuktu’s handwritten books, the griots’ Epic of Sundiata, and Tellem objects found in the Bandiagara cliff. The Griot’s Book on the map keeps every card the child has earned, and a treasure for each chapter finished.',
     },
     {
       title: 'Help when stuck',
@@ -38,7 +38,7 @@ export const GROWNUPS: GrownupsContent = {
     },
     {
       title: 'Ideas people often get wrong',
-      text: 'The questions gently correct common mistakes: that Egypt is not in Africa, that Africa had no writing, that outsiders or enslaved people built the great works, that Kush was just part of Egypt, and that African kingdoms did not trade with the world.',
+      text: 'The questions gently correct common mistakes: that Egypt is not in Africa, that Africa had no writing, that outsiders or enslaved people built the great works (including the old, wrong claim that Africans could not have built Great Zimbabwe), that Kush was just part of Egypt, that African kingdoms did not trade with the world, and that the peoples in the game only lived long ago (the Dogon live along their cliff today).',
     },
   ],
   standards: [
@@ -72,19 +72,24 @@ export const GROWNUPS: GrownupsContent = {
     'What did your town do with extra food? Why did that matter in the flood season?',
     'Your Kush furnaces needed wood. How did you keep the woods from running out? What things do we use today that run out if we use too much?',
     'Aksum got rain for only part of the year. How did people plan for the dry season? How does your family plan ahead?',
-    'Pick a story card. How do historians know that fact?',
+    'In Mali, why would people trade gold for salt? What makes something valuable?',
+    'The Dogon still live by their cliff today. What do you think has changed for them, and what has stayed the same?',
+    'Griots like Jeli Awa keep history in songs and stories. What stories does your family tell about the past?',
+    'Open the Griot’s Book and pick a story card. How do historians know that fact?',
   ],
   help: [
     'Play together for the first few seasons and read Jeli Awa’s lines aloud (or turn on Read aloud in Settings).',
     'If your child is stuck, point them to the Help button. The "Helpful now" questions are the ones that matter most right now.',
     'When a question comes, ask your child to explain their choice before they answer. Hints never cost progress.',
-    'Find each kingdom on a real map or globe, and look at photos of the pyramids of Giza and Meroë and the stelae of Aksum.',
-    'The game leaves out war and slavery on purpose. Older children may ask: Kush and Rome fought, and Egypt and Kush fought each other at times. This is a good moment to talk about how history includes both building and conflict.',
+    'Find each kingdom on a real map or globe, and look at photos of the pyramids of Giza and Meroë, the stelae of Aksum, the Great Enclosure, the mosque of Djenné and the Dogon villages.',
+    'The game leaves out war and slavery on purpose. Older children may ask: Kush and Rome fought, Egypt and Kush fought each other at times, and the Mali Empire grew through wars led by Sundiata. This is a good moment to talk about how history includes both building and conflict.',
+    'The Dogon chapter is about living people. It shows daily life (farming, granaries, markets, the togu na) and leaves out religious ceremonies. If your child is curious, look for books and films made with Dogon people.',
   ],
   simplifies: [
     'Each chapter is a small town over a few years, not a whole kingdom over centuries.',
     'Seasons are shortened to under a minute, and numbers (food per field, people per house) are made simple.',
-    'The chapters lived far apart in time: Egypt from about 3100 BCE, Kush from about 2500 BCE to 350 CE, Aksum from about 100 to 940 CE. The map’s timeline shows this.',
+    'The chapters lived far apart in time: Egypt from about 3100 BCE, Kush from about 2500 BCE to 350 CE, Aksum from about 100 to 940 CE, Great Zimbabwe from about 1100 to 1450, the Mali Empire from about 1235 to 1600, and the Dogon from about 1400 to today. The map’s timeline shows this.',
+    'The mosque of Djenné standing today was rebuilt in 1907, on the site of a much older one. The game shows the kind of mud mosque that Mali’s towns built.',
     'Clothes, houses and buildings are simplified pictures based on archaeology and art, not exact copies.',
   ],
   sources: [
@@ -113,17 +118,34 @@ export const GROWNUPS: GrownupsContent = {
       name: 'Ancient Egypt Research Associates: the Lost City of the Pyramid Builders',
       url: 'https://www.aeraweb.org/',
     },
+    {
+      name: 'UNESCO World Heritage: Great Zimbabwe National Monument',
+      url: 'https://whc.unesco.org/en/list/364/',
+    },
+    {
+      name: 'UNESCO World Heritage: Old Towns of Djenné',
+      url: 'https://whc.unesco.org/en/list/116/',
+    },
+    {
+      name: 'UNESCO World Heritage: Timbuktu',
+      url: 'https://whc.unesco.org/en/list/119/',
+    },
+    {
+      name: 'UNESCO World Heritage: Cliff of Bandiagara (Land of the Dogons)',
+      url: 'https://whc.unesco.org/en/list/516/',
+    },
   ],
   credits: [
     'Made by Learning Adventures. All art, music and sound are made in code for this game.',
     'Jeli Awa is a griot (jeli), after the storyteller-historians of West Africa. Koko is a southern ground hornbill.',
+    'All the tunes are new ones made for the game, in the spirit of the kora, the mbira and the balafon. None copies a traditional song.',
     'Names are draft names. A review by historians of African history is planned before release.',
   ],
 };
 
 /** The "How it is going" tab: chapters finished and the ideas that come up most. */
 export function progressView(save: AkbSave, learner: LearnerState): HTMLElement {
-  const rows = PART1.map((ch) => {
+  const rows = PLAYABLE.map((ch) => {
     const rec = learner[ch.id];
     const status = save.done.includes(ch.id) ? 'Finished' : save.towns[ch.id] ? 'In progress' : save.open.includes(ch.id) ? 'Not started' : 'Locked';
     const mis = topMisconception(rec);

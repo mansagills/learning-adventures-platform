@@ -87,3 +87,66 @@ export const AKSUM_SONG: Song = {
   ],
   lead: 'sine',
 };
+
+/** Great Zimbabwe: a rippling, repeating tune in C major pentatonic, like an mbira (thumb piano). */
+export const ZIMBABWE_SONG: Song = {
+  bpm: 104,
+  chords: [
+    [48, 52, 55],
+    [45, 48, 52],
+    [43, 48, 52],
+    [45, 48, 52],
+  ],
+  bass: [36, 33, 31, 33],
+  // prettier-ignore
+  melody: [
+    72, 76, 79, 76, 72, 76, 79, 81,
+    76, 79, 81, 79, 76, null, 74, null,
+    72, 74, 76, 79, 81, 79, 76, 74,
+    72, null, 69, null, 72, null, null, null,
+  ],
+  lead: 'triangle',
+  drums: true,
+};
+
+/** Mali: a warm, swinging tune in E minor pentatonic, like a balafon and a kora together. */
+export const MALI_SONG: Song = {
+  bpm: 96,
+  chords: [
+    [52, 55, 59],
+    [50, 55, 59],
+    [48, 52, 55],
+    [47, 50, 55],
+  ],
+  bass: [40, 38, 36, 35],
+  // prettier-ignore
+  melody: [
+    76, null, 79, 81, 83, null, 81, 79,
+    76, null, 74, 76, 79, null, null, null,
+    83, 81, 79, null, 81, 79, 76, 74,
+    76, null, 71, null, 74, 76, null, null,
+  ],
+  lead: 'triangle',
+  drums: true,
+};
+
+/** The Dogon: a slow, deep tune in D major pentatonic, like drums and voices at the foot of the cliff. */
+export const DOGON_SONG: Song = {
+  bpm: 84,
+  chords: [
+    [50, 54, 57],
+    [47, 50, 54],
+    [45, 50, 54],
+    [45, 49, 52],
+  ],
+  bass: [38, 35, 33, 33],
+  // prettier-ignore
+  melody: [
+    74, null, 76, null, 78, null, 76, 74,
+    71, null, null, null, 69, null, 71, null,
+    74, null, 78, 81, 78, null, 76, null,
+    74, null, 71, null, 74, null, null, null,
+  ],
+  lead: 'sine',
+  drums: true,
+};

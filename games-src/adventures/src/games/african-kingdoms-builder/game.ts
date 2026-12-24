@@ -11,18 +11,21 @@ import { GROWNUPS, progressView } from './guide';
 import { buildHub } from './hubScene';
 import { ICONS } from './icons';
 import { jeliAwa } from './models';
-import { AKSUM_SONG, EGYPT_SONG, HUB_SONG, KUSH_SONG } from './music';
+import { AKSUM_SONG, DOGON_SONG, EGYPT_SONG, HUB_SONG, KUSH_SONG, MALI_SONG, ZIMBABWE_SONG } from './music';
 import { Play } from './play';
 import { portrait } from './portrait';
-import { store, type AkbSave, type ChapterId } from './save';
+import { bookCount, openBook } from './book';
+import { ORDER, store, type AkbSave, type ChapterId } from './save';
 
 /**
  * Kingdom Builders: Africa. The title, the map of Africa (the hub) and the
- * chapters. Part 1 has Egypt, Kush and Aksum; the other pins on the map say
- * they are coming.
+ * chapters. Part 1 has Egypt, Kush and Aksum, and part 2 Great Zimbabwe, Mali
+ * and the Dogon; the other pins on the map say they are coming. The Griot's
+ * Book (book.ts) keeps the story cards.
  */
 
-const PART1: ChapterId[] = ['egypt', 'kush', 'aksum'];
+/** Chapters that can be played now, in the order they open. */
+const PLAYABLE_IDS = ORDER;
 
 function icon(name: string): HTMLElement {
   const s = document.createElement('span');
@@ -53,6 +56,9 @@ export class Game {
     audio.addSong('egypt', EGYPT_SONG);
     audio.addSong('kush', KUSH_SONG);
     audio.addSong('aksum', AKSUM_SONG);
+    audio.addSong('zimbabwe', ZIMBABWE_SONG);
+    audio.addSong('mali', MALI_SONG);
+    audio.addSong('dogon', DOGON_SONG);
     const unlock = () => audio.unlock();
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
@@ -155,7 +161,7 @@ export class Game {
         h('p', {}, 'Build towns in the great kingdoms of Africa. Farm, trade, and raise great works, with Jeli Awa the griot as your guide.'),
         play,
         h('div', { class: 'akb-row-btns' }, settingsBtn, grown),
-        h('p', { class: 'akb-note' }, 'Part 1: Ancient Egypt, Kush and Aksum.'),
+        h('p', { class: 'akb-note' }, 'Six chapters: Ancient Egypt, Kush, Aksum, Great Zimbabwe, Mali and the Dogon.'),
       ),
     );
     window.setTimeout(() => play.focus(), 50);
@@ -188,6 +194,13 @@ export class Game {
       menu.append(b);
     };
     mbtn('Settings', 'gear', () => this.openSettings());
+    const count = bookCount(this.save);
+    const bookBtn = h('button', { class: 'akb-book-btn akb-panel', type: 'button', 'data-action': 'book' }, icon('book'), h('span', {}, 'Griot’s Book'), h('small', {}, `${count.earned}/${count.total}`));
+    bookBtn.addEventListener('click', () => {
+      audio.click();
+      openBook(this.host, this.save, this.awaPic);
+    });
+    ui.append(bookBtn);
     mbtn('For grown-ups', 'info', () => this.openGrownups());
     ui.append(menu);
 
@@ -201,8 +214,8 @@ export class Game {
     const labels = pins.map((pin) => {
       const c = pin.chapter;
       const id = c.id as ChapterId;
-      const inPart1 = PART1.includes(id);
-      const open = inPart1 && this.save.open.includes(id);
+      const playable = PLAYABLE_IDS.includes(id);
+      const open = playable && this.save.open.includes(id);
       const done = this.save.done.includes(id);
       const el = h(
         'button',
@@ -210,7 +223,7 @@ export class Game {
           class: `akb-pin${open ? '' : ' akb-pin-locked'}`,
           type: 'button',
           'data-chapter': c.id,
-          'aria-label': `${c.name}${done ? ', finished' : open ? '' : inPart1 ? ', locked' : ', coming later'}`,
+          'aria-label': `${c.name}${done ? ', finished' : open ? '' : playable ? ', locked' : ', coming later'}`,
         },
         h('i', {}),
         c.name,
@@ -361,8 +374,8 @@ export class Game {
 
   private chapterCard(card: HTMLElement, c: Chapter): void {
     const id = c.id as ChapterId;
-    const inPart1 = PART1.includes(id);
-    const open = inPart1 && this.save.open.includes(id);
+    const playable = PLAYABLE_IDS.includes(id);
+    const open = playable && this.save.open.includes(id);
     const town = this.save.towns[id];
     const done = this.save.done.includes(id);
     const close = h('button', { class: 'akb-icon-btn', type: 'button', 'aria-label': 'Close' }, icon('close'));
@@ -414,8 +427,8 @@ export class Game {
       }
       body.push(row);
       if (done) body.push(h('p', { class: 'akb-note' }, 'You reached the Golden Age here.'));
-    } else if (inPart1) {
-      const before = PART1[PART1.indexOf(id) - 1];
+    } else if (playable) {
+      const before = PLAYABLE_IDS[PLAYABLE_IDS.indexOf(id) - 1];
       body.push(h('p', { class: 'akb-note' }, icon('lock'), `Finish ${CHAPTERS.find((x) => x.id === before)!.name} first to open this chapter.`));
     } else body.push(h('p', { class: 'akb-note' }, 'This chapter is coming in a later update.'));
     card.replaceChildren(...body);

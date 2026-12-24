@@ -8,7 +8,7 @@ import { h, Modal } from '../../kit/ui/dom';
 import { botTurn } from './bot';
 import { helpQuestions, type HelpAnswer, type HelpShow } from './helper';
 import { TUTORIALS, type TutorialStep } from './tutorial';
-import { chapterDef } from './chapters';
+import { chapterDef, PLAYABLE } from './chapters';
 import { CHAPTERS, GUIDES, LINES, NEEDS } from './content';
 import { ICONS, NEED_COLORS } from './icons';
 import { C, SKIN, jeliAwa, koko, nebet, person } from './models';
@@ -57,6 +57,16 @@ function icon(name: string, cls = ''): HTMLElement {
   return el;
 }
 
+/** The season wheel's colors, one per season (wet seasons blue or green, harvests gold, dry seasons sand). */
+const SEASON_COLORS: Record<ChapterId, string[]> = {
+  egypt: ['#7f9088', '#6fae3e', '#e3b94b'],
+  kush: ['#6fae3e', '#d9a441'],
+  aksum: ['#5aa0c8', '#d9a441'],
+  zimbabwe: ['#6fae3e', '#d9a441'],
+  mali: ['#5aa0c8', '#e3b94b', '#d08e55'],
+  dogon: ['#6fae3e', '#e3b94b', '#d08e55'],
+};
+
 const RES_NAME: Record<ResId, string> = {
   food: 'Food',
   water: 'Water',
@@ -66,6 +76,9 @@ const RES_NAME: Record<ResId, string> = {
   papyrus: 'Papyrus',
   iron: 'Iron',
   coins: 'Coins',
+  gold: 'Gold',
+  salt: 'Salt',
+  books: 'Books',
 };
 
 function costLine(cost: Res, have?: Record<ResId, number>): HTMLElement {
@@ -149,7 +162,13 @@ export class Play {
     const guideModel =
       id === 'egypt'
         ? nebet()
-        : id === 'kush'
+        : id === 'zimbabwe'
+          ? person({ skin: SKIN[1], cloth: 0x9a6a42, band: 0xd9473a, outfit: 'kilt', hair: 'short', collar: 0xe2b23c, scale: 1.08 })
+          : id === 'mali'
+            ? person({ skin: SKIN[0], cloth: 0x2f4f93, band: 0xe2b23c, outfit: 'robe', hair: 'wrap', wrap: 0xe2b23c, scale: 1.08 })
+            : id === 'dogon'
+              ? person({ skin: SKIN[3], cloth: 0x26405e, band: 0xe6d6b8, outfit: 'robe', hair: 'wrap', wrap: 0x26405e, scale: 1.08 })
+              : id === 'kush'
           ? person({
               skin: SKIN[3],
               cloth: 0xd9473a,
@@ -528,7 +547,7 @@ export class Play {
 
   private seasonWheel(index: number, t: number): SVGElement {
     const n = this.ch.seasons.length;
-    const colors = this.ch.id === 'egypt' ? ['#7f9088', '#6fae3e', '#e3b94b'] : this.ch.id === 'kush' ? ['#6fae3e', '#d9a441'] : ['#5aa0c8', '#d9a441'];
+    const colors = SEASON_COLORS[this.ch.id];
     const p = (a: number, r: number) => `${26 + Math.cos(a) * r} ${26 + Math.sin(a) * r}`;
     let arcs = '';
     for (let i = 0; i < n; i++) {
@@ -1522,7 +1541,7 @@ export class Play {
     const ch = this.ch;
     const chapter = CHAPTERS.find((c) => c.id === this.id)!;
     if (!this.save.done.includes(this.id)) this.save.done.push(this.id);
-    const order: ChapterId[] = ['egypt', 'kush', 'aksum'];
+    const order: ChapterId[] = PLAYABLE.map((c) => c.id);
     const nextId = order[order.indexOf(this.id) + 1];
     if (nextId && !this.save.open.includes(nextId)) this.save.open.push(nextId);
     this.persist();
@@ -1564,7 +1583,7 @@ export class Play {
       h('p', {}, LINES.goldenAge(ch.name, chapter.greatWork.toLowerCase())),
       nextName
         ? h('p', { class: 'akb-next' }, icon('map'), LINES.nextOpen(nextName))
-        : h('p', { class: 'akb-next' }, 'You have finished every chapter in this part. More kingdoms and peoples are coming!'),
+        : h('p', { class: 'akb-next' }, 'You have finished every chapter so far. The Zulu Kingdom and the Maasai are coming next!'),
       h('div', { class: 'akb-row-btns' }, back, stay),
     );
     audio.levelUp();

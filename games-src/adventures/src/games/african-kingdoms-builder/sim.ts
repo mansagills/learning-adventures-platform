@@ -13,7 +13,7 @@ import type { BuildingDef, BuildingId, ChapterDef, Needs, Placed, PlaceRule, Res
 
 export const GRID = 28;
 export const CELL = 2;
-export const ALL_RES: ResId[] = ['food', 'water', 'wood', 'brick', 'stone', 'papyrus', 'iron', 'coins'];
+export const ALL_RES: ResId[] = ['food', 'water', 'wood', 'brick', 'stone', 'papyrus', 'iron', 'coins', 'gold', 'salt', 'books'];
 
 /** The world position of the middle of a grid cell (or of a 2x2 footprint). */
 export function cellCenter(cx: number, cz: number, size = 1): { x: number; z: number } {

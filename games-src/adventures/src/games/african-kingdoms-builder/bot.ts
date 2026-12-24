@@ -1,5 +1,5 @@
 import { MAPS } from './maps';
-import { acceptTrade, advanceMilestone, canPlace, cellCenter, count, def, flows, freshState, GRID, housing, milestoneProgress, needs, place, step, staffing, wonderOpen } from './sim';
+import { acceptTrade, advanceMilestone, affordable, canPlace, cellCenter, count, def, flows, freshState, GRID, housing, milestoneProgress, needs, place, step, staffing, wonderOpen, declineTrade } from './sim';
 import type { BuildingId, ChapterDef, SimState } from './types';
 
 /**
@@ -57,12 +57,17 @@ export function botTurn(s: SimState, ch: ChapterDef): BuildingId | null {
   if (has('papyrus') && count(s, 'papyrus', false) < 1) wish.push('papyrus');
   if (has('furnace') && count(s, 'furnace', false) < 2) wish.push('furnace');
   if (has('mint') && count(s, 'mint', false) < 1) wish.push('mint');
+  if (has('goldmine') && count(s, 'goldmine', false) < 2 && free >= 2) wish.push('goldmine');
+  if (has('fishers') && count(s, 'fishers', false) < 2 && s.res.salt >= 3 && free >= 2) wish.push('fishers');
+  if (has('copyist') && count(s, 'copyist', false) < 1) wish.push('copyist');
+  if (has('reservoir') && has('well') && f.water < 1 && count(s, 'well', false) < 2) wish.push('well');
   if (has('dock') && count(s, 'dock', false) < 1) wish.push('dock');
   if (has('market') && count(s, 'market', false) < 1) wish.push('market');
   if (wonderOpen(s, ch) && count(s, 'quarry', false) < 2 && has('quarry')) wish.push('quarry');
   if (n.joy < 60) wish.push('square');
   if (n.knowledge < 50 && has('school')) wish.push('school');
-  if (count(s, 'granary', false) < 1) wish.push('granary');
+  // One granary, then more as the town grows (a long season with no harvest needs big stores).
+  if (count(s, 'granary', false) < Math.max(1, Math.ceil(s.pop / 22))) wish.push('granary');
   for (const id of wish) if (ch.buildings.some((b) => b.id === id) && tryBuild(s, ch, id)) return id;
   return null;
 }
@@ -86,7 +91,8 @@ export function playChapter(ch: ChapterDef, seed = 7, limit = 3600): BotResult {
       botTurn(s, ch);
       think = 3;
     }
-    if (s.offer >= 0) acceptTrade(s, ch, ch.trades[s.offer].coins !== undefined && s.res.coins >= (ch.trades[s.offer].coins ?? 0)) || (s.offer = s.offer);
+    // Take a trade when it can be paid for; turn it down (so another can come) when it can't.
+    if (s.offer >= 0 && !acceptTrade(s, ch, ch.trades[s.offer].coins !== undefined && s.res.coins >= (ch.trades[s.offer].coins ?? 0)) && !affordable(s, ch.trades[s.offer].give)) declineTrade(s);
     for (const m of msgs)
       if (m.k === 'milestone-ready') {
         advanceMilestone(s, ch);

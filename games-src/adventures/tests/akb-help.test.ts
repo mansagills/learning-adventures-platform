@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tryBuild } from '../src/games/african-kingdoms-builder/bot';
-import { AKSUM, EGYPT, KUSH, PART1 } from '../src/games/african-kingdoms-builder/chapters';
+import { AKSUM, EGYPT, KUSH, PLAYABLE } from '../src/games/african-kingdoms-builder/chapters';
 import { foodMade, helpQuestions } from '../src/games/african-kingdoms-builder/helper';
 import { canPlace, count, freshState, step } from '../src/games/african-kingdoms-builder/sim';
 import { MAPS } from '../src/games/african-kingdoms-builder/maps';
@@ -11,7 +11,7 @@ const ask = (s: SimState, ch: ChapterDef, id: string, lastFail?: Parameters<type
 
 describe('Kingdom Builders: Ask Jeli Awa', () => {
   it('has the basic questions in every chapter, with an answer to each', () => {
-    for (const ch of PART1) {
+    for (const ch of PLAYABLE) {
       const qs = helpQuestions({ s: freshState(ch), ch });
       const ids = qs.map((q) => q.id);
       for (const id of ['next', 'food', 'water', 'people', 'workers', 'spot', 'season', 'wonder', 'trade', 'prosperity']) expect(ids, `${ch.id} ${id}`).toContain(id);
@@ -81,7 +81,7 @@ describe('Kingdom Builders: Ask Jeli Awa', () => {
   });
 
   it('never uses emoji or sends anything (answers are plain text built here)', () => {
-    for (const ch of PART1) {
+    for (const ch of PLAYABLE) {
       const s = freshState(ch);
       for (let t = 0; t < 200; t += 1) step(s, ch, 1);
       expect(/\p{Extended_Pictographic}/u.test(JSON.stringify(helpQuestions({ s, ch })))).toBe(false);
@@ -91,7 +91,7 @@ describe('Kingdom Builders: Ask Jeli Awa', () => {
 
 describe('Kingdom Builders: tutorials', () => {
   it('starts with reading, has build steps and a play step, and ends with "build on your own"', () => {
-    for (const ch of PART1) {
+    for (const ch of PLAYABLE) {
       const steps = TUTORIALS[ch.id];
       expect(steps[0].kind).toBe('read');
       expect(steps.filter((x) => x.kind === 'build').length).toBeGreaterThanOrEqual(3);
@@ -101,7 +101,7 @@ describe('Kingdom Builders: tutorials', () => {
   });
 
   it('can be finished from a fresh town: every build step has a spot and enough goods, in order', () => {
-    for (const ch of PART1) {
+    for (const ch of PLAYABLE) {
       const s = freshState(ch);
       for (const st of TUTORIALS[ch.id]) {
         if (st.kind !== 'build') continue;
@@ -115,7 +115,7 @@ describe('Kingdom Builders: tutorials', () => {
   });
 
   it('names the building in each build step’s words', () => {
-    for (const ch of PART1)
+    for (const ch of PLAYABLE)
       for (const st of TUTORIALS[ch.id])
         if (st.kind === 'build') {
           const name = ch.buildings.find((b) => b.id === st.build)!.name;

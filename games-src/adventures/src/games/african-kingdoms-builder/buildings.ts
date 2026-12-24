@@ -1,10 +1,31 @@
 import * as THREE from 'three';
 import { ModelBuilder, rand, wobble } from '../../kit/world/lowpoly/shapes';
 import { C, granary as egyptGranary, mudHouse, shaduf, wheatField } from './models';
+import {
+  baobab,
+  copyistHouse,
+  dagaHouse,
+  djenneMosque,
+  dogonGranary,
+  dogonHouse,
+  eldersCourt,
+  fishingCamp,
+  goldMine,
+  greatEnclosure,
+  milletField,
+  miomboTree,
+  PART2_COLORS,
+  riceField,
+  rockPool,
+  sahelHouse,
+  sahelTree,
+  toguNa,
+  zimGranary,
+} from './buildings2';
 import type { BuildingId, ChapterDef } from './types';
 
 /**
- * Low-poly models of every building in the part-1 chapters, built in code.
+ * Low-poly models of every building, built in code (part 2's are in buildings2.ts).
  * `buildingModel` picks the right one for a chapter (a Kush house is a round
  * house; an Aksum house is stone with wooden beam ends). One grid cell is 2
  * units across.
@@ -561,10 +582,49 @@ export type Stage = 'none' | 'green' | 'gold';
 export function cropStage(ch: ChapterDef, season: string): Stage {
   if (ch.id === 'egypt') return season === 'akhet' ? 'none' : season === 'peret' ? 'green' : 'gold';
   if (ch.id === 'kush') return season === 'rainy' ? 'green' : 'gold';
+  if (ch.id === 'zimbabwe') return season === 'rainy' ? 'green' : 'gold';
+  if (ch.id === 'mali') return season === 'flood' ? 'green' : season === 'harvest' ? 'gold' : 'none';
+  if (ch.id === 'dogon') return season === 'rains' ? 'green' : season === 'cool' ? 'gold' : 'none';
   return season === 'kiremt' ? 'green' : 'gold';
 }
 
+const P2 = PART2_COLORS;
+
+function part2Model(ch: 'zimbabwe' | 'mali' | 'dogon', id: BuildingId, seed: number, stage: Stage): THREE.Group {
+  const zim = ch === 'zimbabwe';
+  const mali = ch === 'mali';
+  switch (id) {
+    case 'house':
+      return zim ? dagaHouse(seed) : mali ? sahelHouse(seed) : dogonHouse(seed);
+    case 'field':
+      return zim ? sorghumField(stage, seed) : mali ? riceField(stage, seed) : milletField(stage, seed);
+    case 'granary':
+      return zim ? zimGranary() : mali ? kushGranary() : dogonGranary(seed);
+    case 'quarry':
+      return zim ? quarry(P2.granite, P2.graniteDark) : quarry(P2.sandstone, P2.sandstoneDark);
+    case 'school':
+      return zim ? eldersCourt() : mali ? school(P2.mud, P2.mudDark, P2.indigo) : school(P2.sandstone, P2.stalkDark, K.cloth);
+    case 'square':
+      return zim ? square(P2.dagaDark, K.ochre) : mali ? square(P2.mud, P2.indigo) : square(P2.sandstone, P2.indigo);
+    case 'well':
+      return well(zim ? P2.granite : mali ? P2.mud : P2.sandstone);
+    case 'market':
+      return zim ? market(K.ochre, K.cloth) : mali ? market(P2.indigo, K.cloth) : market(P2.indigo, P2.stalk);
+    case 'reservoir':
+      return rockPool(stage === 'green' ? 0.9 : 0.3);
+    case 'goldmine':
+      return goldMine();
+    case 'fishers':
+      return fishingCamp();
+    case 'copyist':
+      return copyistHouse();
+    default:
+      return buildingModel('kush', id, seed, stage);
+  }
+}
+
 export function buildingModel(ch: ChapterDef['id'], id: BuildingId, seed: number, stage: Stage): THREE.Group {
+  if (ch === 'zimbabwe' || ch === 'mali' || ch === 'dogon') return part2Model(ch, id, seed, stage);
   const egypt = ch === 'egypt';
   const kush = ch === 'kush';
   switch (id) {
@@ -606,6 +666,12 @@ export function buildingModel(ch: ChapterDef['id'], id: BuildingId, seed: number
       return mint();
     case 'market':
       return kush ? market(K.cloth, K.ochre) : market(K.clothBlue, K.cloth);
+    case 'goldmine':
+      return goldMine();
+    case 'fishers':
+      return fishingCamp();
+    case 'copyist':
+      return copyistHouse();
   }
 }
 
@@ -617,12 +683,18 @@ function scaleTo(g: THREE.Group, s: number): THREE.Group {
 export function wonderModel(ch: ChapterDef['id'], progress: number, levels: number): THREE.Group {
   if (ch === 'egypt') return egyptPyramid(progress, levels);
   if (ch === 'kush') return meroePyramids(progress, levels);
+  if (ch === 'zimbabwe') return greatEnclosure(progress, levels);
+  if (ch === 'mali') return djenneMosque(progress, levels);
+  if (ch === 'dogon') return toguNa(progress, levels);
   return stelae(progress, levels);
 }
 
-/** Trees for the woods: acacias in Kush, junipers and olives in Aksum. */
+/** Trees for the woods: acacias in Kush, junipers and olives in Aksum, miombo at Great Zimbabwe, acacias in Mali, baobabs by the Dogon cliff. */
 export function woodsTree(ch: ChapterDef['id'], seed: number): THREE.Group {
   const r = rand(seed);
+  if (ch === 'zimbabwe') return miomboTree(seed);
+  if (ch === 'mali') return sahelTree(seed);
+  if (ch === 'dogon') return baobab(seed);
   if (ch === 'kush')
     return new ModelBuilder()
       .cyl(C.woodDark, 0.05, 0.08, 1.1, 5, { rz: (r() - 0.5) * 0.3 })

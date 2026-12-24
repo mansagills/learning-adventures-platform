@@ -39,7 +39,7 @@ export interface HelpContext {
   lastFail?: { id: BuildingId; why: NonNullable<PlaceCheck['why']>; cx: number; cz: number } | null;
 }
 
-const RES_WORD: Record<ResId, string> = { food: 'food', water: 'water', wood: 'wood', brick: 'mud bricks', stone: 'stone', papyrus: 'papyrus', iron: 'iron', coins: 'coins' };
+const RES_WORD: Record<ResId, string> = { food: 'food', water: 'water', wood: 'wood', brick: 'mud bricks', stone: 'stone', papyrus: 'papyrus', iron: 'iron', coins: 'coins', gold: 'gold', salt: 'salt', books: 'books' };
 
 function costWords(cost: Res): string {
   const parts = Object.entries(cost)
@@ -95,16 +95,30 @@ function waterMade(s: SimState, ch: ChapterDef): number {
 const FARM: BuildingId = 'field';
 const waterId = (ch: ChapterDef): BuildingId => (has(ch, 'shaduf') ? 'shaduf' : has(ch, 'reservoir') ? 'reservoir' : 'well');
 
+const FARM_WHERE: Record<ChapterDef['id'], string> = {
+  egypt: 'on the dark black land by the river',
+  kush: 'on the river bank',
+  aksum: 'on the flat valley floor (or a terrace on a hillside)',
+  zimbabwe: 'in the valley by the stream',
+  mali: 'on the flat plain by the river',
+  dogon: 'on the sandy plain below the cliff',
+};
+
+const WATER_WHERE: Record<ChapterDef['id'], string> = {
+  egypt: 'A shaduf right next to the river lifts water up.',
+  kush: 'A well on the dry grassland brings up water.',
+  aksum: 'A reservoir on the valley floor catches rain in Kiremt and saves it for the dry season.',
+  zimbabwe: 'A well on the grassland brings up water.',
+  mali: 'A well on a mound or on the sand brings up water.',
+  dogon: 'A rock pool on the plateau saves rain for the dry months, and a well on the plain reaches water deep down.',
+};
+
 function farmWhere(ch: ChapterDef): string {
-  return ch.id === 'egypt' ? 'on the dark black land by the river' : ch.id === 'kush' ? 'on the river bank' : 'on the flat valley floor (or a terrace on a hillside)';
+  return FARM_WHERE[ch.id];
 }
 
 function waterWhere(ch: ChapterDef): string {
-  return ch.id === 'egypt'
-    ? 'A shaduf right next to the river lifts water up.'
-    : ch.id === 'kush'
-      ? 'A well on the dry grassland brings up water.'
-      : 'A reservoir on the valley floor catches rain in Kiremt and saves it for the dry season.';
+  return WATER_WHERE[ch.id];
 }
 
 function lowestNeed(n: Needs): keyof Needs {
@@ -206,6 +220,7 @@ function wonderAnswer(ctx: HelpContext, lead = ''): HelpAnswer {
   else if (missing.length) parts.push(`For the next level you need ${missing.join(' and ')}.`);
   if (st.builders === 0) parts.push(`Right now nobody is free to build: every person has a job. Build houses so more people come.`);
   if (ch.id === 'egypt') parts.push('In Akhet, the flood season, the farmers help, so it goes up twice as fast.');
+  if (ch.id === 'mali') parts.push('In the hot season, the whole town helps put on fresh mud, so it goes up twice as fast.');
   const quarry = missing.some((m) => m.includes('stone')) && open(ch, s, 'quarry');
   return { who: 'awa', text: parts.filter(Boolean).join(' '), card: quarry ? 'quarry' : undefined, show: { k: 'wonder' } };
 }
@@ -289,6 +304,9 @@ export function helpQuestions(ctx: HelpContext): HelpQuestion[] {
       card: count(s, 'granary') ? undefined : 'granary',
     };
   if (ch.id === 'egypt' && se.id === 'akhet' && f.food < 0) food.text += ' Right now it’s Akhet, the flood, so the fields grow nothing until Peret. Stored grain keeps people fed.';
+  if ((ch.id === 'mali' || ch.id === 'dogon') && se.id === 'hot' && f.food < 0)
+    food.text += ` Right now it’s the hot season, so the fields grow nothing until the ${ch.id === 'mali' ? 'flood' : 'rains'} come. Stored grain keeps people fed.`;
+  if (ch.id === 'mali' && count(s, 'fishers') && s.res.salt < 1) food.text += ' Your fishing camps have no salt, so they have stopped. Trade for salt at the market.';
   if (s.farmMult < 1) food.text += ' This is a bad year, so every field grows less until the new year.';
   qs.push({ id: 'food', text: 'Why is my food going down?', now: n.food < 50 || made < eat, answer: food });
 
@@ -414,6 +432,55 @@ export function helpQuestions(ctx: HelpContext): HelpQuestion[] {
             card: count(s, 'mint', false) ? undefined : 'mint',
           }
         : { who: 'awa', text: `The mint opens when your town becomes a ${ch.milestones[def(ch, 'mint').unlock].name}.` },
+    });
+
+  if (ch.id === 'zimbabwe')
+    qs.push({
+      id: 'gold',
+      text: 'How do I get gold?',
+      now: false,
+      answer: open(ch, s, 'goldmine')
+        ? {
+            who: 'awa',
+            text: `Gold diggings go on the granite hills. Miners dig mostly in the dry season, after the harvest, so in the rains they make no gold. Traders from the coast pay well for it. You have ${Math.floor(s.res.gold)} gold.`,
+            card: count(s, 'goldmine', false) ? undefined : 'goldmine',
+          }
+        : { who: 'awa', text: `Gold diggings open when your town becomes a ${ch.milestones[def(ch, 'goldmine').unlock].name}.` },
+    });
+  if (ch.id === 'mali') {
+    const camps = count(s, 'fishers');
+    qs.push({
+      id: 'salt',
+      text: 'Why do I need salt?',
+      now: camps > 0 && s.res.salt < 2,
+      answer: {
+        who: 'awa',
+        text: `Fishing camps use salt to keep fish good. There is almost no salt here: it comes on camels from the Sahara. You have ${Math.floor(s.res.salt)} salt${camps ? ` and ${plural(camps, 'fishing camp')}` : ''}. ${open(ch, s, 'market') ? 'At the market, salt caravans sell salt for grain, and gold traders from the south buy salt with gold.' : `The market opens when your town becomes a ${ch.milestones[def(ch, 'market').unlock].name}.`}`,
+        card: open(ch, s, 'market') && !count(s, 'market', false) ? 'market' : undefined,
+      },
+    });
+    qs.push({
+      id: 'books',
+      text: 'What are books for?',
+      now: count(s, 'school') > 0 && s.res.books < 1,
+      answer: {
+        who: 'awa',
+        text: `The scholars’ school uses books to teach. Copyists copy books by hand, and merchants from North Africa sell books for gold. You have ${Math.floor(s.res.books)} books.`,
+        card: open(ch, s, 'copyist') && !count(s, 'copyist', false) ? 'copyist' : undefined,
+      },
+    });
+  }
+  if (ch.id === 'dogon')
+    qs.push({
+      id: 'cliff',
+      text: 'Where do homes and granaries go?',
+      now: false,
+      answer: {
+        who: 'koko',
+        text: 'Homes and granaries go on the rocky slope at the foot of the cliff, between the steep rock and the plain. It is dry and safe there, and the plain stays free for fields. Stone and rock pools are up on the plateau.',
+        card: 'house',
+        show: { k: 'building', id: 'house' },
+      },
     });
 
   // Prosperity.

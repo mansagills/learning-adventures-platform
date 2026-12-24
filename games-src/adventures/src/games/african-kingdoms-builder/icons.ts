@@ -129,3 +129,36 @@ export const NEED_COLORS = ['#e3b94b', '#3d93b5', '#c99c66', '#e2792c', '#7a5cc2
 ICONS.brickyard = ICONS.brick;
 ICONS.school = ICONS.scribe;
 ICONS.papyrus_hut = ICONS.papyrus;
+
+// ── Part 2: goods, buildings and the Griot's Book ──
+
+ICONS.gold = svg(
+  '<path d="M4 18l3-6h4l2 6z" fill="#e2b23c"/><path d="M11 18l3-6h4l3 6z" fill="#f0c95a"/><path d="M7.5 12l2.5-5h4l2 5z" fill="#e8c04a"/><path d="M8 9.5l1-1.5" stroke="#fff6c8" stroke-width="1.2" stroke-linecap="round"/>',
+);
+ICONS.salt = svg('<rect x="4" y="8" width="16" height="10" rx="1" fill="#f3efe6"/><path d="M4 8l3-3h13l-0 3z" fill="#e2ddd0"/><path d="M8 11h3M13 14h4M7 15h2" stroke="#c9c2b2" stroke-width="1.2" stroke-linecap="round"/>');
+ICONS.books = svg(
+  '<rect x="4" y="5" width="5" height="15" rx="1" fill="#8a3a2a"/><rect x="9.5" y="7" width="5" height="13" rx="1" fill="#3a5f8a"/><rect x="15" y="4" width="5" height="16" rx="1" fill="#c9822b"/><path d="M5.5 8h2M11 10h2M16.5 7h2" stroke="#f1e6c4" stroke-width="1.2"/>',
+);
+ICONS.book = ICONS.books;
+ICONS.copyist = svg(
+  '<path d="M3 18l9-3 9 3V7l-9-3-9 3z" fill="#f1e6c4"/><path d="M12 4v14" stroke="#c9a75a" stroke-width="1.4"/><path d="M5.5 9l4-1.2M5.5 12l4-1.2M14.5 7.8l4 1.2M14.5 10.8l4 1.2" stroke="#5e4630" stroke-width="1.1" stroke-linecap="round"/>',
+);
+ICONS.goldmine = svg(
+  '<path d="M6 21V8M16 21V8M5 8h12" stroke="#8b6a45" stroke-width="1.8"/><path d="M11 8v6" stroke="#5e4630" stroke-width="1.2"/><rect x="9.5" y="14" width="3" height="2.5" fill="#b8663a"/><path d="M14 21l3-5 4 5z" fill="#8f897f"/><circle cx="18" cy="19.2" r="1.2" fill="#e2b23c"/>',
+);
+ICONS.fishers = svg(
+  '<path d="M2 16h20l-3 3H5z" fill="#7a5232"/><path d="M6 12c3-3 7-3 10 0-3 3-7 3-10 0z" fill="#b9c2c6"/><path d="M16 12l3-2.5v5z" fill="#b9c2c6"/><circle cx="8.5" cy="11.6" r="0.8" fill="#2b2018"/><path d="M2 21c2-1 4 1 6 0s4 1 6 0 4 1 6 0" stroke="#3d93b5" stroke-width="1.4" fill="none"/>',
+);
+ICONS.tr_pen = svg('<rect x="4" y="5" width="13" height="15" rx="1" fill="#efe1bc"/><path d="M7 9h6M7 12h5M7 15h6" stroke="#8a6a45" stroke-width="1.2"/><path d="M14 19L21 4" stroke="#c9a25a" stroke-width="2" stroke-linecap="round"/>');
+ICONS.tr_hoe = svg('<path d="M5 20L17 5" stroke="#8b6a45" stroke-width="2" stroke-linecap="round"/><path d="M14 6l6-2-1 5z" fill="#6d7178"/>');
+ICONS.tr_coin = svg(
+  '<circle cx="12" cy="12" r="8.5" fill="#e2b23c"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#a8781e" stroke-width="1.2"/><circle cx="12" cy="10" r="2.2" fill="#a8781e"/><path d="M8.5 16a3.5 3.5 0 0 1 7 0" fill="#a8781e"/>',
+);
+ICONS.tr_bird = svg(
+  '<rect x="10" y="15" width="4" height="7" fill="#7f786f"/><path d="M7 15c0-4 2-7 5-7l3-3 1 2-2 2c1 2 1 4 0 6z" fill="#8f9a88"/><circle cx="14.2" cy="6.3" r="0.7" fill="#2b2018"/><path d="M8 15l-2 1" stroke="#7f786f" stroke-width="1.4"/>',
+);
+ICONS.tr_book = ICONS.copyist;
+ICONS.tr_door = svg(
+  '<rect x="5" y="3" width="14" height="18" rx="1" fill="#8b6a45"/><rect x="5" y="3" width="14" height="18" rx="1" fill="none" stroke="#5e4630" stroke-width="1.2"/>' +
+    [7.5, 11, 14.5].map((y) => [8, 11, 14, 17].map((x) => `<path d="M${x - 0.9} ${y + 2}v-1.6a0.9 0.9 0 0 1 1.8 0V${y + 2}z M${x} ${y - 0.4}m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0-1.2 0" fill="#5e4630"/>`).join('')).join(''),
+);

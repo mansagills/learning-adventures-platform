@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { playChapter } from '../src/games/african-kingdoms-builder/bot';
-import { AKSUM, EGYPT, KUSH, PART1 } from '../src/games/african-kingdoms-builder/chapters';
+import { AKSUM, EGYPT, KUSH, PLAYABLE } from '../src/games/african-kingdoms-builder/chapters';
 import { MAPS } from '../src/games/african-kingdoms-builder/maps';
 import { acceptTrade, canPlace, cellCenter, cleanState, def, freshState, milestoneProgress, needs, place, rate, seasonAt, staffing, step } from '../src/games/african-kingdoms-builder/sim';
 import type { ChapterDef, SimState } from '../src/games/african-kingdoms-builder/types';
@@ -29,7 +29,7 @@ function cellIn(ch: ChapterDef, zone: string, pred: (x: number, z: number) => bo
 
 describe('Kingdom Builders: every chapter', () => {
   it('starts on valid ground: starting buildings and the great work fit the map', () => {
-    for (const ch of PART1) {
+    for (const ch of PLAYABLE) {
       const map = MAPS[ch.id];
       const s = freshState(ch);
       for (const b of ch.start.buildings) {
@@ -47,8 +47,8 @@ describe('Kingdom Builders: every chapter', () => {
     }
   });
 
-  it('can be won by a simple player in 8 to 25 minutes, on several seeds', () => {
-    for (const ch of PART1)
+  for (const ch of PLAYABLE)
+    it(`${ch.id}: can be won by a simple player in 8 to 25 minutes, on several seeds`, () => {
       for (const seed of [3, 41, 777]) {
         const r = playChapter(ch, seed);
         expect(r.won, `${ch.id} seed ${seed}: ${JSON.stringify(milestoneProgress(r.state, ch))}`).toBe(true);
@@ -56,10 +56,10 @@ describe('Kingdom Builders: every chapter', () => {
         expect(end).toBeGreaterThan(8 * 60 * 0.6);
         expect(end).toBeLessThan(25 * 60);
       }
-  }, 120000);
+    }, 180000);
 
   it('has buildings for every need: food, water, homes, joy and knowledge', () => {
-    for (const ch of PART1) {
+    for (const ch of PLAYABLE) {
       expect(ch.buildings.some((b) => b.farm)).toBe(true);
       expect(ch.buildings.some((b) => b.makes?.water)).toBe(true);
       expect(ch.buildings.some((b) => b.housing)).toBe(true);
