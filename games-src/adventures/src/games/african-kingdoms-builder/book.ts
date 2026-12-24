@@ -2,6 +2,7 @@ import { audio } from '../../kit/systems/audio';
 import { speak, stopSpeaking } from '../../kit/systems/speech';
 import { h, Modal } from '../../kit/ui/dom';
 import { PLAYABLE } from './chapters';
+import { TRADE_MAP } from './tradeMap';
 import { CHAPTERS, type Chapter } from './content';
 import { ICONS } from './icons';
 import type { AkbSave, ChapterId } from './save';
@@ -28,6 +29,8 @@ export const TREASURES: Record<ChapterDef['id'], Treasure> = {
   zimbabwe: { name: 'A soapstone bird', text: 'Eight birds carved from soapstone stood on pillars at Great Zimbabwe. One is on the flag of Zimbabwe today.', icon: 'tr_bird' },
   mali: { name: 'A handwritten book', text: 'Families in Timbuktu kept old handwritten books safe for hundreds of years.', icon: 'tr_book' },
   dogon: { name: 'A carved granary door', text: 'Dogon granary doors are often carved with rows of figures of the ancestors.', icon: 'tr_door' },
+  zulu: { name: 'A beaded message', text: 'Zulu beadwork can carry a message: each color and pattern means something.', icon: 'tr_beads' },
+  maasai: { name: 'A beaded collar', text: 'Maasai women make wide, round beaded collars. The colors and patterns can say something about the person who wears it.', icon: 'tr_collar' },
 };
 
 export interface BookCard {
@@ -110,6 +113,9 @@ export function openBook(host: HTMLElement, save: AkbSave, awaPic: string): void
       close,
     ),
     h('p', { class: 'akb-book-count', 'data-count': count.earned }, `${count.earned} of ${count.total} story cards`),
+    save.tradeMapDone
+      ? h('div', { class: 'akb-treasure' }, icon('map'), h('div', {}, h('b', {}, `${TRADE_MAP.title}: ${TRADE_MAP.card.title}`), h('p', {}, TRADE_MAP.card.text)))
+      : h('span', { hidden: true }),
     tabs,
     page,
   );

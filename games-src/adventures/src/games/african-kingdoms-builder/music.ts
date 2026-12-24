@@ -150,3 +150,45 @@ export const DOGON_SONG: Song = {
   lead: 'sine',
   drums: true,
 };
+
+/** The Zulu Kingdom: a bright call-and-answer tune in F major, like voices singing in parts over stamping feet. */
+export const ZULU_SONG: Song = {
+  bpm: 100,
+  chords: [
+    [53, 57, 60],
+    [58, 62, 65],
+    [53, 57, 60],
+    [48, 52, 55],
+  ],
+  bass: [41, 46, 41, 36],
+  // prettier-ignore
+  melody: [
+    77, null, 77, 79, 81, null, 79, 77,
+    74, null, 77, null, 72, null, null, null,
+    77, 79, 81, null, 82, 81, 79, 77,
+    79, null, 76, null, 77, null, null, null,
+  ],
+  lead: 'triangle',
+  drums: true,
+};
+
+/** The Maasai: a calm, open tune in G, like a song in parts out on the grassland. */
+export const MAASAI_SONG: Song = {
+  bpm: 92,
+  chords: [
+    [55, 59, 62],
+    [55, 59, 62],
+    [52, 55, 59],
+    [50, 54, 57],
+  ],
+  bass: [43, 43, 40, 38],
+  // prettier-ignore
+  melody: [
+    79, null, 79, null, 83, null, 81, 79,
+    76, null, 79, null, 74, null, null, null,
+    79, 81, 83, null, 86, null, 83, 81,
+    79, null, 76, 74, 79, null, null, null,
+  ],
+  lead: 'sine',
+  drums: true,
+};

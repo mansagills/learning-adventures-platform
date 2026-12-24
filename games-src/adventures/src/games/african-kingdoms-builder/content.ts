@@ -185,7 +185,7 @@ export const EGYPT_BUILDS = [
 export const NEEDS = ['Food', 'Water', 'Shelter', 'Joy', 'Knowledge'] as const;
 
 /** Each chapter's local guide and its opening lines (draft names). */
-export const GUIDES: Record<'egypt' | 'kush' | 'aksum' | 'zimbabwe' | 'mali' | 'dogon', { name: string; role: string; awa: string; guide: string; koko: string }> = {
+export const GUIDES: Record<ChapterId, { name: string; role: string; awa: string; guide: string; koko: string }> = {
   egypt: {
     name: 'Nebet',
     role: 'a farmer',
@@ -228,6 +228,20 @@ export const GUIDES: Record<'egypt' | 'kush' | 'aksum' | 'zimbabwe' | 'mali' | '
     guide: 'Welcome to our village at the foot of the cliff! The rains are short here, so we plan ahead and keep our millet safe.',
     koko: 'Homes and granaries go on the rocky slope at the foot of the cliff. Fields go on the sandy plain. Stone and rock pools are up on the plateau.',
   },
+  zulu: {
+    name: 'Nomvula',
+    role: 'a farmer and beadworker',
+    awa: 'The Zulu Kingdom, about 200 years ago, in the green hills of KwaZulu-Natal, in South Africa. Zulu people still live here today.',
+    guide: 'Sawubona! Welcome to our homestead. Our cattle and our sorghum feed us, and our homes stand in a ring around the cattle kraal.',
+    koko: 'Build a cattle kraal on the grassy hills first. Homes and grain pits go in a ring around it. Fields go in the river valley.',
+  },
+  maasai: {
+    name: 'Lemayian',
+    role: 'a young herder',
+    awa: 'The Maasai, on the grasslands of Kenya and Tanzania. Maasai families have herded cattle here for hundreds of years, and many still do today.',
+    guide: 'Welcome to our enkang! Our cattle give us milk, so we look after them, and we look after the grass they eat.',
+    koko: 'Watch the grass meter at the top. Every cattle kraal eats grass, and if the grass runs out the cows give no milk. Water holes go beside the riverbed.',
+  },
 };
 
 export const LINES = {
@@ -238,4 +252,6 @@ export const LINES = {
   nextOpen: (name: string) => `A new place is open on the map: ${name}.`,
   noWorkers: 'Some buildings have no workers. More houses bring more people.',
   welcomeBack: 'Welcome back! Your town is just as you left it.',
+  freeBuild: (chapter: string) => `Free Build in ${chapter}! Every building is open, and you have plenty of goods. There are no goals and no questions: build the town you imagine.`,
+  tradeMapOpen: 'You have finished every chapter! A new page is open on the map of Africa: the Trade Map.',
 };

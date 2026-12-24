@@ -903,20 +903,6 @@ const historyLessons: Adventure[] = [
     featured: true,
   },
   {
-    id: 'ancient-egypt-explorer',
-    title: 'Ancient Egypt Explorer',
-    description:
-      'Journey back 5,000 years to explore pyramids, pharaohs, and hieroglyphics',
-    type: 'lesson',
-    category: 'history',
-    gradeLevel: ['3', '4', '5', '6'],
-    difficulty: 'medium',
-    skills: ['Ancient History', 'Egypt', 'Archaeology'],
-    estimatedTime: '25-30 mins',
-    featured: true,
-    htmlPath: '/lessons/ancient-egypt-explorer.html',
-  },
-  {
     id: 'ancient-civilizations-explorer',
     title: 'Ancient Civilizations Explorer',
     description:

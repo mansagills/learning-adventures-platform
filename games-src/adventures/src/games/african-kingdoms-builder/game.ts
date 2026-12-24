@@ -6,22 +6,25 @@ import { setReadAloudDefault, speak, stopSpeaking } from '../../kit/systems/spee
 import { choose, h } from '../../kit/ui/dom';
 import { openGrownups } from '../../kit/ui/grownups';
 import { openSettings } from '../../kit/ui/settingsPanel';
-import { CAST, CHAPTERS, HUB_LINES, type Chapter } from './content';
+import { CAST, CHAPTERS, HUB_LINES, LINES, type Chapter } from './content';
 import { GROWNUPS, progressView } from './guide';
 import { buildHub } from './hubScene';
 import { ICONS } from './icons';
 import { jeliAwa } from './models';
-import { AKSUM_SONG, DOGON_SONG, EGYPT_SONG, HUB_SONG, KUSH_SONG, MALI_SONG, ZIMBABWE_SONG } from './music';
+import { AKSUM_SONG, DOGON_SONG, EGYPT_SONG, HUB_SONG, KUSH_SONG, MAASAI_SONG, MALI_SONG, ZIMBABWE_SONG, ZULU_SONG } from './music';
 import { Play } from './play';
 import { portrait } from './portrait';
 import { bookCount, openBook } from './book';
-import { ORDER, store, type AkbSave, type ChapterId } from './save';
+import { allDone, ORDER, store, type AkbSave, type ChapterId } from './save';
+import { nextRoute, routeMesh, ROUTES, TRADE_MAP, type Route } from './tradeMap';
 
 /**
  * Kingdom Builders: Africa. The title, the map of Africa (the hub) and the
- * chapters. Part 1 has Egypt, Kush and Aksum, and part 2 Great Zimbabwe, Mali
- * and the Dogon; the other pins on the map say they are coming. The Griot's
- * Book (book.ts) keeps the story cards.
+ * chapters: Egypt, Kush and Aksum (part 1), Great Zimbabwe, Mali and the
+ * Dogon (part 2), and the Zulu Kingdom and the Maasai (part 3). The Griot's
+ * Book (book.ts) keeps the story cards. When every chapter is finished, the
+ * Trade Map (tradeMap.ts) opens on the hub, and each finished chapter offers
+ * Free Build.
  */
 
 /** Chapters that can be played now, in the order they open. */
@@ -59,6 +62,8 @@ export class Game {
     audio.addSong('zimbabwe', ZIMBABWE_SONG);
     audio.addSong('mali', MALI_SONG);
     audio.addSong('dogon', DOGON_SONG);
+    audio.addSong('zulu', ZULU_SONG);
+    audio.addSong('maasai', MAASAI_SONG);
     const unlock = () => audio.unlock();
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
@@ -161,7 +166,7 @@ export class Game {
         h('p', {}, 'Build towns in the great kingdoms of Africa. Farm, trade, and raise great works, with Jeli Awa the griot as your guide.'),
         play,
         h('div', { class: 'akb-row-btns' }, settingsBtn, grown),
-        h('p', { class: 'akb-note' }, 'Six chapters: Ancient Egypt, Kush, Aksum, Great Zimbabwe, Mali and the Dogon.'),
+        h('p', { class: 'akb-note' }, 'Eight chapters, from Ancient Egypt to the Maasai, and the Trade Map finale.'),
       ),
     );
     window.setTimeout(() => play.focus(), 50);
@@ -203,6 +208,8 @@ export class Game {
     ui.append(bookBtn);
     mbtn('For grown-ups', 'info', () => this.openGrownups());
     ui.append(menu);
+    // Trade routes already drawn stay on the map.
+    for (const r of ROUTES) if (this.save.routes.includes(r.id)) lp.scene.add(routeMesh(r));
 
     const card = h('div', {
       class: 'akb-chapter akb-panel',
@@ -325,10 +332,21 @@ export class Game {
       });
       ui.append(timeBtn);
     }
+    if (allDone(this.save)) {
+      const trade = h('button', { class: 'akb-trade-btn akb-panel', type: 'button', 'data-action': 'trade-map' }, icon('map'), h('span', {}, TRADE_MAP.title), h('small', {}, `${this.save.routes.length}/${ROUTES.length}`));
+      trade.addEventListener('click', () => {
+        audio.click();
+        card.hidden = true;
+        this.tradeMap(ui, lp, trade);
+      });
+      ui.append(trade);
+    }
     lp.start();
     audio.play('hub');
 
-    if (!this.save.introSeen) {
+    if (allDone(this.save) && !this.save.routes.length && !this.save.tradeMapDone) {
+      this.hubTalk(ui, [LINES.tradeMapOpen, 'Press the Trade Map button to see how Africa’s kingdoms were joined together.']);
+    } else if (!this.save.introSeen) {
       this.save.introSeen = true;
       store.save(this.save);
       this.hubTalk(ui, [
@@ -425,8 +443,16 @@ export class Game {
         });
         row.append(again);
       }
+      if (done) {
+        const free = h('button', { class: 'akb-small-btn', type: 'button', 'data-action': 'free-build' }, this.save.free[id] ? 'Free Build (continue)' : 'Free Build');
+        free.addEventListener('click', () => {
+          audio.click();
+          this.openChapter(id, true);
+        });
+        row.append(free);
+      }
       body.push(row);
-      if (done) body.push(h('p', { class: 'akb-note' }, 'You reached the Golden Age here.'));
+      if (done) body.push(h('p', { class: 'akb-note' }, 'You reached the Golden Age here. In Free Build, every building is open and there are no goals: build the town you imagine.'));
     } else if (playable) {
       const before = PLAYABLE_IDS[PLAYABLE_IDS.indexOf(id) - 1];
       body.push(h('p', { class: 'akb-note' }, icon('lock'), `Finish ${CHAPTERS.find((x) => x.id === before)!.name} first to open this chapter.`));
@@ -436,13 +462,118 @@ export class Game {
     (card.querySelector('[data-autofocus]') as HTMLElement | null)?.focus();
   }
 
-  openChapter(id: ChapterId): void {
+  openChapter(id: ChapterId, free = false): void {
     this.clear();
     this.play = new Play(this.host, this.save, id, {
       leave: () => this.showHub(),
       settings: () => this.openSettings(),
       grownups: () => this.openGrownups(),
+      free,
     });
+  }
+
+  // ── The Trade Map finale ──
+
+  private tradeMap(ui: HTMLElement, lp: LowpolyRenderer, btn: HTMLElement): void {
+    ui.querySelector('.akb-trade')?.remove();
+    const panel = h('div', { class: 'akb-chapter akb-trade akb-panel', role: 'dialog', 'aria-label': TRADE_MAP.title });
+    ui.append(panel);
+    const close = () => {
+      stopSpeaking();
+      panel.remove();
+      btn.focus();
+    };
+    const head = () => {
+      const x = h('button', { class: 'akb-icon-btn', type: 'button', 'aria-label': 'Close', 'data-action': 'trade-close' }, icon('close'));
+      x.addEventListener('click', () => {
+        audio.click();
+        close();
+      });
+      return h('div', { class: 'akb-sel-head' }, h('img', { class: 'akb-trade-awa', src: this.awaPic, alt: '' }), h('h2', {}, TRADE_MAP.title), x);
+    };
+    const count = () => (btn.querySelector('small')!.textContent = `${this.save.routes.length}/${ROUTES.length}`);
+    const lines = (list: string[], then: () => void) => {
+      let i = 0;
+      const show = () => {
+        const next = h('button', { class: 'akb-go', type: 'button', 'data-action': 'trade-next', 'data-autofocus': true }, i < list.length - 1 ? 'Next' : 'OK');
+        next.addEventListener('click', () => {
+          audio.click();
+          stopSpeaking();
+          i++;
+          if (i >= list.length) then();
+          else show();
+        });
+        panel.replaceChildren(head(), h('p', {}, list[i]), h('div', { class: 'akb-row-btns' }, next));
+        speak(list[i]);
+        next.focus();
+      };
+      show();
+    };
+    const ask = (r: Route) => {
+      const n = ROUTES.indexOf(r) + 1;
+      const feedback = h('p', { class: 'akb-note', role: 'status', 'aria-live': 'polite' });
+      const choices = h('div', { class: 'akb-choices' });
+      for (const c of [...r.choices].sort((a, b) => (a.label < b.label ? -1 : 1))) {
+        const b = h('button', { class: 'akb-choice', type: 'button', 'data-correct': String(c.correct) }, c.label);
+        b.addEventListener('click', () => {
+          if (c.correct) {
+            audio.correct();
+            this.save.routes.push(r.id);
+            store.save(this.save);
+            lp.scene.add(routeMesh(r));
+            count();
+            const from = CHAPTERS.find((x) => x.id === r.chapter)!;
+            lp.goal.target.set(from.lon - 17, 0, -(from.lat - 1));
+            const go = h('button', { class: 'akb-go', type: 'button', 'data-action': 'trade-next', 'data-autofocus': true }, nextRoute(this.save.routes) ? 'Next route' : 'Finish');
+            go.addEventListener('click', () => {
+              audio.click();
+              stopSpeaking();
+              step();
+            });
+            panel.replaceChildren(head(), h('p', { class: 'akb-kicker' }, `Route ${n} of ${ROUTES.length}: ${r.name}`), h('p', {}, icon('star'), r.explain), h('div', { class: 'akb-row-btns' }, go));
+            speak(r.explain);
+            go.focus();
+          } else {
+            audio.retry();
+            b.setAttribute('disabled', '');
+            feedback.textContent = c.why ?? 'Not quite. Try again.';
+          }
+        });
+        choices.append(b);
+      }
+      panel.replaceChildren(head(), h('p', { class: 'akb-kicker' }, `Route ${n} of ${ROUTES.length}: ${r.name}`), h('p', {}, r.question), choices, feedback);
+      speak(r.question);
+      (choices.firstElementChild as HTMLElement | null)?.focus();
+    };
+    const step = () => {
+      const r = nextRoute(this.save.routes);
+      if (r) return ask(r);
+      lines(TRADE_MAP.finale, () => {
+        if (!this.save.tradeMapDone) {
+          this.save.tradeMapDone = true;
+          if (!this.save.cards.includes(TRADE_MAP.card.title)) this.save.cards.push(TRADE_MAP.card.title);
+          store.save(this.save);
+        }
+        const done = h('button', { class: 'akb-go', type: 'button', 'data-action': 'trade-close', 'data-autofocus': true }, 'Back to the map');
+        done.addEventListener('click', () => {
+          audio.click();
+          close();
+        });
+        panel.replaceChildren(
+          head(),
+          h('p', { class: 'akb-kicker' }, 'Story card'),
+          h('h3', {}, icon('star'), TRADE_MAP.card.title),
+          h('p', {}, TRADE_MAP.card.text),
+          h('div', { class: 'akb-evidence' }, h('b', {}, 'How do we know? '), TRADE_MAP.card.evidence),
+          h('p', { class: 'akb-note' }, 'This card is in the Griot’s Book now.'),
+          h('div', { class: 'akb-row-btns' }, done),
+        );
+        audio.levelUp();
+        done.focus();
+      });
+    };
+    if (!this.save.routes.length && !this.save.tradeMapDone) lines(TRADE_MAP.intro, step);
+    else step();
   }
 
   // ── Settings and grown-ups ──

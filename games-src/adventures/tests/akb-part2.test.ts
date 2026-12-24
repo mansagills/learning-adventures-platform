@@ -22,8 +22,8 @@ function spot(s: SimState, ch: ChapterDef, id: BuildingId): { cx: number; cz: nu
 const at = (ch: ChapterDef, season: string) => (ch.seasons.length + ch.seasons.findIndex((x) => x.id === season) + 0.5) * ch.seasonLength;
 
 describe('Kingdom Builders part 2: the order of the chapters', () => {
-  it('opens the six chapters one after another, in time order on the map', () => {
-    expect(ORDER).toEqual(['egypt', 'kush', 'aksum', 'zimbabwe', 'mali', 'dogon']);
+  it('opens the eight chapters one after another, in time order on the map', () => {
+    expect(ORDER).toEqual(['egypt', 'kush', 'aksum', 'zimbabwe', 'mali', 'dogon', 'zulu', 'maasai']);
     for (const ch of PLAYABLE) {
       expect(CHAPTERS.some((c) => c.id === ch.id), ch.id).toBe(true);
       expect(GUIDES[ch.id].name.length).toBeGreaterThan(2);
@@ -188,8 +188,8 @@ describe('Kingdom Builders: the Griot’s Book', () => {
     const kush = bookPages(save).find((p) => p.chapter.id === 'kush')!;
     expect(kush.open).toBe(true);
     expect(kush.cards.some((c) => c.earned)).toBe(false);
-    const zulu = bookPages(save).find((p) => p.chapter.id === 'zulu')!;
-    expect(zulu.def).toBeNull();
+    // Every chapter on the map can be played now, so every page has its cards.
+    expect(bookPages(save).every((p) => p.def !== null)).toBe(true);
   });
 
   it('has a treasure for every playable chapter and no emoji anywhere in part 2', () => {

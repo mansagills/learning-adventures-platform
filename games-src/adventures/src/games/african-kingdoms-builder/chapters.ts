@@ -2,7 +2,7 @@ import type { BuildingDef, ChapterDef } from './types';
 
 /**
  * The chapters: Ancient Egypt, Kush and Aksum (part 1), and Great Zimbabwe,
- * Mali and the Dogon (part 2). Everything a child
+ * Mali and the Dogon (part 2), and the Zulu Kingdom and the Maasai (part 3). Everything a child
  * reads here is kept short and checked against the sources in guide.ts.
  * Numbers are per season. Draft names; the owner can change them.
  */
@@ -246,6 +246,7 @@ export const EGYPT: ChapterDef = {
     slope: 'There are no hillsides here.',
     'forest-edge': 'There are no woods here.',
     cliff: 'There are no cliffs here.',
+    homestead: 'There are no cattle homesteads here.',
   },
   tips: {
     lowFood: 'The granary is almost empty! More fields on the black land, or a granary to save the harvest.',
@@ -481,6 +482,7 @@ export const KUSH: ChapterDef = {
     slope: 'There are no hillsides here.',
     'forest-edge': 'Woodcutters need to be next to the acacia woods.',
     cliff: 'There are no cliffs here.',
+    homestead: 'There are no cattle homesteads here.',
   },
   tips: {
     lowFood: 'Food is running low! Sorghum fields by the river, or a cattle pen.',
@@ -712,6 +714,7 @@ export const AKSUM: ChapterDef = {
     slope: 'Terraces go on the hillsides, where the ground slopes.',
     'forest-edge': 'Woodcutters need to be next to the woods on the hills.',
     cliff: 'There are no cliffs here.',
+    homestead: 'There are no cattle homesteads here.',
   },
   tips: {
     lowFood: 'Food is running low! Teff fields in the valley, or terraces on the hills.',
@@ -940,6 +943,7 @@ export const ZIMBABWE: ChapterDef = {
     slope: 'There are no terraces here.',
     'forest-edge': 'Woodcutters need to be next to the woodland.',
     cliff: 'There are no cliffs here.',
+    homestead: 'There are no cattle homesteads here.',
   },
   tips: {
     lowFood: 'Food is running low! Sorghum fields in the valley, or a cattle kraal on the grassland.',
@@ -1152,6 +1156,7 @@ export const MALI: ChapterDef = {
     slope: 'There are no hillsides here.',
     'forest-edge': 'Woodcutters need to be next to the trees on the sandy ground.',
     cliff: 'There are no cliffs here.',
+    homestead: 'There are no cattle homesteads here.',
   },
   tips: {
     lowFood: 'Food is running low! Rice fields on the plain, or a fishing camp by the river.',
@@ -1355,6 +1360,7 @@ export const DOGON: ChapterDef = {
     slope: 'There are no terraces here.',
     'forest-edge': 'Woodcutters need to be next to the trees on the plain.',
     cliff: 'Homes and granaries go on the rocky slope at the foot of the cliff, safe and dry above the fields.',
+    homestead: 'There are no cattle homesteads here.',
   },
   tips: {
     lowFood: 'Food is running low! More millet fields on the plain, and granaries to keep the harvest.',
@@ -1365,10 +1371,441 @@ export const DOGON: ChapterDef = {
   },
 };
 
+export const ZULU: ChapterDef = {
+  id: 'zulu',
+  name: 'The Zulu Kingdom',
+  resources: ['food', 'water', 'wood', 'beads'],
+  seasonLength: 40,
+  startSeason: 0,
+  seasons: [
+    {
+      id: 'spring',
+      name: 'Spring',
+      meaning: 'The first rains',
+      line: 'Spring! The first rains soften the ground. Plant sorghum in the river valley now.',
+    },
+    {
+      id: 'summer',
+      name: 'Summer',
+      meaning: 'Rain and the harvest',
+      line: 'Summer brings thunderstorms and green hills. The sorghum grows tall, and the harvest comes at the end of the season.',
+    },
+    {
+      id: 'winter',
+      name: 'Winter',
+      meaning: 'Cool and dry',
+      line: 'Winter: cool, dry and still. Nothing grows in the fields, so families live on the grain in the pits and on milk from the cattle.',
+    },
+  ],
+  baseWater: 6,
+  forestMax: 40,
+  forestRegrow: 0.6,
+  start: {
+    pop: 6,
+    res: { food: 40, water: 26, wood: 18 },
+    buildings: [
+      { id: 'cattle', cx: 10, cz: 13 },
+      { id: 'house', cx: 13, cz: 12 },
+      { id: 'house', cx: 10, cz: 16 },
+      { id: 'field', cx: 19, cz: 13 },
+    ],
+  },
+  buildings: [
+    {
+      ...house({ wood: 3 }, 'Beehive house', 'A round home for 4 people, made of bent sticks and thick grass. Homes stand in a ring around the cattle kraal.'),
+      place: 'homestead',
+    },
+    {
+      id: 'field',
+      name: 'Sorghum field',
+      about: 'Sorghum is a tall grain that grows in the summer rains. Women farmed the fields in the river valley.',
+      cost: { wood: 1 },
+      place: 'fertile',
+      workers: 2,
+      makes: { food: 8 },
+      seasons: { spring: 0.9, summer: 1.7, winter: 0 },
+      farm: true,
+      unlock: 0,
+    },
+    {
+      id: 'cattle',
+      name: 'Cattle kraal',
+      about: 'A round fence of strong posts where the cattle sleep. Cattle give milk all year, and the kraal is the heart of the homestead.',
+      cost: { wood: 4 },
+      place: 'dry',
+      workers: 1,
+      makes: { food: 5 },
+      unlock: 0,
+    },
+    {
+      ...granary({ wood: 2 }, 'A pit dug into the floor of the cattle kraal and sealed on top. Grain keeps safe and dry inside for a long time.'),
+      name: 'Grain pit',
+      place: 'homestead',
+    },
+    {
+      id: 'well',
+      name: 'Water point',
+      about: 'A place on the river where people fill clay pots with water and carry it home.',
+      cost: { wood: 2 },
+      place: 'riverbank',
+      workers: 1,
+      makes: { water: 6 },
+      unlock: 0,
+    },
+    woodcutter('Cuts poles and branches for houses and fences. Cut too much and the woods are gone.', -3, 6),
+    nursery({ wood: 2 }, 'Lets young trees grow back in the woods, so there are poles for years to come.'),
+    square('Dance ground', 'Music and dancing for 10 people. Zulu dances have high kicks and stamping feet, in time with drums and singing.', { wood: 3 }),
+    {
+      id: 'beadwork',
+      name: 'Beadwork hut',
+      about: 'Women thread glass beads into patterns. Each color can carry a meaning, so beadwork can send a message. It needs beads from traders.',
+      cost: { wood: 4 },
+      place: 'dry',
+      workers: 1,
+      uses: { beads: 1 },
+      joy: 10,
+      unlock: 1,
+      limit: 2,
+    },
+    {
+      id: 'market',
+      name: 'Trading place',
+      about: 'Lets traders come, from neighbors and from the ports on the coast.',
+      cost: { wood: 6 },
+      place: 'dry',
+      trade: true,
+      unlock: 1,
+      limit: 1,
+    },
+    school('Praise poets’ circle', 'A praise poet teaches 10 young people the long poems about the kings and the families, learned by heart.', { wood: 6 }),
+  ],
+  milestones: [
+    {
+      name: 'Village',
+      card: {
+        title: 'The homestead',
+        text: 'A Zulu family lived in a homestead, an umuzi. Round houses of sticks and grass stood in a ring, with the cattle kraal in the middle.',
+        evidence: 'Zulu homesteads are still built this way in KwaZulu-Natal, in South Africa.',
+      },
+    },
+    {
+      name: 'Town',
+      pop: 14,
+      prosperity: 60,
+      buildings: { cattle: 2 },
+      card: {
+        title: 'Grain under the cattle',
+        text: 'Families stored grain in pits dug in the floor of the cattle kraal. The cattle stood on top, so nobody could steal it.',
+        evidence: 'Archaeologists have found this plan, with the kraal in the middle and grain pits inside, at farming villages across southern Africa that are more than a thousand years old.',
+      },
+    },
+    {
+      name: 'City',
+      pop: 22,
+      prosperity: 65,
+      buildings: { school: 1, beadwork: 1 },
+      trades: 1,
+      card: {
+        title: 'Praise poets',
+        text: 'A praise poet, an imbongi, recites long poems called izibongo about the deeds of a king and his family. The poems were learned by heart and passed down.',
+        evidence: 'Praise poets still perform at big events in South Africa today, such as the day Nelson Mandela became president in 1994.',
+      },
+    },
+    {
+      name: 'Golden Age',
+      prosperity: 68,
+      wonder: true,
+      card: {
+        title: 'The king’s great homestead',
+        text: 'In the 1800s, the Zulu kings built giant royal homesteads. King Dingane’s capital, uMgungundlovu, had more than a thousand houses in a huge ring around the cattle kraal.',
+        evidence: 'Archaeologists have dug at uMgungundlovu, and some of its houses have been built again where they stood.',
+      },
+    },
+  ],
+  wonder: {
+    name: 'The royal homestead',
+    levels: 6,
+    costPerLevel: { wood: 8, food: 4 },
+    work: 260,
+    cx: 4,
+    cz: 18,
+    size: 4,
+  },
+  trades: [
+    {
+      from: 'Port Natal',
+      text: 'Traders at Port Natal on the coast bring glass beads and brass. They would like cattle hides and grain.',
+      give: { food: 10 },
+      get: { beads: 8 },
+    },
+    {
+      from: 'the hill villages',
+      text: 'A village in the hills has plenty of poles. They would like grain.',
+      give: { food: 10 },
+      get: { wood: 12 },
+    },
+    {
+      from: 'Delagoa Bay',
+      text: 'Traders from Delagoa Bay, far up the coast, bring glass beads and cloth. They would like ivory and grain.',
+      give: { food: 12 },
+      get: { beads: 10 },
+    },
+  ],
+  events: [
+    {
+      id: 'dry-summer',
+      season: 'summer',
+      chance: 0.3,
+      farmMult: 0.6,
+      text: 'The summer rains are thin this year. The sorghum grows less until next year.',
+      tip: 'Cattle still give milk in a dry year, and full grain pits carry the family through.',
+    },
+  ],
+  landHints: {
+    fertile: 'Fields go on the rich soil of the river valley.',
+    riverbank: 'A water point goes right by the river.',
+    dry: 'Build this on the open grassy hills.',
+    rock: 'There is no quarry here.',
+    slope: 'There are no terraces here.',
+    'forest-edge': 'Woodcutters need to be next to the woods.',
+    cliff: 'There are no cliffs here.',
+    homestead: 'Homes and grain pits go in a ring around a cattle kraal, on the grassy hills. Build a kraal first.',
+  },
+  tips: {
+    lowFood: 'Food is running low! More sorghum fields in the valley, another cattle kraal for milk, and grain pits to keep the harvest.',
+    lowWater: 'The water is running low! A water point by the river brings more.',
+    noHouses: 'Every house is full. Build beehive houses around a cattle kraal. If there is no room, build a new kraal first.',
+    forestLow: 'The woods are almost gone! A tree nursery lets them grow back.',
+    idle: 'Some people have no work yet. When the great work starts, they will build it.',
+  },
+};
+
+export const MAASAI: ChapterDef = {
+  id: 'maasai',
+  name: 'The Maasai',
+  resources: ['food', 'water', 'wood', 'beads'],
+  seasonLength: 40,
+  startSeason: 0,
+  seasons: [
+    {
+      id: 'longrains',
+      name: 'Long rains',
+      meaning: 'The big rains',
+      line: 'The long rains! The grass grows fast and green, and the cows give lots of milk.',
+    },
+    {
+      id: 'dry',
+      name: 'Dry season',
+      meaning: 'The long dry months',
+      line: 'The dry season. No grass grows now, and the cows give less milk. Herders take cattle to far grazing so the grass near home can rest.',
+    },
+    {
+      id: 'shortrains',
+      name: 'Short rains',
+      meaning: 'The small rains',
+      line: 'The short rains come, and the grass starts to grow again.',
+    },
+  ],
+  baseWater: 5,
+  forestMax: 80,
+  forestRegrow: 5,
+  forestRegrowSeasons: { longrains: 2, dry: 0, shortrains: 1.5 },
+  forestIsGrass: true,
+  start: {
+    pop: 6,
+    res: { food: 40, water: 26, wood: 16 },
+    buildings: [
+      { id: 'house', cx: 13, cz: 14 },
+      { id: 'house', cx: 15, cz: 14 },
+      { id: 'field', cx: 14, cz: 17 },
+    ],
+  },
+  buildings: [
+    {
+      ...house({ wood: 3 }, 'Enkaji house', 'A low home for 4 people. Women build it from sticks, grass and mud mixed with cow dung, which dries hard.'),
+      foodStore: 5,
+    },
+    {
+      id: 'field',
+      name: 'Cattle kraal',
+      about: 'A thorn fence where a herd sleeps at night. By day the cattle graze, and they give milk. Too many cattle eat the grass faster than it grows.',
+      cost: { wood: 3 },
+      place: 'dry',
+      workers: 2,
+      makes: { food: 8 },
+      seasons: { longrains: 1.3, dry: 0.6, shortrains: 1.1 },
+      farm: true,
+      needsForest: true,
+      forest: -2.5,
+      unlock: 0,
+    },
+    {
+      id: 'nursery',
+      name: 'Dry-season camp',
+      about: 'Young men take some of the cattle to far grazing land, so the grass near home can rest and grow back.',
+      cost: { wood: 2 },
+      place: 'dry',
+      workers: 2,
+      makes: { food: 3 },
+      seasons: { dry: 1.5, longrains: 0.5, shortrains: 0.5 },
+      forest: 5,
+      unlock: 1,
+      limit: 3,
+    },
+    {
+      id: 'well',
+      name: 'Water hole',
+      about: 'Dug into the sandy bed of the river. Even when the river is dry, there is water under the sand.',
+      cost: { wood: 2 },
+      place: 'riverbank',
+      workers: 1,
+      makes: { water: 6 },
+      seasons: { longrains: 1.2, dry: 0.7, shortrains: 1 },
+      unlock: 0,
+    },
+    {
+      id: 'woodcutter',
+      name: 'Branch gatherers',
+      about: 'Gathers dead branches and thorny acacia for fences and fires. The living trees are left to grow.',
+      cost: { food: 3 },
+      place: 'dry',
+      workers: 2,
+      makes: { wood: 5 },
+      unlock: 0,
+    },
+    square('Dance ground', 'Music and dancing for 10 people. In the adumu, young men jump high, straight up, while everyone sings.', { wood: 3 }),
+    {
+      id: 'beadwork',
+      name: 'Beadwork',
+      about: 'Women make bright beaded collars and earrings. The colors have meanings: red for bravery, blue for the sky and the rain. It needs beads from traders.',
+      cost: { wood: 3 },
+      place: 'dry',
+      workers: 1,
+      uses: { beads: 1 },
+      joy: 10,
+      unlock: 1,
+      limit: 2,
+    },
+    {
+      id: 'market',
+      name: 'Market',
+      about: 'A market where herders and farmers meet. Lets traders come.',
+      cost: { wood: 6 },
+      place: 'dry',
+      trade: true,
+      unlock: 1,
+      limit: 1,
+    },
+    school('Elders’ council', 'Elders teach 10 young people the laws, the songs and how to care for cattle.', { wood: 6 }),
+  ],
+  milestones: [
+    {
+      name: 'Village',
+      card: {
+        title: 'People of cattle',
+        text: 'The Maasai live on the grasslands of Kenya and Tanzania. For hundreds of years, cattle have been at the center of their lives: milk, meat, leather and a family’s wealth.',
+        evidence: 'Many Maasai families still keep cattle today, often alongside school and other work.',
+      },
+    },
+    {
+      name: 'Town',
+      pop: 14,
+      prosperity: 60,
+      buildings: { field: 3 },
+      card: {
+        title: 'The enkang',
+        text: 'A Maasai homestead, an enkang, is a ring of houses inside a fence of thorny branches. At night the cattle sleep in the middle, safe from lions.',
+        evidence: 'Maasai families still build enkangs like this. The women build the houses.',
+      },
+    },
+    {
+      name: 'City',
+      pop: 22,
+      prosperity: 65,
+      buildings: { nursery: 2, school: 1 },
+      trades: 1,
+      card: {
+        title: 'Moving with the rains',
+        text: 'Herders move the cattle to where the rain has fallen. Moving gives the grass near home time to grow back.',
+        evidence: 'Scientists who study grasslands have found that moving herds from place to place can keep the grass healthy.',
+      },
+    },
+    {
+      name: 'Golden Age',
+      prosperity: 68,
+      wonder: true,
+      forest: 0.5,
+      card: {
+        title: 'Sharing the land with wildlife',
+        text: 'Maasai herders have shared the grasslands with zebras, giraffes and lions for hundreds of years. Many Maasai communities now run conservancies, where cattle and wild animals share protected land.',
+        evidence: 'Conservancies around the Maasai Mara in Kenya are owned by Maasai families, who earn money from visitors who come to see the wildlife.',
+      },
+    },
+  ],
+  wonder: {
+    name: 'The great enkang',
+    levels: 6,
+    costPerLevel: { wood: 9 },
+    work: 250,
+    cx: 18,
+    cz: 4,
+    size: 4,
+  },
+  trades: [
+    {
+      from: 'the farming hills',
+      text: 'Farmers in the hills grow grain that keeps for the dry months. They would like milk and leather.',
+      give: { food: 8 },
+      get: { food: 16 },
+    },
+    {
+      from: 'the coast',
+      text: 'Swahili traders from the coast bring glass beads. They would like leather and milk.',
+      give: { food: 10 },
+      get: { beads: 10 },
+    },
+    {
+      from: 'the forest',
+      text: 'Neighbors from the forest bring honey and poles. They would like milk.',
+      give: { food: 8 },
+      get: { wood: 12 },
+    },
+  ],
+  events: [
+    {
+      id: 'failed-rains',
+      season: 'longrains',
+      chance: 0.3,
+      farmMult: 0.65,
+      text: 'The long rains were weak this year. The grass is thin, and the cows give less milk until next year.',
+      tip: 'Dry-season camps let the grass near home rest. Grain from the farmers helps too.',
+    },
+  ],
+  landHints: {
+    fertile: 'There are no crop fields here. The Maasai keep cattle.',
+    riverbank: 'A water hole goes in the sandy bed of the river.',
+    dry: 'Build this on the open grassland.',
+    rock: 'There is no quarry here.',
+    slope: 'There are no terraces here.',
+    'forest-edge': 'Build this on the open grassland.',
+    cliff: 'There are no cliffs here.',
+    homestead: 'Build this on the open grassland.',
+  },
+  tips: {
+    lowFood: 'Food is running low! Another cattle kraal gives more milk, if the grass can feed them. Trade milk with the farmers for grain.',
+    lowWater: 'The water is running low! A water hole in the riverbed brings more.',
+    noHouses: 'Every house is full. Build enkaji houses so more people can come.',
+    forestLow: 'The grass is almost gone! The cattle have eaten it faster than it grows. A dry-season camp lets it rest.',
+    idle: 'Some people have no work yet. When the great work starts, they will build it.',
+  },
+};
+
 export const PART1: ChapterDef[] = [EGYPT, KUSH, AKSUM];
 export const PART2: ChapterDef[] = [ZIMBABWE, MALI, DOGON];
 /** Every playable chapter, in the order they open. */
-export const PLAYABLE: ChapterDef[] = [...PART1, ...PART2];
+export const PART3: ChapterDef[] = [ZULU, MAASAI];
+
+export const PLAYABLE: ChapterDef[] = [...PART1, ...PART2, ...PART3];
 
 export function chapterDef(id: ChapterDef['id']): ChapterDef {
   return PLAYABLE.find((c) => c.id === id)!;

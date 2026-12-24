@@ -41,16 +41,21 @@ export function botTurn(s: SimState, ch: ChapterDef): BuildingId | null {
     const mults = ch.seasons.map((x) => d.seasons?.[x.id] ?? 1);
     return sum + (d.makes.food * mults.reduce((a, m) => a + m, 0)) / mults.length;
   }, 0);
-  if (housing(s, ch) <= s.pop + 1 || (free < 1 && housing(s, ch) < s.pop + 4)) wish.push('house');
+  if (housing(s, ch) <= s.pop + 1 || (free < 1 && housing(s, ch) < s.pop + 4)) {
+    wish.push('house');
+    // A Zulu home goes around a cattle kraal: when there is no room left, start a new kraal.
+    if (def(ch, 'house').place === 'homestead') wish.push('cattle');
+  }
   if (s.res.water < s.pop * 1.2 || f.water < 1) wish.push(has('reservoir') ? 'reservoir' : has('shaduf') ? 'shaduf' : 'well');
-  if ((yearFood < s.pop + 2 || n.food < 40) && free >= 2) wish.push(has('terrace') && count(s, 'field', false) >= 4 ? 'terrace' : 'field');
+  const grassOk = !ch.forestIsGrass || s.forest > (ch.forestMax ?? 0) * 0.55;
+  if ((yearFood < s.pop + 2 || n.food < 40) && free >= 2 && grassOk) wish.push(has('terrace') && count(s, 'field', false) >= 4 ? 'terrace' : 'field');
   for (const g of milestoneProgress(s, ch)) {
     const b = ch.buildings.find((x) => x.name === g.label);
     if (b && !g.done) wish.push(b.id);
   }
   if (ch.forestMax && s.forest < ch.forestMax * 0.6 && has('nursery') && count(s, 'nursery', false) < 3) wish.push('nursery');
   if (free >= 2) {
-    if (has('woodcutter') && s.res.wood < 10 && count(s, 'woodcutter', false) < 3 && s.forest > (ch.forestMax ?? 0) * 0.35) wish.push('woodcutter');
+    if (has('woodcutter') && s.res.wood < 10 && count(s, 'woodcutter', false) < 3 && (ch.forestIsGrass || s.forest > (ch.forestMax ?? 0) * 0.35)) wish.push('woodcutter');
     if (has('brickyard') && s.res.brick < 20 && count(s, 'brickyard', false) < 3) wish.push('brickyard');
   }
   if (free >= 3 && has('quarry') && s.res.stone < 14 && count(s, 'quarry', false) < 3) wish.push('quarry');
@@ -60,6 +65,7 @@ export function botTurn(s: SimState, ch: ChapterDef): BuildingId | null {
   if (has('goldmine') && count(s, 'goldmine', false) < 2 && free >= 2) wish.push('goldmine');
   if (has('fishers') && count(s, 'fishers', false) < 2 && s.res.salt >= 3 && free >= 2) wish.push('fishers');
   if (has('copyist') && count(s, 'copyist', false) < 1) wish.push('copyist');
+  if (has('beadwork') && count(s, 'beadwork', false) < 1) wish.push('beadwork');
   if (has('reservoir') && has('well') && f.water < 1 && count(s, 'well', false) < 2) wish.push('well');
   if (has('dock') && count(s, 'dock', false) < 1) wish.push('dock');
   if (has('market') && count(s, 'market', false) < 1) wish.push('market');

@@ -13,7 +13,7 @@ import type { BuildingDef, BuildingId, ChapterDef, Needs, Placed, PlaceRule, Res
 
 export const GRID = 28;
 export const CELL = 2;
-export const ALL_RES: ResId[] = ['food', 'water', 'wood', 'brick', 'stone', 'papyrus', 'iron', 'coins', 'gold', 'salt', 'books'];
+export const ALL_RES: ResId[] = ['food', 'water', 'wood', 'brick', 'stone', 'papyrus', 'iron', 'coins', 'gold', 'salt', 'books', 'beads'];
 
 /** The world position of the middle of a grid cell (or of a 2x2 footprint). */
 export function cellCenter(cx: number, cz: number, size = 1): { x: number; z: number } {
@@ -132,7 +132,9 @@ function clamp(v: number, lo = 0, hi = 100): number {
 export function needs(s: SimState, ch: ChapterDef): Needs {
   const pop = Math.max(1, s.pop);
   const b = built(s).map((p) => def(ch, p.id));
-  const joyCap = b.reduce((n, d) => n + (d.joy ?? 0), 0);
+  // Joy that needs goods to run (beadwork needs beads) only counts while those goods are there.
+  const supplied = (d: BuildingDef) => !d.uses || Object.keys(d.uses).every((k) => s.res[k as ResId] > 0.01);
+  const joyCap = b.reduce((n, d) => n + (d.joy && supplied(d) ? d.joy : 0), 0);
   const knowCap = b.reduce((n, d) => n + (d.knowledge ?? 0), 0);
   return {
     food: Math.round(clamp((s.res.food / pop) * 50)),
@@ -266,7 +268,7 @@ export function step(s: SimState, ch: ChapterDef, dt: number): SimMessage[] {
     for (const r of ALL_RES) s.res[r] += (rate(s, ch, i, r, st) * dt) / L;
     if (d.forest) s.forest += (d.forest * dt) / L;
   });
-  if (ch.forestMax) s.forest = Math.max(0, Math.min(ch.forestMax, s.forest + ((ch.forestRegrow ?? 0) * dt) / L));
+  if (ch.forestMax) s.forest = Math.max(0, Math.min(ch.forestMax, s.forest + ((ch.forestRegrow ?? 0) * (ch.forestRegrowSeasons?.[ch.seasons[se.index].id] ?? 1) * dt) / L));
   if (ch.ironTools && s.res.iron >= 1) s.res.iron -= dt / L;
   s.res.food -= (s.pop * dt) / L;
   s.res.water += ((ch.baseWater - s.pop) * dt) / L;
@@ -362,6 +364,15 @@ export function milestoneProgress(s: SimState, ch: ChapterDef): Goal[] {
       need: m.trades,
       done: s.trades >= m.trades,
     });
+  if (m.forest && ch.forestMax) {
+    const pct = Math.round((s.forest / ch.forestMax) * 100);
+    goals.push({
+      label: ch.forestIsGrass ? 'Healthy grass' : 'Healthy woods',
+      have: pct,
+      need: Math.round(m.forest * 100),
+      done: pct >= Math.round(m.forest * 100),
+    });
+  }
   if (m.wonder)
     goals.push({
       label: ch.wonder.name,
@@ -398,6 +409,18 @@ export function occupied(s: SimState, ch: ChapterDef): Set<string> {
   return set;
 }
 
+/** How close homes and grain pits must be to a cattle kraal (a Zulu homestead is a ring around it). */
+export const HOMESTEAD_RADIUS = 7;
+
+/** Is this point close to a cattle kraal (built or being built)? */
+export function nearKraal(s: SimState, ch: ChapterDef, x: number, z: number): boolean {
+  return s.buildings.some((b) => {
+    if (b.id !== 'cattle') return false;
+    const c = cellCenter(b.cx, b.cz, def(ch, b.id).size);
+    return Math.hypot(c.x - x, c.z - z) <= HOMESTEAD_RADIUS;
+  });
+}
+
 export function canPlace(s: SimState, ch: ChapterDef, id: BuildingId, cx: number, cz: number, land: LandCheck): PlaceCheck {
   const d = def(ch, id);
   const size = d.size ?? 1;
@@ -416,7 +439,11 @@ export function canPlace(s: SimState, ch: ChapterDef, id: BuildingId, cx: number
     [c.x - r, c.z + r],
     [c.x + r, c.z + r],
   ];
-  if (!points.every(([x, z]) => land(d.place, x, z))) return { ok: false, why: 'land' };
+  // Things that work the water (a shaduf, a dock, a fishing camp, a water point) only need their middle
+  // on the bank: their edge may reach the water, and the strip along a river is narrow.
+  const need = d.place === 'riverbank' ? points.slice(0, 1) : points;
+  if (!need.every(([x, z]) => land(d.place, x, z))) return { ok: false, why: 'land' };
+  if (d.place === 'homestead' && !nearKraal(s, ch, c.x, c.z)) return { ok: false, why: 'land' };
   if (!affordable(s, d.cost)) return { ok: false, why: 'cost' };
   return { ok: true };
 }

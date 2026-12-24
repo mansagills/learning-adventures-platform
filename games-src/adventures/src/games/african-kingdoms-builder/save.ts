@@ -1,7 +1,7 @@
 import { cleanLearner, type LearnerState } from '../../kit/learning/mastery';
 import { SaveStore } from '../../kit/systems/save';
 import { chapterDef, PLAYABLE } from './chapters';
-import { cleanState } from './sim';
+import { cleanState, freshState, ALL_RES } from './sim';
 import type { ChapterDef, SimState } from './types';
 
 /**
@@ -14,6 +14,8 @@ export type ChapterId = ChapterDef['id'];
 /** Every playable chapter, in the order they open. */
 export const ORDER: ChapterId[] = PLAYABLE.map((c) => c.id);
 const IDS = ORDER;
+/** The Trade Map's routes (tradeMap.ts), listed here so the save can check them without loading the map. */
+export const ROUTE_IDS = ['nile', 'redsea', 'sahara', 'indian', 'niger', 'natal', 'swahili'];
 
 export interface AkbSave {
   version: 1;
@@ -32,6 +34,12 @@ export interface AkbSave {
   speed: number;
   /** Tutorial step reached in each chapter; -1 when it is finished. */
   tutorial: Partial<Record<ChapterId, number>>;
+  /** Free Build towns (a sandbox per finished chapter, kept apart from the story town). */
+  free: Partial<Record<ChapterId, SimState>>;
+  /** Trade Map routes drawn so far, in order. */
+  routes: string[];
+  /** The Trade Map finale is finished. */
+  tradeMapDone: boolean;
 }
 
 export function freshSave(): AkbSave {
@@ -47,7 +55,26 @@ export function freshSave(): AkbSave {
     chapterIntros: [],
     speed: 1,
     tutorial: {},
+    free: {},
+    routes: [],
+    tradeMapDone: false,
   };
+}
+
+/** A Free Build town: every building open, the great work open, and plenty of goods to build with. */
+export function freeTown(ch: ChapterDef, seed = 4242): SimState {
+  const s = freshState(ch, seed);
+  s.milestone = ch.milestones.length - 1;
+  for (const r of ALL_RES) if (r !== 'food' && r !== 'water' && ch.resources.includes(r)) s.res[r] = 400;
+  s.res.food = 40;
+  s.res.water = 30;
+  s.pop = Math.max(s.pop, 12);
+  return s;
+}
+
+/** Every chapter is finished: the Trade Map opens. */
+export function allDone(save: AkbSave): boolean {
+  return ORDER.every((id) => save.done.includes(id));
 }
 
 const ids = (v: unknown): ChapterId[] => (Array.isArray(v) ? (v.filter((x) => IDS.includes(x as ChapterId)) as ChapterId[]) : []);
@@ -82,6 +109,13 @@ export function cleanSave(raw: unknown): AkbSave {
   s.speed = typeof r.speed === 'number' && [0, 1, 2, 3].includes(r.speed) ? r.speed : 1;
   const tut = (r.tutorial ?? {}) as Record<string, unknown>;
   for (const id of IDS) if (typeof tut[id] === 'number' && Number.isFinite(tut[id])) s.tutorial[id] = Math.max(-1, Math.min(50, Math.floor(tut[id] as number)));
+  const free = (r.free ?? {}) as Record<string, unknown>;
+  for (const id of s.done) {
+    const t = cleanState(free[id], chapterDef(id));
+    if (t) s.free[id] = t;
+  }
+  s.routes = Array.isArray(r.routes) ? [...new Set(r.routes.filter((x): x is string => typeof x === 'string' && ROUTE_IDS.includes(x)))] : [];
+  s.tradeMapDone = r.tradeMapDone === true && allDone(s);
   return s;
 }
 

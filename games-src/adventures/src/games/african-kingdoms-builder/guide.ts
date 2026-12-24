@@ -10,11 +10,11 @@ export const GROWNUPS: GrownupsContent = {
   game: 'Kingdom Builders: Africa',
   grades: '3–5',
   summary:
-    'A peaceful city builder set in African kingdoms. Children farm, build, trade and finish each people’s great work, and learn how the land shaped food, homes, trade and knowledge. There are no armies and no battles. There are six chapters so far: Ancient Egypt, Kush, Aksum, Great Zimbabwe, the Mali Empire and the Dogon. Two more peoples, the Zulu Kingdom and the Maasai, come in a later update.',
+    'A peaceful city builder set in African kingdoms. Children farm, build, trade and finish each people’s great work, and learn how the land shaped food, homes, trade and knowledge. There are no armies and no battles. There are eight chapters: Ancient Egypt, Kush, Aksum, Great Zimbabwe, the Mali Empire, the Dogon, the Zulu Kingdom and the Maasai. When all eight are finished, the Trade Map finale draws the trade routes that joined them, and each finished chapter offers Free Build, a sandbox with every building open and no goals.',
   teaches: [
     {
       title: 'The land shapes how people live',
-      text: 'Fields only grow on the right ground (the Nile’s black land, a river bank, a valley, terraces, the Niger’s flood plain or the plain below the Dogon cliff), homes go on dry ground, and each season changes what can be done. In Egypt nothing grows in the flood; in Mali, rice grows in it.',
+      text: 'Fields only grow on the right ground (the Nile’s black land, a river bank, a valley, terraces, the Niger’s flood plain or the plain below the Dogon cliff), homes go on dry ground (a Zulu homestead is a ring of houses around the cattle kraal), and each season changes what can be done. In Egypt nothing grows in the flood; in Mali, rice grows in it.',
     },
     {
       title: 'Surplus and specialization',
@@ -22,15 +22,15 @@ export const GROWNUPS: GrownupsContent = {
     },
     {
       title: 'Trade',
-      text: 'Each kingdom trades what it has plenty of for what its land lacks. In Aksum, coins make trading easier than swapping goods. Great Zimbabwe trades gold with the Swahili coast, and Mali sits between salt from the Sahara and gold from the south.',
+      text: 'Each kingdom trades what it has plenty of for what its land lacks. In Aksum, coins make trading easier than swapping goods. Great Zimbabwe trades gold with the Swahili coast, Mali sits between salt from the Sahara and gold from the south, and Zulu and Maasai beadwork uses glass beads from traders on the coast. The Trade Map finale ties all the routes together.',
     },
     {
       title: 'Living with the environment',
-      text: 'Kush’s iron furnaces burn wood, so the woods shrink unless trees are planted. Aksum stores rain in reservoirs for the dry season and builds terraces to keep soil on the hills. The Dogon store millet in granaries and save rain in rock pools to get through months with no rain.',
+      text: 'Kush’s iron furnaces burn wood, so the woods shrink unless trees are planted. Aksum stores rain in reservoirs for the dry season and builds terraces to keep soil on the hills. The Dogon store millet in granaries and save rain in rock pools to get through months with no rain. Maasai herders balance the herd with the grass: too many cattle eat the grass faster than it grows, and dry-season camps let it rest.',
     },
     {
       title: 'How do we know?',
-      text: 'Every story card names its evidence: the pyramid workers’ town, papyrus, the Rosetta Stone, slag heaps at Meroë, coins found in India, the stelae, Chinese dishes found at Great Zimbabwe, Timbuktu’s handwritten books, the griots’ Epic of Sundiata, and Tellem objects found in the Bandiagara cliff. The Griot’s Book on the map keeps every card the child has earned, and a treasure for each chapter finished.',
+      text: 'Every story card names its evidence: the pyramid workers’ town, papyrus, the Rosetta Stone, slag heaps at Meroë, coins found in India, the stelae, Chinese dishes found at Great Zimbabwe, Timbuktu’s handwritten books, the griots’ Epic of Sundiata, Tellem objects found in the Bandiagara cliff, grain pits found inside old cattle kraals, the house floors of uMgungundlovu, and studies of grazing on the East African grasslands. The Griot’s Book on the map keeps every card the child has earned, and a treasure for each chapter finished.',
     },
     {
       title: 'Help when stuck',
@@ -38,7 +38,7 @@ export const GROWNUPS: GrownupsContent = {
     },
     {
       title: 'Ideas people often get wrong',
-      text: 'The questions gently correct common mistakes: that Egypt is not in Africa, that Africa had no writing, that outsiders or enslaved people built the great works (including the old, wrong claim that Africans could not have built Great Zimbabwe), that Kush was just part of Egypt, that African kingdoms did not trade with the world, and that the peoples in the game only lived long ago (the Dogon live along their cliff today).',
+      text: 'The questions gently correct common mistakes: that Egypt is not in Africa, that Africa had no writing, that outsiders or enslaved people built the great works (including the old, wrong claim that Africans could not have built Great Zimbabwe), that Kush was just part of Egypt, that African kingdoms did not trade with the world, and that the peoples in the game only lived long ago (the Dogon, Zulu and Maasai peoples live on today).',
     },
   ],
   standards: [
@@ -74,6 +74,8 @@ export const GROWNUPS: GrownupsContent = {
     'Aksum got rain for only part of the year. How did people plan for the dry season? How does your family plan ahead?',
     'In Mali, why would people trade gold for salt? What makes something valuable?',
     'The Dogon still live by their cliff today. What do you think has changed for them, and what has stayed the same?',
+    'In the Maasai chapter, what happened when there were too many cattle for the grass? Where else do people need to share something that can run out?',
+    'Look at the Trade Map. What did each kingdom have plenty of, and what did it need?',
     'Griots like Jeli Awa keep history in songs and stories. What stories does your family tell about the past?',
     'Open the Griot’s Book and pick a story card. How do historians know that fact?',
   ],
@@ -83,13 +85,16 @@ export const GROWNUPS: GrownupsContent = {
     'When a question comes, ask your child to explain their choice before they answer. Hints never cost progress.',
     'Find each kingdom on a real map or globe, and look at photos of the pyramids of Giza and Meroë, the stelae of Aksum, the Great Enclosure, the mosque of Djenné and the Dogon villages.',
     'The game leaves out war and slavery on purpose. Older children may ask: Kush and Rome fought, Egypt and Kush fought each other at times, and the Mali Empire grew through wars led by Sundiata. This is a good moment to talk about how history includes both building and conflict.',
+    'The Zulu chapter is set in the early 1800s, when the Zulu Kingdom grew quickly under King Shaka, partly through wars with its neighbors. The game shows homesteads, farming, cattle, beadwork and praise poetry, and leaves the wars and the later war with Britain (1879) for you to talk about if your child asks.',
+    'The Zulu and Maasai chapters are about living peoples, like the Dogon. They show daily life and leave out religious ceremonies.',
     'The Dogon chapter is about living people. It shows daily life (farming, granaries, markets, the togu na) and leaves out religious ceremonies. If your child is curious, look for books and films made with Dogon people.',
   ],
   simplifies: [
     'Each chapter is a small town over a few years, not a whole kingdom over centuries.',
     'Seasons are shortened to under a minute, and numbers (food per field, people per house) are made simple.',
-    'The chapters lived far apart in time: Egypt from about 3100 BCE, Kush from about 2500 BCE to 350 CE, Aksum from about 100 to 940 CE, Great Zimbabwe from about 1100 to 1450, the Mali Empire from about 1235 to 1600, and the Dogon from about 1400 to today. The map’s timeline shows this.',
+    'The chapters lived far apart in time: Egypt from about 3100 BCE, Kush from about 2500 BCE to 350 CE, Aksum from about 100 to 940 CE, Great Zimbabwe from about 1100 to 1450, the Mali Empire from about 1235 to 1600, the Dogon from about 1400 to today, the Maasai on the grasslands from at least the 1600s to today, and the Zulu Kingdom from about 1816 to today. The map’s timeline shows this.',
     'The mosque of Djenné standing today was rebuilt in 1907, on the site of a much older one. The game shows the kind of mud mosque that Mali’s towns built.',
+    'The Maasai chapter shows the grass the herds eat as a meter that goes down and grows back, a simple picture of a real balance that herders and scientists study.',
     'Clothes, houses and buildings are simplified pictures based on archaeology and art, not exact copies.',
   ],
   sources: [
@@ -133,6 +138,14 @@ export const GROWNUPS: GrownupsContent = {
     {
       name: 'UNESCO World Heritage: Cliff of Bandiagara (Land of the Dogons)',
       url: 'https://whc.unesco.org/en/list/516/',
+    },
+    {
+      name: 'South African History Online (the Zulu Kingdom)',
+      url: 'https://www.sahistory.org.za/',
+    },
+    {
+      name: 'Maasai Mara Wildlife Conservancies Association',
+      url: 'https://maraconservancies.org/',
     },
   ],
   credits: [

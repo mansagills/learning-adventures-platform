@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import type { LowpolyRenderer } from '../../kit/render/lowpolyRenderer';
 import { settings } from '../../kit/systems/settings';
 import { mat, rand, wobble } from '../../kit/world/lowpoly/shapes';
-import { buildingModel, cropStage, wonderModel, woodsTree, type Stage } from './buildings';
+import { acaciaTree, buildingModel, cropStage, wonderModel, woodsTree, type Stage } from './buildings';
 import { FLOODPLAIN_HALF_WIDTH, riverX as egyptRiverX, zoneAt as egyptZone } from './egyptMap';
-import { aksumValleyZ, dogonCliffX, KOPJES, kushRiverX, maliRiverZ, MAPS, zimStreamZ, type ChapterMap } from './maps';
+import { ACACIAS, aksumValleyZ, dogonCliffX, KOPJES, kushRiverX, maasaiRiverZ, maliRiverZ, MAPS, zimStreamZ, zuluRiverX, type ChapterMap } from './maps';
 import { C, SKIN, datePalm, papyrus, person, reedBoat, walkPose, type Person, type PersonLook } from './models';
 import { CELL, GRID, cellAt, cellCenter, def, seasonAt } from './sim';
 import type { BuildingId, ChapterDef, Placed, SimState } from './types';
@@ -73,6 +73,17 @@ function terrainColor(ch: ChapterDef['id'], map: ChapterMap, x: number, z: numbe
     else if (zone === 'scree') c.set(0xa8784e).lerp(new THREE.Color(0xc08a5a), r() * 0.5);
     else if (zone === 'woods') c.set(wet ? 0x8a9a46 : 0xc0a060);
     else c.set(wet ? 0xb8b062 : 0xd9b57a).lerp(new THREE.Color(0xe2c08a), r() * 0.35);
+  } else if (ch === 'zulu') {
+    const wet = season !== 'winter';
+    if (zone === 'river') c.set(0x5a5040);
+    else if (zone === 'valley') c.set(season === 'spring' ? 0x6a8a3e : season === 'summer' ? 0x7fa244 : 0x8f8a56);
+    else if (zone === 'woods') c.set(0x4f7036);
+    else c.set(wet ? 0x7aa04a : 0xa8a062).lerp(new THREE.Color(wet ? 0x8fb052 : 0xb8a86a), r() * 0.35).lerp(new THREE.Color(0x6a8a40), Math.min(0.4, Math.max(0, h - 0.6) * 0.4));
+  } else if (ch === 'maasai') {
+    const wet = season !== 'dry';
+    if (zone === 'riverbed') c.set(0xcfae7a);
+    else if (zone === 'bank') c.set(wet ? 0x8a9a4e : 0xb8a066);
+    else c.set(wet ? (season === 'longrains' ? 0x93a84e : 0xa6aa58) : 0xcdb06e).lerp(new THREE.Color(wet ? 0xb2b25a : 0xd9b57a), r() * 0.35);
   } else {
     const wet = season === 'kiremt';
     if (zone === 'stream') c.set(0x5a5040);
@@ -111,6 +122,8 @@ export class ChapterScene {
   private readonly ghostTile: THREE.Mesh;
   private readonly ring: THREE.Mesh;
   private readonly hint: THREE.Mesh;
+  /** Soft squares on every spot where the chosen building can go. */
+  private readonly spotTiles: THREE.InstancedMesh;
   private readonly rnd = rand(77);
 
   constructor(
@@ -155,7 +168,30 @@ export class ChapterScene {
     this.root.add(this.hint);
     this.waterY = this.map.waterLevel(this.season);
     this.water.position.y = this.waterY;
+    const tile = new THREE.PlaneGeometry(CELL * 0.82, CELL * 0.82);
+    tile.rotateX(-Math.PI / 2);
+    this.spotTiles = new THREE.InstancedMesh(tile, new THREE.MeshBasicMaterial({ color: 0x9ff59f, transparent: true, opacity: 0.38, depthWrite: false }), GRID * GRID);
+    this.spotTiles.count = 0;
+    this.spotTiles.renderOrder = 2;
+    this.root.add(this.spotTiles);
     lp.onFrame((dt, t) => this.update(dt, t));
+  }
+
+  /** Light up every spot where the chosen building can go (null hides them). */
+  showSpots(cells: Array<{ cx: number; cz: number }> | null, size = 1): void {
+    if (!cells) {
+      this.spotTiles.count = 0;
+      return;
+    }
+    const m = new THREE.Matrix4();
+    cells.slice(0, GRID * GRID).forEach((c, i) => {
+      const p = cellCenter(c.cx, c.cz, size);
+      const y = Math.max(this.groundUnder(p.x, p.z, size), this.map.heightAt(p.x, p.z), this.waterY) + 0.06;
+      m.compose(new THREE.Vector3(p.x, y, p.z), new THREE.Quaternion(), new THREE.Vector3(size, 1, size));
+      this.spotTiles.setMatrixAt(i, m);
+    });
+    this.spotTiles.count = Math.min(cells.length, GRID * GRID);
+    this.spotTiles.instanceMatrix.needsUpdate = true;
   }
 
   // ── Land and water ──
@@ -395,6 +431,14 @@ export class ChapterScene {
         this.root.add(g);
       }
     }
+    if (this.ch.id === 'maasai')
+      // Flat-topped acacias dotted over the grassland.
+      ACACIAS.forEach((a, i) => {
+        if (busy(a.x, a.z)) return;
+        const t = acaciaTree(i + 3);
+        t.scale.setScalar(0.9 + (i % 3) * 0.15);
+        add(t, a.x, a.z, i * 1.7);
+      });
     if (this.ch.id === 'aksum') {
       // Stepping stones across the stream, and the road east toward Adulis.
       for (let i = 0; i < 40; i++) {
@@ -558,6 +602,10 @@ export class ChapterScene {
       return { skin, cloth: [0x2f4f93, 0xf3efe6, 0xc77d43][i % 3], band: [0xe2b23c, 0x2f4f93, 0xf3efe6][i % 3], outfit: i % 2 ? 'dress' : 'robe', hair: i % 2 ? 'wrap' : 'short', wrap: 0xe2b23c, carry };
     if (this.ch.id === 'dogon')
       return { skin, cloth: [0x26405e, 0x3a5a7a, 0xe6d6b8][i % 3], band: i % 2 ? 0xe6d6b8 : undefined, outfit: i % 2 ? 'dress' : 'robe', hair: i % 2 ? 'wrap' : 'short', wrap: 0x26405e, carry };
+    if (this.ch.id === 'zulu')
+      return { skin, cloth: [0x8a5a3a, 0xd9473a, 0x2f2a26][i % 3], band: [0xf3efe6, 0x2f6fb0, 0xe2b23c][i % 3], outfit: i % 2 ? 'dress' : 'kilt', hair: 'short', carry };
+    if (this.ch.id === 'maasai')
+      return { skin, cloth: [0xc8372d, 0x2f4f93, 0xc8372d][i % 3], band: [0xf3efe6, 0xe2b23c, 0x2f6fb0][i % 3], outfit: i % 2 ? 'dress' : 'robe', hair: 'short', carry: i % 3 ? 'none' : carry };
     return {
       skin,
       cloth: 0xf3efe6,
@@ -745,6 +793,8 @@ export class ChapterScene {
         if (this.ch.id === 'zimbabwe') return at(0, zimStreamZ(0));
         if (this.ch.id === 'mali') return at(0, maliRiverZ(0));
         if (this.ch.id === 'dogon') return at(dogonCliffX(0) - 6, 0); // the rock pools up on the plateau
+        if (this.ch.id === 'zulu') return at(zuluRiverX(z), z);
+        if (this.ch.id === 'maasai') return at(0, maasaiRiverZ(0));
         return at(0, aksumValleyZ(0));
       }
     }

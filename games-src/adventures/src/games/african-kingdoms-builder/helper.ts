@@ -39,7 +39,7 @@ export interface HelpContext {
   lastFail?: { id: BuildingId; why: NonNullable<PlaceCheck['why']>; cx: number; cz: number } | null;
 }
 
-const RES_WORD: Record<ResId, string> = { food: 'food', water: 'water', wood: 'wood', brick: 'mud bricks', stone: 'stone', papyrus: 'papyrus', iron: 'iron', coins: 'coins', gold: 'gold', salt: 'salt', books: 'books' };
+const RES_WORD: Record<ResId, string> = { food: 'food', water: 'water', wood: 'wood', brick: 'mud bricks', stone: 'stone', papyrus: 'papyrus', iron: 'iron', coins: 'coins', gold: 'gold', salt: 'salt', books: 'books', beads: 'glass beads' };
 
 function costWords(cost: Res): string {
   const parts = Object.entries(cost)
@@ -102,6 +102,8 @@ const FARM_WHERE: Record<ChapterDef['id'], string> = {
   zimbabwe: 'in the valley by the stream',
   mali: 'on the flat plain by the river',
   dogon: 'on the sandy plain below the cliff',
+  zulu: 'on the rich soil of the river valley',
+  maasai: 'on the open grassland (kraals for the cattle)',
 };
 
 const WATER_WHERE: Record<ChapterDef['id'], string> = {
@@ -111,6 +113,8 @@ const WATER_WHERE: Record<ChapterDef['id'], string> = {
   zimbabwe: 'A well on the grassland brings up water.',
   mali: 'A well on a mound or on the sand brings up water.',
   dogon: 'A rock pool on the plateau saves rain for the dry months, and a well on the plain reaches water deep down.',
+  zulu: 'A water point right by the river brings more water.',
+  maasai: 'A water hole dug beside the riverbed reaches water under the sand, even when the river is dry.',
 };
 
 function farmWhere(ch: ChapterDef): string {
@@ -393,7 +397,22 @@ export function helpQuestions(ctx: HelpContext): HelpQuestion[] {
         show: { k: 'river' },
       },
     });
-  if (ch.forestMax) {
+  if (ch.forestMax && ch.forestIsGrass) {
+    const pct = Math.round((s.forest / ch.forestMax) * 100);
+    const kraals = count(s, 'field');
+    const camps = count(s, 'nursery');
+    qs.push({
+      id: 'grass',
+      text: 'Why is the grass getting shorter?',
+      now: pct < 40,
+      answer: {
+        who: 'awa',
+        text: `The grass is at ${pct}%. You have ${plural(kraals, 'cattle kraal')}, and every herd eats grass. Grass grows fast in the rains and not at all in the dry season. ${camps ? `Your ${plural(camps, 'dry-season camp')} let${camps === 1 ? 's' : ''} the grass near home rest.` : open(ch, s, 'nursery') ? 'Build a dry-season camp, so some of the cattle graze far away and the grass near home can rest.' : `Dry-season camps open when your town becomes a ${ch.milestones[def(ch, 'nursery').unlock].name}. Until then, don’t add too many kraals.`} If the grass runs out, the cows give no milk.`,
+        card: open(ch, s, 'nursery') && !camps ? 'nursery' : undefined,
+        show: { k: 'woods' },
+      },
+    });
+  } else if (ch.forestMax) {
     const pct = Math.round((s.forest / ch.forestMax) * 100);
     const cutters = count(s, 'woodcutter');
     const nurseries = count(s, 'nursery');
@@ -482,6 +501,32 @@ export function helpQuestions(ctx: HelpContext): HelpQuestion[] {
         show: { k: 'building', id: 'house' },
       },
     });
+
+  if (ch.id === 'zulu')
+    qs.push({
+      id: 'homestead',
+      text: 'Why can’t I build a house here?',
+      now: false,
+      answer: {
+        who: 'koko',
+        text: `A Zulu homestead is a ring of houses around a cattle kraal. Beehive houses and grain pits must go on the grassy hills, close to a kraal. You have ${plural(count(s, 'cattle', false), 'cattle kraal')}. When there is no room left around a kraal, build a new kraal and start a new ring.`,
+        card: 'cattle',
+        show: { k: 'building', id: 'cattle' },
+      },
+    });
+  if (ch.id === 'zulu' || ch.id === 'maasai') {
+    const workshops = count(s, 'beadwork');
+    qs.push({
+      id: 'beads',
+      text: 'Where do glass beads come from?',
+      now: workshops > 0 && s.res.beads < 1,
+      answer: {
+        who: 'awa',
+        text: `Glass beads were not made here: traders brought them from ports on the Indian Ocean coast, and people traded milk, grain and hides for them. Beadwork uses beads, and it only gives joy while there are beads to work with. You have ${Math.floor(s.res.beads)} beads. ${open(ch, s, 'market') ? 'Look for bead traders at your market.' : `The market opens when your town becomes a ${ch.milestones[def(ch, 'market').unlock].name}.`}`,
+        card: open(ch, s, 'market') && !count(s, 'market', false) ? 'market' : undefined,
+      },
+    });
+  }
 
   // Prosperity.
   const low = lowestNeed(n);

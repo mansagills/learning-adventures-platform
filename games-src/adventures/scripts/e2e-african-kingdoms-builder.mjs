@@ -172,7 +172,8 @@ if (want('egypt')) {
   check((await page.locator('[data-chapter]').count()) === 8, 'hub: eight chapter pins');
   check((await page.locator('[data-chapter=kush].akb-pin-locked').count()) === 1, 'hub: Kush is locked at the start');
   await page.click('[data-chapter=zulu]');
-  check((await page.textContent('.akb-chapter')).includes('later update'), 'hub: the Zulu Kingdom says it is coming later');
+  check((await page.textContent('.akb-chapter')).includes('Finish Dogon first'), 'hub: the Zulu Kingdom says to finish the Dogon first');
+  check((await page.$('[data-action=trade-map]')) === null, 'hub: no Trade Map until every chapter is finished');
   await page.click('[data-chapter=mali]');
   check((await page.textContent('.akb-chapter')).includes('Finish Great Zimbabwe first'), 'hub: Mali says to finish Great Zimbabwe first');
   await page.click('[data-chapter=kush]');

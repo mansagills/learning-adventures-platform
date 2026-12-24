@@ -14,7 +14,7 @@ import { ICONS, NEED_COLORS } from './icons';
 import { C, SKIN, jeliAwa, koko, nebet, person } from './models';
 import { makeQuestion, debrief, QUESTIONS_PER_MILESTONE, type Question, type Tier } from './questions';
 import { portrait } from './portrait';
-import { store, type AkbSave, type ChapterId } from './save';
+import { allDone, freeTown, store, type AkbSave, type ChapterId } from './save';
 import { ChapterScene } from './scene';
 import {
   acceptTrade,
@@ -65,6 +65,8 @@ const SEASON_COLORS: Record<ChapterId, string[]> = {
   zimbabwe: ['#6fae3e', '#d9a441'],
   mali: ['#5aa0c8', '#e3b94b', '#d08e55'],
   dogon: ['#6fae3e', '#e3b94b', '#d08e55'],
+  zulu: ['#6fae3e', '#e3b94b', '#b9a27a'],
+  maasai: ['#5aa0c8', '#d08e55', '#6fae3e'],
 };
 
 const RES_NAME: Record<ResId, string> = {
@@ -79,6 +81,7 @@ const RES_NAME: Record<ResId, string> = {
   gold: 'Gold',
   salt: 'Salt',
   books: 'Books',
+  beads: 'Beads',
 };
 
 function costLine(cost: Res, have?: Record<ResId, number>): HTMLElement {
@@ -99,11 +102,16 @@ function costText(cost: Res): string {
   return parts.length ? parts.join(' and ') : 'nothing';
 }
 
+/** How far (in grid cells) a tap that misses a good spot may move to the nearest good one. */
+export const SNAP_CELLS = 2;
+
 export interface PlayHooks {
   /** Go back to the map. */
   leave(): void;
   settings(): void;
   grownups(): void;
+  /** Free Build: a sandbox town for a finished chapter (no goals, no questions, every building open). */
+  free?: boolean;
 }
 
 export class Play {
@@ -131,6 +139,8 @@ export class Play {
   private lastFail: { id: BuildingId; why: NonNullable<ReturnType<typeof canPlace>['why']>; cx: number; cz: number } | null = null;
   private glowTimer = 0;
   private glowCard: BuildingId | null = null;
+  /** Free Build mode (see PlayHooks.free). */
+  readonly free: boolean;
 
   constructor(
     private readonly host: HTMLElement,
@@ -139,9 +149,11 @@ export class Play {
     private readonly hooks: PlayHooks,
   ) {
     this.ch = chapterDef(id);
-    const existing = save.towns[id];
-    this.s = existing ?? freshState(this.ch, Math.floor(Math.random() * 1e9));
-    save.towns[id] = this.s;
+    this.free = !!hooks.free;
+    const existing = this.free ? save.free[id] : save.towns[id];
+    this.s = existing ?? (this.free ? freeTown(this.ch, Math.floor(Math.random() * 1e9)) : freshState(this.ch, Math.floor(Math.random() * 1e9)));
+    if (this.free) save.free[id] = this.s;
+    else save.towns[id] = this.s;
     this.speed = save.speed || 1;
     const stage = h('div', { class: 'akb-stage' });
     this.ui = h('div', { class: 'akb-ui akb-play' });
@@ -201,7 +213,10 @@ export class Play {
     if (save.tutorial[id] === undefined && existing && save.chapterIntros.includes(id)) save.tutorial[id] = -1;
     if (!save.chapterIntros.includes(id)) save.chapterIntros.push(id);
     const tutAt = save.tutorial[id] ?? 0;
-    if (tutAt >= 0 && tutAt < TUTORIALS[id].length) this.startTutorial(tutAt);
+    if (this.free) {
+      this.ui.classList.add('akb-free');
+      this.say('awa', existing ? LINES.welcomeBack : LINES.freeBuild(this.ch.name));
+    } else if (tutAt >= 0 && tutAt < TUTORIALS[id].length) this.startTutorial(tutAt);
     else if (existing) this.say('awa', LINES.welcomeBack);
     else {
       this.say('awa', g.awa);
@@ -427,11 +442,11 @@ export class Play {
           'span',
           {
             class: `akb-chip ${pct < 25 ? 'akb-warn' : ''}`,
-            title: 'The woods',
+            title: ch.forestIsGrass ? 'The grass the herds eat' : 'The woods',
           },
-          icon('nursery'),
+          icon(ch.forestIsGrass ? 'field' : 'nursery'),
           `${pct}%`,
-          h('small', {}, 'woods'),
+          h('small', {}, ch.forestIsGrass ? 'grass' : 'woods'),
         ),
       );
     }
@@ -722,7 +737,8 @@ export class Play {
   }
 
   persist(): void {
-    this.save.towns[this.id] = this.s;
+    if (this.free) this.save.free[this.id] = this.s;
+    else this.save.towns[this.id] = this.s;
     store.save(this.save);
   }
 
@@ -735,10 +751,12 @@ export class Play {
     this.els.build.querySelectorAll<HTMLElement>('.akb-card').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.build === id)));
     if (!id) {
       this.scene.showGhost(null);
+      this.scene.showSpots(null);
       this.showInfo(null);
       return;
     }
-    this.showInfo(`${this.aboutLine(id)} Tap the map to build. Arrow keys and Enter work too. Esc to stop.`);
+    this.markSpots();
+    this.showInfo(`${this.aboutLine(id)} Tap a light green square to build. Arrow keys and Enter work too. Esc to stop.`);
     // Start the keyboard cursor near what the camera is looking at.
     const c = cellAt(this.lp.goal.target.x, this.lp.goal.target.z);
     this.cursor = {
@@ -779,21 +797,81 @@ export class Play {
     }
   }
 
+  /** Every cell where a building fits on this ground and is free (whether or not it is affordable yet). */
+  private fitSpots(id: BuildingId): Array<{ cx: number; cz: number; ok: boolean }> {
+    const out: Array<{ cx: number; cz: number; ok: boolean }> = [];
+    for (let cx = 0; cx < 28; cx++)
+      for (let cz = 0; cz < 28; cz++) {
+        const c = canPlace(this.s, this.ch, id, cx, cz, this.scene.map.land);
+        if (c.ok || c.why === 'cost') out.push({ cx, cz, ok: c.ok });
+      }
+    return out;
+  }
+
+  /** Light up where the chosen building can go. */
+  private markSpots(): void {
+    if (!this.placing) return this.scene.showSpots(null);
+    this.scene.showSpots(this.fitSpots(this.placing), def(this.ch, this.placing).size ?? 1);
+  }
+
+  /**
+   * A tap that just misses a good spot (very easy on a phone, and next to a
+   * river the right strip is narrow) builds on the nearest good spot close by.
+   */
+  private snap(id: BuildingId, cx: number, cz: number): { cx: number; cz: number } | null {
+    let best: { cx: number; cz: number } | null = null;
+    let bestD = SNAP_CELLS + 0.01;
+    for (const p of this.fitSpots(id)) {
+      if (!p.ok) continue;
+      const d = Math.hypot(p.cx - cx, p.cz - cz);
+      if (d < bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
   private tryPlace(cx: number, cz: number): void {
     const id = this.placing!;
-    const check = place(this.s, this.ch, id, cx, cz, this.scene.map.land);
+    let check = canPlace(this.s, this.ch, id, cx, cz, this.scene.map.land);
+    if (!check.ok && (check.why === 'land' || check.why === 'busy')) {
+      const near = this.snap(id, cx, cz);
+      if (near) {
+        cx = near.cx;
+        cz = near.cz;
+        this.cursor = { cx, cz };
+      }
+    }
+    check = place(this.s, this.ch, id, cx, cz, this.scene.map.land);
     if (check.ok) {
       audio.correct();
       this.lastFail = null;
       this.refreshPanels();
       const d = def(this.ch, id);
       if (!affordableAgain(this.s, d.cost)) this.choose(null);
-      else this.previewAt(cx, cz);
+      else {
+        this.markSpots();
+        this.previewAt(cx, cz);
+      }
     } else {
       audio.retry();
       this.lastFail = { id, why: check.why!, cx, cz };
-      if (this.tut) this.tutNote(this.why(check, id));
-      else this.say('koko', this.why(check, id));
+      this.previewAt(cx, cz);
+      let line = this.why(check, id);
+      if (check.why === 'land' || check.why === 'busy') {
+        const fits = this.fitSpots(id);
+        line += fits.length ? ' The light green squares show every spot where it fits.' : ' There is no free spot for it right now: take something down to make room.';
+        // Fly the camera to the nearest good spot, so it is easy to tap.
+        const near = fits.sort((a, b) => Math.hypot(a.cx - cx, a.cz - cz) - Math.hypot(b.cx - cx, b.cz - cz))[0];
+        if (near) {
+          const size = def(this.ch, id).size ?? 1;
+          this.lp.goal.target.set(near.cx * 2 - 28 + size, 0, near.cz * 2 - 28 + size);
+          this.lp.goal.distance = Math.min(this.lp.goal.distance, 30);
+        }
+      }
+      if (this.tut) this.tutNote(line);
+      else this.say('koko', line);
     }
   }
 
@@ -1583,7 +1661,7 @@ export class Play {
       h('p', {}, LINES.goldenAge(ch.name, chapter.greatWork.toLowerCase())),
       nextName
         ? h('p', { class: 'akb-next' }, icon('map'), LINES.nextOpen(nextName))
-        : h('p', { class: 'akb-next' }, 'You have finished every chapter so far. The Zulu Kingdom and the Maasai are coming next!'),
+        : h('p', { class: 'akb-next' }, icon('map'), allDone(this.save) ? LINES.tradeMapOpen : 'Finish the other chapters to open the Trade Map.'),
       h('div', { class: 'akb-row-btns' }, back, stay),
     );
     audio.levelUp();

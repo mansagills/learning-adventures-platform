@@ -162,3 +162,19 @@ ICONS.tr_door = svg(
   '<rect x="5" y="3" width="14" height="18" rx="1" fill="#8b6a45"/><rect x="5" y="3" width="14" height="18" rx="1" fill="none" stroke="#5e4630" stroke-width="1.2"/>' +
     [7.5, 11, 14.5].map((y) => [8, 11, 14, 17].map((x) => `<path d="M${x - 0.9} ${y + 2}v-1.6a0.9 0.9 0 0 1 1.8 0V${y + 2}z M${x} ${y - 0.4}m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0-1.2 0" fill="#5e4630"/>`).join('')).join(''),
 );
+const BEAD_COLORS = ['#c8372d', '#2f6fb0', '#e2b23c', '#3f8f5a', '#f3efe6', '#2f2a26'];
+ICONS.beads = svg(
+  '<path d="M3 9c4 6 14 6 18 0" stroke="#8b6a45" stroke-width="0.8" fill="none"/>' +
+    [3.5, 6.2, 9, 12, 15, 17.8, 20.5].map((x, i) => `<circle cx="${x}" cy="${9 + Math.sin((x - 3) / 17.5 * Math.PI) * 4.5}" r="1.6" fill="${BEAD_COLORS[i % 6]}"/>`).join(''),
+);
+ICONS.beadwork = svg(
+  '<path d="M3 20a9 10 0 0 1 18 0z" fill="#c9a25a"/><rect x="10.3" y="15.5" width="3.4" height="4.5" fill="#3a281c"/>' +
+    [0, 1, 2, 3].map((i) => `<path d="M${5 + i * 1.5} 3v7" stroke="${BEAD_COLORS[i]}" stroke-width="1.4" stroke-dasharray="1.4 0.6"/>`).join(''),
+);
+ICONS.tr_beads = svg(
+  '<rect x="5" y="3" width="14" height="18" rx="2" fill="#f3efe6"/>' +
+    [0, 1, 2, 3, 4].map((r) => [0, 1, 2, 3].map((c) => `<rect x="${6.5 + c * 2.9}" y="${4.5 + r * 3.2}" width="2.2" height="2.2" rx="1.1" fill="${BEAD_COLORS[(r + c) % 4]}"/>`).join('')).join(''),
+);
+ICONS.tr_collar = svg(
+  '<circle cx="12" cy="12" r="9" fill="none" stroke="#c8372d" stroke-width="2.2"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#2f6fb0" stroke-width="1.8"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="#e2b23c" stroke-width="1.6"/><path d="M9 3.5l3 3 3-3" stroke="#f3efe6" stroke-width="1.4" fill="none"/>',
+);

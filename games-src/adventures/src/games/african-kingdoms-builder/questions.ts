@@ -13,7 +13,7 @@
  * sentences, the fact first, then one plain question.
  */
 
-export type QChapter = 'egypt' | 'kush' | 'aksum' | 'zimbabwe' | 'mali' | 'dogon';
+export type QChapter = 'egypt' | 'kush' | 'aksum' | 'zimbabwe' | 'mali' | 'dogon' | 'zulu' | 'maasai';
 export type Tier = 1 | 2 | 3;
 
 export type Misconception =
@@ -1084,6 +1084,334 @@ export const BANK: Record<QChapter, Record<Tier, QDef[]>> = {
       },
     ],
   },
+  zulu: {
+    1: [
+      {
+        id: 'zu1-where',
+        text: 'Where is the Zulu Kingdom?',
+        choices: [
+          ok('In the green hills of South Africa, near the Indian Ocean'),
+          no('In the Sahara Desert', 'africa-one-land', 'Look around: green hills, a river and woods.'),
+          no('Next to Egypt, on the Nile', 'place-mixup', 'Find the Zulu pin on the map of Africa.'),
+        ],
+        nudge: 'Find the Zulu pin. Is it in the north or the south of Africa?',
+        focus: 'river',
+        model: 'Look at the green hills and the river valley.',
+        explain: 'The Zulu Kingdom grew up in the hills of KwaZulu-Natal, in South Africa, between the mountains and the Indian Ocean.',
+      },
+      {
+        id: 'zu1-ring',
+        text: 'In a Zulu homestead, what is in the middle of the ring of houses?',
+        choices: [
+          ok('The cattle kraal'),
+          no('A pyramid', 'place-mixup', 'Pyramids are in another chapter.'),
+          no('A big market', 'wrong-reason', 'Look at the middle of your homestead.'),
+        ],
+        nudge: 'What did you build first, before the houses could go up?',
+        focus: 'houses',
+        model: 'Look at the houses standing around the kraal.',
+        explain: 'Homes stand in a ring, and the cattle kraal is in the middle. Cattle were the heart of the homestead and of a family’s wealth.',
+      },
+      {
+        id: 'zu1-house',
+        text: 'What is a Zulu beehive house made of?',
+        choices: [
+          ok('Bent sticks, covered with thick grass'),
+          no('Cut stone blocks', 'place-mixup', 'Stone walls are at Great Zimbabwe and Aksum.'),
+          no('Ice', 'africa-one-land', 'It is warm here, with green hills.'),
+        ],
+        nudge: 'Look closely at the roof of a house.',
+        focus: 'houses',
+        model: 'The round roof goes all the way to the ground.',
+        explain: 'A frame of bent sticks is tied together and thatched with thick grass, so the house looks like a beehive.',
+      },
+      {
+        id: 'zu1-winter',
+        text: 'Nothing grows in the fields in winter. What does a family eat?',
+        choices: [
+          ok('Grain saved in the pits, and milk from the cattle'),
+          no('Fresh sorghum from the fields', 'season-mixup', 'Look at the fields in winter.'),
+          no('Nothing until spring', 'wrong-reason', 'Think about what you stored, and what gives food all year.'),
+        ],
+        nudge: 'What did you build to keep grain? What gives food all year?',
+        focus: 'fields',
+        model: 'The grain pits, and the cows in the kraals.',
+        explain: 'Families stored sorghum in pits under the kraal, and cows gave milk all year, often made into thick sour milk called amasi.',
+      },
+    ],
+    2: [
+      {
+        id: 'zu2-pits',
+        text: 'Why did families keep their grain in pits under the cattle kraal?',
+        choices: [
+          ok('The cattle stood on top, so the grain was safe from thieves'),
+          no('Because grain grows better in the dark', 'wrong-reason', 'The grain was already harvested.'),
+          no('Because cows eat the grain', 'wrong-reason', 'Then there would be none left for the family.'),
+        ],
+        nudge: 'Who would try to get past a whole herd of cattle?',
+        focus: 'houses',
+        model: 'Look at the grain pits by the kraal.',
+        explain: 'A sealed pit under the kraal kept grain dry for a long time, and with the cattle standing on top nobody could take it.',
+      },
+      {
+        id: 'zu2-beads',
+        text: 'Glass beads came from traders at the ports. What did Zulu beadwork do?',
+        choices: [
+          ok('The colors and patterns could send a message'),
+          no('It was only used to pay taxes', 'wrong-reason', 'Read the beadwork hut card again.'),
+          no('Nothing: nobody made beadwork here', 'no-writing', 'Look at your beadwork hut.'),
+        ],
+        nudge: 'Read the card for the beadwork hut.',
+        focus: 'town',
+        model: 'Strings of bright beads by the beadwork hut.',
+        explain: 'Each color can carry a meaning, so a beaded piece can say something, like a letter. Zulu beadwork is still made and worn today.',
+      },
+      {
+        id: 'zu2-poets',
+        text: 'How were the stories of the Zulu kings kept?',
+        choices: [
+          ok('Praise poets learned long poems by heart and recited them'),
+          no('Nobody remembered them', 'no-evidence', 'Look at your praise poets’ circle.'),
+          no('They were carved on pyramids', 'place-mixup', 'There are no pyramids here.'),
+        ],
+        nudge: 'What does a praise poet do?',
+        focus: 'town',
+        model: 'The circle where young people learn the poems.',
+        explain: 'A praise poet, an imbongi, recites izibongo: long poems about a king’s deeds. They were learned by heart and passed down.',
+      },
+      {
+        id: 'zu2-trade',
+        text: 'Who did the Zulu Kingdom trade with?',
+        choices: [
+          ok('Neighbors, and traders at ports on the Indian Ocean coast'),
+          no('Nobody: they never met anyone else', 'africa-cut-off', 'Think about where your beads came from.'),
+          no('Only with the Romans', 'place-mixup', 'Look at who came to your trading place.'),
+        ],
+        nudge: 'Where did your glass beads come from?',
+        focus: 'town',
+        model: 'Traders from Port Natal and Delagoa Bay.',
+        explain: 'Traders at Port Natal and Delagoa Bay brought glass beads, brass and cloth, and took cattle hides and ivory.',
+      },
+    ],
+    3: [
+      {
+        id: 'zu3-today',
+        text: 'Do Zulu people still live in South Africa today?',
+        choices: [
+          ok('Yes: millions of people speak isiZulu, and there is still a Zulu king'),
+          no('No, the Zulu people lived only long ago', 'all-in-the-past', 'The Zulu pin on the map says “still lives on today”.'),
+          no('No, they all moved to Europe', 'wrong-reason', 'Look at the timeline on the map.'),
+        ],
+        nudge: 'Look at the Zulu pin on the timeline.',
+        focus: 'town',
+        model: 'Homesteads like yours still stand in KwaZulu-Natal.',
+        explain: 'isiZulu is the language spoken in the most homes in South Africa, and the Zulu Kingdom still has a king today.',
+      },
+      {
+        id: 'zu3-pattern',
+        text: 'How do archaeologists know that farmers here kept grain under the kraal long ago?',
+        choices: [
+          ok('They dug up old villages and found grain pits inside the kraals'),
+          no('A movie showed it', 'no-evidence', 'A movie is not evidence. What would people find in the ground?'),
+          no('Nobody can know', 'no-evidence', 'Think about what is left behind in the ground.'),
+        ],
+        nudge: 'What would be left in the ground after a thousand years?',
+        focus: 'houses',
+        model: 'Look at the grain pits by the kraal.',
+        explain: 'Archaeologists dug up farming villages across southern Africa, some over a thousand years old, and found the kraal in the middle with grain pits inside.',
+      },
+      {
+        id: 'zu3-capital',
+        text: 'How do we know uMgungundlovu, King Dingane’s capital, had more than a thousand houses?',
+        choices: [
+          ok('Archaeologists found the floors of the houses, and visitors wrote about it'),
+          no('Someone guessed', 'no-evidence', 'A guess is not evidence.'),
+          no('The houses are all still standing from that time', 'wrong-reason', 'Grass houses don’t last 200 years.'),
+        ],
+        nudge: 'What is left of a grass house after it is gone?',
+        focus: 'wonder',
+        model: 'Look at the rings of houses in the royal homestead.',
+        explain: 'The hard clay floors of the houses were found in the ground, and people who visited the king wrote down what they saw. Some houses have been built again there.',
+      },
+      {
+        id: 'zu3-oral',
+        text: 'Praise poems were spoken, not written. Can they still teach us about the past?',
+        choices: [
+          ok('Yes: they were passed down carefully, and historians study them'),
+          no('No, only writing counts as history', 'no-writing', 'Think about the griots, like Jeli Awa.'),
+          no('No, nobody remembers them now', 'all-in-the-past', 'Praise poets still perform today.'),
+        ],
+        nudge: 'Think about Jeli Awa. How does a griot keep history?',
+        focus: 'town',
+        model: 'The praise poets’ circle in your town.',
+        explain: 'Spoken history like praise poems was learned word for word and passed down. Historians compare it with what archaeologists find.',
+      },
+    ],
+  },
+  maasai: {
+    1: [
+      {
+        id: 'ma1-where',
+        text: 'Where do the Maasai live?',
+        choices: [
+          ok('On the grasslands of Kenya and Tanzania, in East Africa'),
+          no('In the cold mountains of the far north', 'place-mixup', 'Find the Maasai pin on the map of Africa.'),
+          no('In a city by the Nile', 'place-mixup', 'Look around: open grassland and acacia trees.'),
+        ],
+        nudge: 'Find the Maasai pin. Is it in the east or the west of Africa?',
+        focus: 'fields',
+        model: 'Look at the open grassland and the flat-topped acacia trees.',
+        explain: 'The Maasai live in East Africa, on the grasslands of southern Kenya and northern Tanzania.',
+      },
+      {
+        id: 'ma1-food',
+        text: 'What gives a Maasai family most of its food?',
+        choices: [
+          ok('Their cattle, with milk every day'),
+          no('Big fields of rice', 'place-mixup', 'Rice grows in the Mali chapter.'),
+          no('Fish from the sea', 'place-mixup', 'There is no sea here.'),
+        ],
+        nudge: 'What did you build to make food?',
+        focus: 'fields',
+        model: 'Look at the cows in the kraals.',
+        explain: 'Cattle give milk every day, and sometimes meat. For the Maasai, cattle are food, wealth and a big part of life.',
+      },
+      {
+        id: 'ma1-grass',
+        text: 'What happens if there are too many cattle for the grass?',
+        choices: [
+          ok('The grass is eaten faster than it grows, and the cows give less milk'),
+          no('More cattle always means more milk', 'more-is-better', 'Watch the grass meter when you add kraals.'),
+          no('The grass grows faster', 'wrong-reason', 'Cows eat grass. Look at the grass meter.'),
+        ],
+        nudge: 'Look at the grass meter at the top. What made it go down?',
+        focus: 'woods',
+        model: 'Look at the grass around your kraals.',
+        explain: 'Each herd eats grass. If there are too many cows, the grass runs out and the cows give no milk. Herders balance the herd with the grass.',
+      },
+      {
+        id: 'ma1-dry',
+        text: 'In the dry season the river stops flowing. Where do people find water?',
+        choices: [
+          ok('They dig water holes in the sandy riverbed'),
+          no('There is no water anywhere', 'wrong-reason', 'Look at your water holes.'),
+          no('It rains every day in the dry season', 'season-mixup', 'Think about the name of the season.'),
+        ],
+        nudge: 'What did you build by the riverbed?',
+        focus: 'river',
+        model: 'Look at the dry riverbed and the water holes.',
+        explain: 'When the river runs dry, water is still under the sand. People dig water holes to reach it.',
+      },
+    ],
+    2: [
+      {
+        id: 'ma2-camps',
+        text: 'Why do young men take some of the cattle to dry-season camps far away?',
+        choices: [
+          ok('So the grass near home can rest and grow back'),
+          no('Because cattle like long walks', 'wrong-reason', 'Think about the grass meter.'),
+          no('To sell all the cattle', 'wrong-reason', 'The cattle come back.'),
+        ],
+        nudge: 'What happened to the grass meter after you built a camp?',
+        focus: 'woods',
+        model: 'Look at the camp out on the far grassland.',
+        explain: 'Moving cattle to far grazing gives the grass near home time to grow back, so there is grass again when the herds return.',
+      },
+      {
+        id: 'ma2-enkang',
+        text: 'Why is an enkang surrounded by a fence of thorny branches?',
+        choices: [
+          ok('To keep the cattle safe from lions at night'),
+          no('To keep the rain out', 'wrong-reason', 'Rain falls through a fence.'),
+          no('Because there were no other plants', 'wrong-reason', 'Think about who would want to get to the cattle.'),
+        ],
+        nudge: 'Which wild animals live on the grassland?',
+        focus: 'houses',
+        model: 'Look at the thorn fence around the kraals.',
+        explain: 'At night the cattle sleep inside the thorn fence, with the houses around them, safe from lions and hyenas.',
+      },
+      {
+        id: 'ma2-trade',
+        text: 'Maasai herders traded milk and leather with farmers. What did the farmers give?',
+        choices: [
+          ok('Grain that keeps for the dry months'),
+          no('Nothing: the Maasai never traded', 'africa-cut-off', 'Look at who came to your market.'),
+          no('Iron pyramids', 'wrong-reason', 'There is no such thing.'),
+        ],
+        nudge: 'Look at the trade offers at your market.',
+        focus: 'town',
+        model: 'Farmers from the hills, and traders from the coast.',
+        explain: 'Herders and farmers swapped what each had: milk, leather and cattle for grain. Beads came from traders on the coast.',
+      },
+      {
+        id: 'ma2-beads',
+        text: 'What can the colors of Maasai beadwork mean?',
+        choices: [
+          ok('Each color has a meaning, like red for bravery'),
+          no('Nothing: the colors are random', 'wrong-reason', 'Read the beadwork card again.'),
+          no('They show how many fish someone caught', 'place-mixup', 'The Maasai keep cattle, not fishing boats.'),
+        ],
+        nudge: 'Read the card for the beadwork.',
+        focus: 'town',
+        model: 'The bright collars on the beadwork mat.',
+        explain: 'In Maasai beadwork, colors have meanings: red can stand for bravery, blue for the sky and the rain. A collar can show something about the person who wears it.',
+      },
+    ],
+    3: [
+      {
+        id: 'ma3-today',
+        text: 'Do the Maasai still live on the grasslands today?',
+        choices: [
+          ok('Yes: many Maasai families still keep cattle there'),
+          no('No, the Maasai lived only long ago', 'all-in-the-past', 'The Maasai pin on the map says “still lives on today”.'),
+          no('No, the grasslands are all cities now', 'wrong-reason', 'Look at the timeline on the map.'),
+        ],
+        nudge: 'Look at the Maasai pin on the timeline.',
+        focus: 'town',
+        model: 'Enkangs like yours are still built today.',
+        explain: 'Many Maasai families still herd cattle, often alongside school and other work, and many run conservancies for wildlife.',
+      },
+      {
+        id: 'ma3-science',
+        text: 'How do we know that moving herds can keep grass healthy?',
+        choices: [
+          ok('Scientists measured the grass where herds moved and where they stayed'),
+          no('Cows told us', 'no-evidence', 'That is a joke, not evidence.'),
+          no('Nobody can know', 'no-evidence', 'Think about how you could test it.'),
+        ],
+        nudge: 'How could you test which kind of grazing is better?',
+        focus: 'woods',
+        model: 'Compare the grass near home with the grass near a camp.',
+        explain: 'Scientists compared grassland where herds moved on with grassland where they stayed, and measured how the grass grew back.',
+      },
+      {
+        id: 'ma3-wildlife',
+        text: 'Zebras and giraffes share the land with Maasai cattle. How do Maasai communities help wildlife today?',
+        choices: [
+          ok('They run conservancies, where cattle and wild animals share protected land'),
+          no('They chased all the wild animals away long ago', 'wrong-reason', 'Wildlife is still there today.'),
+          no('Only people from outside Africa protect the wildlife', 'outsiders-built', 'Read the Golden Age card again.'),
+        ],
+        nudge: 'Read the Golden Age card again.',
+        focus: 'fields',
+        model: 'Look at the grassland and the acacia trees.',
+        explain: 'In conservancies around the Maasai Mara, Maasai landowners protect the land for wildlife, earn money from visitors and still graze cattle.',
+      },
+      {
+        id: 'ma3-oral',
+        text: 'The Maasai history was mostly spoken, not written. How do elders pass it on?',
+        choices: [
+          ok('By telling stories, songs and laws to the young people'),
+          no('They don’t: the past is forgotten', 'no-writing', 'Look at your elders’ council.'),
+          no('By carving it on stone pillars', 'place-mixup', 'Stone pillars are at Aksum.'),
+        ],
+        nudge: 'What happens at the elders’ council?',
+        focus: 'town',
+        model: 'The elders teaching young people.',
+        explain: 'Elders teach young people the history, songs and laws by telling them, so knowledge is passed down without writing.',
+      },
+    ],
+  },
 };
 
 /** The talk-it-through question at the end of each chapter (pick the best reason). */
@@ -1165,6 +1493,32 @@ export const DEBRIEFS: Record<QChapter, QDef> = {
     focus: 'houses',
     model: 'Granaries by the cliff, and rock pools on the plateau.',
     explain: 'The Dogon plan ahead: millet that needs little rain, granaries that keep it for a long time, and water saved for the dry months.',
+  },
+  zulu: {
+    id: 'zu-debrief',
+    text: 'Talk it through: what made a Zulu homestead strong?',
+    choices: [
+      ok('Cattle and sorghum fed the family, and grain in the pits lasted through winter'),
+      no('It never needed food in winter', 'season-mixup', 'Remember the winter, when nothing grows.'),
+      no('People from far away fed them', 'outsiders-built', 'Think about who grew the food in your town.'),
+    ],
+    nudge: 'Think back: what fed your homestead all year?',
+    focus: 'houses',
+    model: 'The kraals, the fields and the grain pits.',
+    explain: 'Cattle gave milk all year, sorghum grew in the summer rains, and grain pits under the kraal kept food for the winter. The kraal was the heart of it all.',
+  },
+  maasai: {
+    id: 'ma-debrief',
+    text: 'Talk it through: how did your herders keep the cattle fed all year?',
+    choices: [
+      ok('They kept the herd the right size and moved cattle so the grass could grow back'),
+      no('They added more and more cattle', 'more-is-better', 'Remember what happened to the grass.'),
+      no('The grass grew the same in every season', 'season-mixup', 'Remember the dry season.'),
+    ],
+    nudge: 'Think back: what happened to the grass meter, and what helped?',
+    focus: 'woods',
+    model: 'The kraals, the camps and the grass meter.',
+    explain: 'Herders balance the herd with the grass, and move cattle to far camps in the dry season, so the grass near home can grow back.',
   },
 };
 

@@ -401,6 +401,128 @@ export const DOGON_MAP: ChapterMap = {
   },
 };
 
+// ── The Zulu Kingdom: rolling green hills with a river valley ─────────────
+
+export function zuluRiverX(z: number): number {
+  return 14 + 3 * Math.sin(z * 0.09 + 1);
+}
+const ZULU_RIVER = 1.2;
+const ZULU_VALLEY = 6;
+
+function zuluWoods(x: number, z: number): boolean {
+  const dx = Math.abs(x - zuluRiverX(z));
+  const n = Math.sin(x * 0.29 + 0.5) + Math.sin(z * 0.33 + 1.2) + Math.sin((x + z) * 0.17);
+  const home = Math.abs(x + 4) < 11 && Math.abs(z) < 11; // the open hills around the first homestead
+  const royal = x > -24 && x < -8 && z > 6 && z < 20; // where the royal homestead goes
+  return dx > ZULU_VALLEY + 1.5 && n > 1.15 && !home && !royal;
+}
+
+export function zuluZone(x: number, z: number): string {
+  const dx = Math.abs(x - zuluRiverX(z));
+  if (dx < ZULU_RIVER) return 'river';
+  if (dx < ZULU_VALLEY) return 'valley';
+  if (zuluWoods(x, z)) return 'woods';
+  return 'grass';
+}
+
+export function zuluHeight(x: number, z: number): number {
+  const dx = Math.abs(x - zuluRiverX(z));
+  if (dx < ZULU_RIVER) return -0.7 + (dx / ZULU_RIVER) * 0.6;
+  const hills = 0.55 + 0.45 * (Math.sin(x * 0.13 + 0.7) + Math.sin(z * 0.11 + 2)) * 0.5 + noise(x * 0.5, z * 0.5) * 0.08;
+  return 0.02 + hills * smooth((dx - ZULU_RIVER) / 9);
+}
+
+export const ZULU_MAP: ChapterMap = {
+  heightAt: zuluHeight,
+  zoneAt: zuluZone,
+  waterLevel: (s) => (s === 'summer' ? -0.22 : -0.38),
+  woods: zuluWoods,
+  land(rule, x, z) {
+    const zone = zuluZone(x, z);
+    const dx = Math.abs(x - zuluRiverX(z));
+    switch (rule) {
+      case 'fertile':
+        return zone === 'valley' && dx > 1.6;
+      case 'riverbank':
+        return zone === 'valley' && dx < 3;
+      case 'dry':
+      case 'homestead':
+        return zone === 'grass';
+      case 'forest-edge':
+        return zone === 'grass' && besides(x, z, zuluWoods);
+      default:
+        return false;
+    }
+  },
+};
+
+// ── The Maasai: open grassland with a sandy riverbed that runs dry ─────────
+
+export function maasaiRiverZ(x: number): number {
+  return -12 + 2.2 * Math.sin(x * 0.1 + 0.3);
+}
+const MAASAI_BED = 1.4;
+const MAASAI_BANK = 4;
+
+/** Where the long grass grows (it is eaten down and grows back: the chapter's "woods"). */
+function maasaiGrass(x: number, z: number): boolean {
+  const n = Math.sin(x * 0.37 + 0.2) + Math.sin(z * 0.41 + 1.1) + Math.sin((x - z) * 0.21);
+  return Math.abs(z - maasaiRiverZ(x)) > MAASAI_BANK && n > -0.4;
+}
+
+/** Acacia trees dotted over the grassland (scenery). */
+export const ACACIAS: Array<{ x: number; z: number }> = [
+  { x: -20, z: -2 },
+  { x: -9, z: 9 },
+  { x: 4, z: -4 },
+  { x: 22, z: 12 },
+  { x: -16, z: 20 },
+  { x: 9, z: 22 },
+  { x: 24, z: -6 },
+  { x: -24, z: 12 },
+  { x: -4, z: -20 },
+  { x: 16, z: -22 },
+];
+
+export function maasaiZone(x: number, z: number): string {
+  const dz = Math.abs(z - maasaiRiverZ(x));
+  if (dz < MAASAI_BED) return 'riverbed';
+  if (dz < MAASAI_BANK) return 'bank';
+  return 'savanna';
+}
+
+export function maasaiHeight(x: number, z: number): number {
+  const dz = Math.abs(z - maasaiRiverZ(x));
+  if (dz < MAASAI_BED) return -0.55 + (dz / MAASAI_BED) * 0.4;
+  const plain = 0.1 + 0.25 * smooth((dz - MAASAI_BED) / 5) + noise(x * 0.4, z * 0.4) * 0.12;
+  // A low hill far to the south-west, toward the mountains.
+  const hill = Math.max(0, 1 - Math.hypot(x + 22, z - 22) / 12);
+  return plain + 1.6 * smooth(hill);
+}
+
+/** How high the river runs in each season (it runs dry in the dry season). */
+export const MAASAI_WATER: Record<string, number> = { longrains: -0.3, dry: -1.2, shortrains: -0.42 };
+
+export const MAASAI_MAP: ChapterMap = {
+  heightAt: maasaiHeight,
+  zoneAt: maasaiZone,
+  waterLevel: (s) => MAASAI_WATER[s] ?? -0.42,
+  woods: maasaiGrass,
+  land(rule, x, z) {
+    const zone = maasaiZone(x, z);
+    switch (rule) {
+      case 'riverbank':
+        return zone === 'bank';
+      case 'dry':
+      case 'homestead':
+      case 'forest-edge':
+        return zone === 'savanna' && ACACIAS.every((a) => Math.hypot(a.x - x, a.z - z) > 1.2);
+      default:
+        return false;
+    }
+  },
+};
+
 export const MAPS: Record<ChapterDef['id'], ChapterMap> = {
   egypt: EGYPT_MAP,
   kush: KUSH_MAP,
@@ -408,4 +530,6 @@ export const MAPS: Record<ChapterDef['id'], ChapterMap> = {
   zimbabwe: ZIMBABWE_MAP,
   mali: MALI_MAP,
   dogon: DOGON_MAP,
+  zulu: ZULU_MAP,
+  maasai: MAASAI_MAP,
 };

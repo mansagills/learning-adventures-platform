@@ -4,7 +4,7 @@
  * can be unit tested and every chapter can be checked to be winnable.
  */
 
-export type ResId = 'food' | 'water' | 'wood' | 'brick' | 'stone' | 'papyrus' | 'iron' | 'coins' | 'gold' | 'salt' | 'books';
+export type ResId = 'food' | 'water' | 'wood' | 'brick' | 'stone' | 'papyrus' | 'iron' | 'coins' | 'gold' | 'salt' | 'books' | 'beads';
 export type Res = Partial<Record<ResId, number>>;
 
 /** Where a building may go. Each chapter's map decides what each rule means. */
@@ -15,7 +15,8 @@ export type PlaceRule =
   | 'rock' // stone to quarry
   | 'slope' // hillsides (Aksum terraces)
   | 'forest-edge' // next to the woods
-  | 'cliff'; // the rocky slope at the foot of a cliff (the Dogon build their villages here)
+  | 'cliff' // the rocky slope at the foot of a cliff (the Dogon build their villages here)
+  | 'homestead'; // open grassland in a ring around a cattle kraal (a Zulu homestead)
 
 export type BuildingId =
   | 'house'
@@ -39,7 +40,8 @@ export type BuildingId =
   | 'market'
   | 'goldmine'
   | 'fishers'
-  | 'copyist';
+  | 'copyist'
+  | 'beadwork';
 
 export interface BuildingDef {
   id: BuildingId;
@@ -99,6 +101,8 @@ export interface Milestone {
   buildings?: Partial<Record<BuildingId, number>>;
   trades?: number;
   wonder?: boolean;
+  /** The woods (or the grass) must be at least this full (0..1). */
+  forest?: number;
   /** Story card earned on reaching it. */
   card: { title: string; text: string; evidence: string };
 }
@@ -126,7 +130,7 @@ export interface ChapterEvent {
 }
 
 export interface ChapterDef {
-  id: 'egypt' | 'kush' | 'aksum' | 'zimbabwe' | 'mali' | 'dogon';
+  id: 'egypt' | 'kush' | 'aksum' | 'zimbabwe' | 'mali' | 'dogon' | 'zulu' | 'maasai';
   name: string;
   resources: ResId[];
   seasons: SeasonDef[];
@@ -171,6 +175,10 @@ export interface ChapterDef {
   forestRegrow?: number;
   /** Iron tools: farms make this much more while there is iron (Kush). */
   ironTools?: number;
+  /** Season id to regrowth multiplier for the woods (missing = 1). */
+  forestRegrowSeasons?: Record<string, number>;
+  /** The woods number is really the grass the herds eat (the Maasai). */
+  forestIsGrass?: boolean;
 }
 
 export interface Placed {

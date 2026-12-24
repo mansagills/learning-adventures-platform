@@ -22,10 +22,30 @@ import {
   toguNa,
   zimGranary,
 } from './buildings2';
+import {
+  acaciaTree,
+  beadworkHut,
+  beehiveHouse,
+  branchPile,
+  dryCamp,
+  enkajiHouse,
+  grainPit,
+  grassTuft,
+  greatEnkang,
+  maasaiBeadwork,
+  poetsCircle,
+  royalHomestead,
+  thornKraal,
+  waterHole,
+  waterPots,
+  zuluKraal,
+  zuluTree,
+} from './buildings3';
 import type { BuildingId, ChapterDef } from './types';
 
 /**
- * Low-poly models of every building, built in code (part 2's are in buildings2.ts).
+ * Low-poly models of every building, built in code (part 2's are in buildings2.ts,
+ * part 3's in buildings3.ts).
  * `buildingModel` picks the right one for a chapter (a Kush house is a round
  * house; an Aksum house is stone with wooden beam ends). One grid cell is 2
  * units across.
@@ -585,6 +605,8 @@ export function cropStage(ch: ChapterDef, season: string): Stage {
   if (ch.id === 'zimbabwe') return season === 'rainy' ? 'green' : 'gold';
   if (ch.id === 'mali') return season === 'flood' ? 'green' : season === 'harvest' ? 'gold' : 'none';
   if (ch.id === 'dogon') return season === 'rains' ? 'green' : season === 'cool' ? 'gold' : 'none';
+  if (ch.id === 'zulu') return season === 'spring' ? 'green' : season === 'summer' ? 'gold' : 'none';
+  if (ch.id === 'maasai') return season === 'dry' ? 'gold' : 'green';
   return season === 'kiremt' ? 'green' : 'gold';
 }
 
@@ -623,8 +645,39 @@ function part2Model(ch: 'zimbabwe' | 'mali' | 'dogon', id: BuildingId, seed: num
   }
 }
 
+function part3Model(ch: 'zulu' | 'maasai', id: BuildingId, seed: number, stage: Stage): THREE.Group {
+  const zulu = ch === 'zulu';
+  switch (id) {
+    case 'house':
+      return zulu ? beehiveHouse(seed) : enkajiHouse(seed);
+    case 'field':
+      return zulu ? sorghumField(stage, seed) : thornKraal(seed, stage === 'green' ? 1 : 0);
+    case 'cattle':
+      return zuluKraal(seed);
+    case 'granary':
+      return grainPit(seed);
+    case 'well':
+      return zulu ? waterPots() : waterHole(stage === 'green' ? 1 : 0);
+    case 'woodcutter':
+      return zulu ? woodcutter() : branchPile();
+    case 'nursery':
+      return zulu ? nursery(seed) : dryCamp(seed);
+    case 'square':
+      return zulu ? square(0x8a6a48, K.cloth) : square(0xb59a6a, K.cloth);
+    case 'beadwork':
+      return zulu ? beadworkHut(seed) : maasaiBeadwork();
+    case 'market':
+      return zulu ? market(K.ochre, K.clothBlue) : market(K.cloth, K.clothBlue);
+    case 'school':
+      return zulu ? poetsCircle(seed) : poetsCircle(seed + 3);
+    default:
+      return buildingModel('kush', id, seed, stage);
+  }
+}
+
 export function buildingModel(ch: ChapterDef['id'], id: BuildingId, seed: number, stage: Stage): THREE.Group {
   if (ch === 'zimbabwe' || ch === 'mali' || ch === 'dogon') return part2Model(ch, id, seed, stage);
+  if (ch === 'zulu' || ch === 'maasai') return part3Model(ch, id, seed, stage);
   const egypt = ch === 'egypt';
   const kush = ch === 'kush';
   switch (id) {
@@ -672,6 +725,8 @@ export function buildingModel(ch: ChapterDef['id'], id: BuildingId, seed: number
       return fishingCamp();
     case 'copyist':
       return copyistHouse();
+    case 'beadwork':
+      return beadworkHut(seed);
   }
 }
 
@@ -686,15 +741,20 @@ export function wonderModel(ch: ChapterDef['id'], progress: number, levels: numb
   if (ch === 'zimbabwe') return greatEnclosure(progress, levels);
   if (ch === 'mali') return djenneMosque(progress, levels);
   if (ch === 'dogon') return toguNa(progress, levels);
+  if (ch === 'zulu') return royalHomestead(progress, levels);
+  if (ch === 'maasai') return greatEnkang(progress, levels);
   return stelae(progress, levels);
 }
 
-/** Trees for the woods: acacias in Kush, junipers and olives in Aksum, miombo at Great Zimbabwe, acacias in Mali, baobabs by the Dogon cliff. */
+/** Trees for the woods: acacias in Kush, junipers and olives in Aksum, miombo at Great Zimbabwe, acacias in Mali, baobabs by the Dogon cliff, broadleaf trees in Zulu country, and tufts of long grass for the Maasai herds. */
+export { acaciaTree };
 export function woodsTree(ch: ChapterDef['id'], seed: number): THREE.Group {
   const r = rand(seed);
   if (ch === 'zimbabwe') return miomboTree(seed);
   if (ch === 'mali') return sahelTree(seed);
   if (ch === 'dogon') return baobab(seed);
+  if (ch === 'zulu') return zuluTree(seed);
+  if (ch === 'maasai') return grassTuft(seed);
   if (ch === 'kush')
     return new ModelBuilder()
       .cyl(C.woodDark, 0.05, 0.08, 1.1, 5, { rz: (r() - 0.5) * 0.3 })

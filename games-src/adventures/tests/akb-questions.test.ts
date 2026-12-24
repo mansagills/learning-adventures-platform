@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BANK, DEBRIEFS, MISCONCEPTION_LABEL, debrief, makeQuestion, type QChapter, type QDef, type Tier } from '../src/games/african-kingdoms-builder/questions';
 
-const CHAPTERS: QChapter[] = ['egypt', 'kush', 'aksum', 'zimbabwe', 'mali', 'dogon'];
+const CHAPTERS: QChapter[] = ['egypt', 'kush', 'aksum', 'zimbabwe', 'mali', 'dogon', 'zulu', 'maasai'];
 const TIERS: Tier[] = [1, 2, 3];
 const all = (): QDef[] => [...CHAPTERS.flatMap((c) => TIERS.flatMap((t) => BANK[c][t])), ...Object.values(DEBRIEFS)];
 
