@@ -10,6 +10,8 @@ export const PEOPLE = {
   amara: { name: 'Keeper Amara', role: 'Keeper of the Word Book', voice: 200 },
   ravi: { name: 'Ravi', role: 'Guide of the Meadow Margins', voice: 160 },
   mei: { name: 'Mei', role: 'Guide of Whisper Woods', voice: 240 },
+  joaquin: { name: 'Joaquín', role: 'Guide of Inkwell Lake', voice: 180 },
+  sela: { name: 'Dr. Sela', role: 'Keeper of the Crystal Library', voice: 210 },
   rook: { name: 'Rook', role: 'Creature collector', voice: 260 },
   quill: { name: 'Quill', role: 'Ink sprite', voice: 330 },
 } as const;
@@ -40,14 +42,19 @@ export const AFTER_HATCH = (nick: string) => [
 export const CONTROLS_TIP_KEYS = 'Walk with the arrow keys or WASD. Press Space to talk. Press B for the Word Book. You can also click where you want to go.';
 export const CONTROLS_TIP_TOUCH = 'Tap where you want to go, or use the arrows. Tap the button above someone to talk. The Book button opens your Word Book.';
 
-/** What Keeper Amara says on later visits, depending on how far you are. */
-export function amaraHint(beaten: TrainerId[], owned: number): string {
+/** What Keeper Amara says on later visits, depending on how far you are. `all` is how many creatures there are. */
+export function amaraHint(beaten: TrainerId[], owned: string[], all: number): string {
   if (!beaten.includes('ravi')) return 'Ravi is waiting in the Meadow Margins, just east of camp. Battle in the tall grass first if you want more friends on your team.';
   if (!beaten.includes('rook-gate')) return 'Rook is standing in the gap in the pencil fence. Rook loves a battle, and you need to get past to reach Whisper Woods.';
   if (!beaten.includes('mei')) return 'Whisper Woods is past the pencil fence. Mei, the woods guide, has the second Story Book page.';
-  if (!beaten.includes('rook-end')) return 'Rook went ahead to the edge of the woods, where the story is not drawn yet. Bring your best team!';
-  return owned >= 9
-    ? 'You have met every creature in the Meadow Margins and Whisper Woods. Keep battling to master all your words.'
+  if (!beaten.includes('rook-end')) return 'Rook went ahead to the edge of the woods, where the next page is still blank. Bring your best team!';
+  if (!beaten.includes('joaquin')) return 'The blank page folded away! Past the woods is Inkwell Lake. Joaquín, the lake guide, has the third Story Book page.';
+  if (!beaten.includes('rook-lake')) return 'Rook is on the bridge at the far side of the lake. Win to cross into the Crystal Library.';
+  if (!beaten.includes('sela')) return 'Dr. Sela keeps the Crystal Library, over the lake bridge. She has the last Story Book page.';
+  if (!beaten.includes('rook-summit')) return 'With all four pages, the book door on the hill is open. Climb Lexicon Summit: Rook is waiting for the Word Festival battle.';
+  if (!owned.includes('thesaurex')) return 'Thesaurex is waiting on top of its book stack on Lexicon Summit. It has five bond words for you to learn.';
+  return owned.length >= all
+    ? 'You have befriended every creature in the Inkwood! Keep battling to master all your words.'
     : 'Some creatures are shy. Answer cleanly in battles (right the first time, with no hint) to fill your Rare Glow, and a shy one will come out.';
 }
 
@@ -85,14 +92,50 @@ export const TRAINER_LINES: Record<TrainerId, TrainerLines> = {
   },
   'rook-end': {
     notYet: 'You found me! But beat Mei first. The woods guide does not like being skipped.',
-    before: ['This is where the story stops. Look, the paper is not even drawn yet!', 'I brought my three best creatures. One more battle: winner gets to say they were first to the edge of the story!'],
-    after: ['You did it. You are a real word collector.', 'Keeper Amara says the path to Inkwell Lake is still being written. When it is, I will race you there!'],
-    again: 'The path to Inkwell Lake is still being written. Until then, let us both train!',
+    before: ['This is where the story stops. Look, the next page is still blank!', 'I brought my three best creatures. Win, and maybe the page will turn for you. Ready?'],
+    after: ['You did it. You are a real word collector.', 'Look! The blank page is folding away. The story goes on, and there is a lake on the other side. I am racing you there!'],
+    again: 'Inkwell Lake is past the folded page. See you there!',
     lost: 'Close one! Rest up and try again. I will be right here.',
+  },
+  joaquin: {
+    notYet: '¡Hola! The page only just opened. Beat Rook at the edge of the woods first, then come and battle me.',
+    before: ['¡Hola! I am Joaquín, guide of Inkwell Lake. This whole lake is ink, so mind your step on the dock.', 'Lake creatures are patient and steady. Let us see if your words can make a splash. Battle?'],
+    after: ['¡Qué bien! Your words were sharp as a crab’s claw.', 'This page washed up on the shore. It is the third page of the Story Book. Keep it safe.'],
+    again: 'Walk through the reeds. A Glimmoth only comes out for collectors with a full Rare Glow.',
+    lost: 'The lake will wait. Rest at camp and come back with your team.',
+  },
+  'rook-lake': {
+    notYet: 'You made it! But Joaquín is the lake guide. Battle Joaquín first, then me.',
+    before: ['I got here first! This bridge goes to the Crystal Library.', 'New team, new words. Battle for the bridge?'],
+    after: ['Okay, okay, the bridge is yours.', 'I heard the top of the hill has a door that only opens with four Story Book pages. I am going to find it first!'],
+    again: 'The Crystal Library is over the bridge. Dr. Sela knows everything about words!',
+    lost: 'Ha! Rest up and come back. I will keep the bridge warm for you.',
+  },
+  sela: {
+    notYet: 'Hello there. You will need to get past Rook on the bridge first.',
+    before: ['Welcome to the Crystal Library. I am Dr. Sela Mataele, and I keep the oldest words here, written on scrolls.', 'Old words are strong words. Will you battle with me?'],
+    after: ['Splendid. You read every word with care.', 'Here is the fourth page. With all four, the book door in the arch will open, and Lexicon Summit will be yours to climb.'],
+    again: 'A Tomebeak reads in the quietest corner of the library. It is very shy, so fill your Rare Glow first.',
+    lost: 'Every great reader starts again sometimes. Rest at camp and come back.',
+  },
+  'rook-summit': {
+    notYet: 'You need all four Story Book pages to come up here!',
+    before: ['The Word Festival is starting! Look at all the lanterns.', 'This is my whole team, my very best. One last battle, collector to collector?'],
+    after: ['That was the best battle ever. You are the greatest collector in the Inkwood!', 'Look up there. Thesaurex is waking up on its book stack. I think it wants to meet you.'],
+    again: 'Happy Word Festival! Want a rematch? I never get tired of battling you.',
+    lost: 'So close! Rest at camp and come back up. The festival will wait for you.',
   },
 };
 
-/** The Story Book pages found in half 1. */
+/** Thesaurex at the top of Lexicon Summit (Quill tells you about it). */
+export const THESAUREX = {
+  asleep: 'That is Thesaurex, the legendary word creature, asleep on its book stack. Rook is waiting for the Word Festival battle first.',
+  before: ['A giant made of books opens one eye. It is Thesaurex, the legendary word creature!', 'Every book in its body holds a different word for the same thing. It wants to see how many words you know.'],
+  ask: 'Battle Thesaurex? Win, and it will teach you its five bond words.',
+  lost: 'Thesaurex settles back onto its books with a sleepy rumble. It will wait for you.',
+};
+
+/** The Story Book pages: one from each guide. */
 export const STORY_PAGES: Record<number, { title: string; text: string[] }> = {
   1: {
     title: 'Page 1: The first word',
@@ -110,13 +153,41 @@ export const STORY_PAGES: Record<number, { title: string; text: string[] }> = {
       'The Keepers wrote the story onward, page by page. But the last pages were never finished, and the edge of the woods is still blank paper.',
     ],
   },
+  3: {
+    title: 'Page 3: The lake of ink',
+    text: [
+      'The Keepers needed more ink to keep writing, so they dug a lake and filled it from the Inkwell.',
+      'Ink that sits still for a long time grows calm and deep. The creatures of the lake learned slow, patient words, and a crab folded from a lost letter taught them to be brave.',
+      'Across the water, a bridge led to a hill where the oldest words were kept.',
+    ],
+  },
+  4: {
+    title: 'Page 4: The library of light',
+    text: [
+      'To keep every word safe, the Keepers built a library of crystal. Light shining through its shelves came out as rainbows.',
+      'The oldest words came to live there, written on scrolls that could unroll for miles.',
+      'At the top of the hill, a door shaped like a book waits for four pages. Only a collector who has learned from every guide can open it, and climb to where Thesaurex sleeps.',
+    ],
+  },
 };
 
-/** Said when the half-1 ending is reached. */
+/** Said when Rook is beaten at the woods' edge and the blank page folds away. */
+export const PAGE_TURNS = [
+  'The page is folding away! The story is writing itself onward.',
+  'Past the woods is Inkwell Lake. Joaquín, the lake guide, has the next Story Book page.',
+];
+
+/** Said when the fourth page is found: the arch opens and the Word Festival begins. */
+export const FESTIVAL = [
+  'All four pages! The book door in the stone arch is swinging open.',
+  'Lexicon Summit is up the hill, past the Crystal Library. The lanterns are lit: the Word Festival is starting!',
+];
+
+/** Said when Thesaurex joins your team: the end of the story. */
 export const ENDING = [
-  'You beat Rook at the edge of the story! Every creature in the Meadow Margins and Whisper Woods knows your name now.',
-  'The path to Inkwell Lake is still being written. When it is ready, Joaquín will meet you at the lake.',
-  'Until then, keep battling to master your words and fill the Word Book.',
+  'Thesaurex joined your team! With the last bond word, the final page of the Inkwood is written.',
+  'All of the Inkwood is celebrating the Word Festival, and you are the guest of honor.',
+  'Keep collecting and mastering words. Every creature you have not befriended yet is still out there in the grass.',
 ];
 
 /** Quill's one-time tips. */
@@ -127,6 +198,9 @@ export const QUILL_TIPS = {
   glowFull: 'Your Rare Glow is full! Something shy is rustling in the tall grass.',
   mastered: 'You mastered a word! A gold star is next to it in the Word Book. Words you have mastered come up less, so you get new words to learn.',
   grew: 'Rare creatures grow! When you master one of their words, they learn a harder one. Look in the Word Book to see what comes next.',
+  lake: 'Inkwell Lake! Lake creatures hide in the reeds, so walk through them like tall grass.',
+  library: 'The Crystal Library! Creatures nap in the crystal moss on the floor. Walk through it to meet them.',
+  archClosed: 'This stone door is a giant closed book with four empty slots. I think the Story Book pages fit there!',
 };
 
 export const QUILL_LINES = [
@@ -143,7 +217,7 @@ export const GROWNUPS: GrownupsContent = {
   game: 'Word Battler',
   grades: '2–5',
   summary:
-    'Your child explores the Inkwood, a land drawn inside a giant storybook, and collects friendly word creatures. Battles are turn-based and every move is a vocabulary question. To attack, your child plays one of three dealt cards; each card is a word and a move: Define it, Fill the blank (the word is hidden in a sentence), Use it (pick the sentence that uses it right) or Opposite. The cards favor words your child is still learning, and words already mastered come up less. Block by choosing a word that means almost the same (or, at the top level, the opposite), and rest by choosing the sentence that uses a word correctly. After a wild battle, your child befriends the creature by answering its three bond words. Rarer creatures carry harder words, and the rare creatures to collect grow: when your child masters one of their words, they learn a harder one. Losing is gentle: the team naps at camp and nothing is lost.',
+    'Your child explores the Inkwood, a land drawn inside a giant storybook, and collects friendly word creatures. Battles are turn-based and every move is a vocabulary question. To attack, your child plays one of three dealt cards; each card is a word and a move: Define it, Fill the blank (the word is hidden in a sentence), Use it (pick the sentence that uses it right) or Opposite. The cards favor words your child is still learning, and words already mastered come up less. Block by choosing a word that means almost the same (or, at the top level, the opposite), and rest by choosing the sentence that uses a word correctly. After a wild battle, your child befriends the creature by answering its three bond words (five for Thesaurex, the legendary creature at the end). Rarer creatures carry harder words, and the rare creatures to collect grow: when your child masters one of their words, they learn a harder one. Losing is gentle: the team naps at camp and nothing is lost.',
   teaches: [
     { title: 'Word meanings', text: 'The Define move asks for the meaning of a word. The wrong choices are real mix-ups (a word that looks or sounds alike, the opposite, a meaning that is too narrow, a word from the same topic), and each one gets a sentence explaining why it is wrong.' },
     { title: 'Same and opposite words', text: 'Blocking asks for a synonym. The Opposite move, and Counters at the top level, ask for an antonym.' },
@@ -166,7 +240,7 @@ export const GROWNUPS: GrownupsContent = {
   ],
   help: [
     'Each skill (meanings, same and opposite words, sentences) goes up a level after two clean answers in a row and down after two misses, so the questions stay at the right difficulty.',
-    'Each attack deals three cards from all the words at your creature’s level (24 meadow words, 16 woods words). A word played this battle waits until fresh words run out, words already mastered come last, and new words arrive one at a time, so your child keeps meeting new words and cannot win by playing the one word they know.',
+    'Each attack deals three cards from all the words at your creature’s level (28 grade 2 words for common creatures, 20 grade 3 words for uncommon ones, and so on up to grade 6 and 7 words for Thesaurex). A word played this battle waits until fresh words run out, words already mastered come last, and new words arrive one at a time, so your child keeps meeting new words and cannot win by playing the one word they know.',
     'Nothing is timed. A wrong answer only makes an attack fizzle; the word goes on the Practice list.',
     'Every answer can be picked with the number keys, and every word card has a Hear it button.',
     'Progress is saved in this browser. The Save button on the toolbar downloads a copy you can load on another computer.',

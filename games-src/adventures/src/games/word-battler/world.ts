@@ -8,13 +8,16 @@ import type { Look16 } from '../../kit/worlds/hero16';
 import { mixHex } from '../../kit/worlds/shade';
 import { paintQuill } from '../../kit/worlds/storybook/art';
 import { paintCreature, type BodyPlan, type CreatureFrame } from '../../kit/worlds/storybook/creatures';
-import { grassAt, INKWOOD, INKWOOD_SPOTS, regionAt } from '../../kit/worlds/storybook/inkwood';
+import { ARCH } from '../../kit/worlds/storybook/farpages';
+import { buildInkwood, grassAt, INKWOOD_SPOTS, PAGE_GATE, regionAt, type GrassRegion, type InkwoodScene, type MapRegion } from '../../kit/worlds/storybook/inkwood';
 import { STORYBOOK_REALM } from '../../kit/worlds/storybook/style';
 import { Walker16, type Marker16 } from '../../kit/worlds/walker';
 
-/** The people you can talk to, and the Word Book on its lectern. */
-export type PersonId = 'amara' | 'ravi' | 'mei' | 'rook';
-export type TargetId = PersonId | 'book';
+/** The people you can talk to, the Word Book on its lectern and Thesaurex on its book stack. */
+export type PersonId = 'amara' | 'ravi' | 'mei' | 'joaquin' | 'sela' | 'rook';
+export type TargetId = PersonId | 'book' | 'thesaurex';
+/** Where Rook waits: the fence gap, the woods' edge, the lake bridge, then on the summit for the finale. */
+export type RookSpot = 'gate' | 'end' | 'lake' | 'summit';
 
 export interface Target {
   id: TargetId;
@@ -25,14 +28,16 @@ export interface Target {
 
 const SKY_TOP = { day: '#8cbce6', evening: '#2c2a5c' };
 const S = INKWOOD_SPOTS;
-const HOME: Record<Exclude<PersonId, 'rook'>, { x: number; y: number }> = { amara: S.host, ravi: S.ravi, mei: S.mei };
+const HOME: Record<Exclude<PersonId, 'rook'>, { x: number; y: number }> = { amara: S.host, ravi: S.ravi, mei: S.mei, joaquin: S.joaquin, sela: S.sela };
+const ROOK_AT: Record<RookSpot, { x: number; y: number }> = { gate: S.rookGate, end: S.rookEnd, lake: S.rookLake, summit: S.rookSummit };
 
 /**
- * The Inkwood as a walkable world: Inkwell Camp, the Meadow Margins and
- * Whisper Woods (the `inkwood` setting), with the people of camp, Quill
- * floating by your shoulder and your lead creature padding along behind you.
- * Walking through tall grass counts up `grassSteps`, which the game turns
- * into wild-creature meetings.
+ * The Inkwood as a walkable world: Inkwell Camp, the Meadow Margins, Whisper
+ * Woods and, past the next page, Inkwell Lake, the Crystal Library and
+ * Lexicon Summit (the `inkwood` setting), with the people of the Inkwood,
+ * Quill floating by your shoulder and your lead creature padding along behind
+ * you. Walking through tall grass counts up `grassSteps`, which the game
+ * turns into wild-creature meetings.
  */
 /** The walls of the Inkwood: the map edges, the camp things, the trees and the pencil fence. */
 export function inkGrid(St: SettingScene): CollisionGrid {
@@ -60,13 +65,16 @@ export class InkWorld {
   readonly ctx: SceneCtx;
   readonly style = STORYBOOK_REALM;
   grid!: CollisionGrid;
-  setting!: SettingScene;
+  setting!: InkwoodScene;
   player!: Walker16;
   readonly people = new Map<PersonId, Walker16>();
   readonly targets: Target[] = [];
   /** Tiles walked in tall grass since the game last reset it. */
   grassSteps = 0;
-  private rookAt: 'gate' | 'end' = 'gate';
+  private rookAt: RookSpot = 'gate';
+  private gates = { page: false, arch: false };
+  private thesaurex: THREE.Mesh | null = null;
+  private thesaurexTex: THREE.Texture[] = [];
   private quill!: THREE.Mesh;
   private quillTex: THREE.Texture[] = [];
   private quillAt = { x: 0, y: 0 };
@@ -92,7 +100,7 @@ export class InkWorld {
 
   build(playerLook: Look16, looks: Record<PersonId, Look16>, names: Record<PersonId, string>, start: { x: number; y: number }): void {
     const T = this.style.px;
-    this.setting = INKWOOD.build(this.ctx);
+    this.setting = buildInkwood(this.ctx);
     const St = this.setting;
     this.stage.setBounds(St.map.w, St.map.h);
     this.stage.renderer.setClearColor(new THREE.Color(SKY_TOP.day), 1);
@@ -118,7 +126,7 @@ export class InkWorld {
     this.scene.add(this.player.group);
     this.quillAt = { x: start.x + 0.6, y: start.y - 0.2 };
     this.buddyAt = { x: start.x - 0.8, y: start.y };
-    for (const id of ['amara', 'ravi', 'mei', 'rook'] as const) {
+    for (const id of ['amara', 'ravi', 'mei', 'joaquin', 'sela', 'rook'] as const) {
       const at = id === 'rook' ? S.rookGate : HOME[id];
       const w = new Walker16(this.ctx, looks[id], at.x, at.y, 'down');
       this.people.set(id, w);
@@ -126,13 +134,38 @@ export class InkWorld {
       this.targets.push({ id, x: at.x, y: at.y, label: `Talk to ${names[id]}` });
     }
     this.targets.push({ id: 'book', x: S.book.x, y: S.book.y + 0.2, label: 'Open the Word Book' });
+    this.targets.push({ id: 'thesaurex', x: S.thesaurex.x, y: S.thesaurex.y + 0.4, label: 'Go up to Thesaurex' });
     this.placeBlockers();
   }
 
-  /** Where Rook stands: at the gap in the pencil fence, or at the far side of the woods. */
-  setRook(at: 'gate' | 'end'): void {
+  /** Thesaurex on top of its book stack (hidden once it has joined your team). */
+  setThesaurex(plan: BodyPlan | null): void {
+    if (this.thesaurex) {
+      this.scene.remove(this.thesaurex);
+      this.thesaurex = null;
+    }
+    const t = this.targets.find((x) => x.id === 'thesaurex');
+    if (!plan) {
+      if (t) t.label = '';
+      return;
+    }
+    if (t) t.label = 'Go up to Thesaurex';
+    this.thesaurexTex = ([0, 1, 2, 3] as CreatureFrame[]).map((f) => pixelTexture(paintCreature(plan, 40, f, 'left').toCanvas()));
+    this.thesaurex = billboard(this.lighting, this.style.px, this.thesaurexTex[0].image as HTMLCanvasElement, S.throne.x, S.throne.y + 0.05, 2.25);
+    this.scene.add(this.thesaurex);
+  }
+
+  /** Open or close the two gates: the blank page at the woods' edge and the book door of the summit arch. */
+  setGates(open: { page: boolean; arch: boolean }): void {
+    this.gates = { ...open };
+    this.setting.setGates(open);
+    this.placeBlockers();
+  }
+
+  /** Where Rook stands: at the gap in the pencil fence, at the far side of the woods, on the lake bridge or on the summit. */
+  setRook(at: RookSpot): void {
     this.rookAt = at;
-    const spot = at === 'gate' ? S.rookGate : S.rookEnd;
+    const spot = ROOK_AT[at];
     const w = this.people.get('rook')!;
     w.x = spot.x;
     w.y = spot.y;
@@ -143,7 +176,7 @@ export class InkWorld {
     this.placeBlockers();
   }
 
-  get rookSpot(): 'gate' | 'end' {
+  get rookSpot(): RookSpot {
     return this.rookAt;
   }
 
@@ -152,6 +185,17 @@ export class InkWorld {
     for (const [id, w] of this.people) {
       this.grid.setBlocker(id, w.x, w.y, 0.45);
       this.grid.setDynamic(id, [[Math.floor(w.x), Math.floor(w.y)]]);
+    }
+    const walk = this.setting.walk!;
+    if (!this.gates.page) {
+      const cells: Array<[number, number]> = [];
+      for (let y = Math.floor(walk.y0); y < Math.ceil(walk.y1); y++) cells.push([PAGE_GATE.tileX, y]);
+      this.grid.setDynamic('page', cells);
+    }
+    if (!this.gates.arch) {
+      const cells: Array<[number, number]> = [];
+      for (let y = Math.floor(ARCH.gapY0); y < Math.ceil(ARCH.gapY1); y++) cells.push([Math.floor(ARCH.x), y]);
+      this.grid.setDynamic('arch', cells);
     }
   }
 
@@ -196,12 +240,12 @@ export class InkWorld {
   }
 
   /** Which part of the map the player is in. */
-  get region(): 'camp' | 'meadow' | 'woods' {
+  get region(): MapRegion {
     return regionAt(this.player.x);
   }
 
   /** Which grass the player stands in, if any. */
-  get inGrass(): 'meadow' | 'woods' | null {
+  get inGrass(): GrassRegion | null {
     return grassAt(this.player.x, this.player.y);
   }
 
@@ -226,6 +270,7 @@ export class InkWorld {
     let best: Target | null = null;
     let d = 1.7;
     for (const t of this.targets) {
+      if (!t.label) continue;
       const dd = Math.hypot(t.x - this.player.x, t.y - this.player.y);
       if (dd < d) {
         d = dd;
@@ -319,6 +364,7 @@ export class InkWorld {
     const bob = this.reducedMotion ? 0 : Math.sin(this.time * 2.2) * 0.12;
     this.quill.position.set(snap(this.quillAt.x), (1.35 + bob) * K, snap(this.quillAt.y) * K);
     swapFrame(this.quill, this.quillTex[this.reducedMotion ? 0 : Math.floor(this.time * 1.5) % 2]);
+    if (this.thesaurex) swapFrame(this.thesaurex, this.thesaurexTex[this.reducedMotion ? 0 : Math.sin(this.time * 0.7) > 0.96 ? 2 : Math.floor(this.time * 0.8) % 2]);
     this.quill.scale.x = qx < p.x ? -1 : 1;
     // the buddy follows the trail of the player's steps
     if (!this.buddy) return;

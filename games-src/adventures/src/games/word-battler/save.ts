@@ -2,7 +2,7 @@ import { DEFAULT_APPEARANCE, type Appearance } from '../../kit/art/characters';
 import { HAIR_COLORS, HAIR_STYLES, OUTFIT_COLORS, SKIN_TONES } from '../../kit/art/palette';
 import { SaveStore } from '../../kit/systems/save';
 import { CREATURE } from './creatures';
-import { INK_COLORS, NICKNAMES, TEAM_MAX, TRAINERS, freshWords, type InkColor, type TrainerId, type WordProgress } from './progress';
+import { INK_COLORS, NICKNAMES, PAGES, TEAM_MAX, TRAINERS, freshWords, type InkColor, type TrainerId, type WordProgress } from './progress';
 import { newLearner, WAYS, type Learner, type Level, type Skill, type Way } from './rules';
 import { WORD } from './words';
 
@@ -21,7 +21,7 @@ export interface WordSave {
   /** Creatures you have met in battle. */
   met: string[];
   beaten: TrainerId[];
-  /** Story Book pages found (1 and 2 in half 1). */
+  /** Story Book pages found (1 to 4, one from each guide). */
   pages: number[];
   /** Clean answers toward the Rare Glow (it brings out shy creatures). */
   glow: number;
@@ -136,12 +136,12 @@ export function cleanSave(raw: unknown): WordSave {
     team,
     met: uniq([...list(r.met, isCreature, 100), ...owned]),
     beaten: list(r.beaten, (x) => typeof x === 'string' && x in TRAINERS, 20) as TrainerId[],
-    pages: Array.isArray(r.pages) ? uniq(r.pages.filter((n) => n === 1 || n === 2) as number[]).sort() : [],
+    pages: Array.isArray(r.pages) ? uniq(r.pages.filter((n) => Number.isInteger(n) && n >= 1 && n <= PAGES) as number[]).sort() : [],
     glow: int(r.glow, 99, 0),
     battles,
     words: cleanWords(r.words),
     learner: cleanLearner(r.learner),
-    at: { x: num(at.x, 0.8, 33.4, d.at.x), y: num(at.y, 4.4, 18.4, d.at.y) },
+    at: { x: num(at.x, 0.8, 77.4, d.at.x), y: num(at.y, 4.4, 18.4, d.at.y) },
     evening: r.evening === true,
     said: list(r.said, (x) => typeof x === 'string' && x.length < 40, 100),
     seed: typeof r.seed === 'number' && Number.isFinite(r.seed) ? Math.floor(Math.abs(r.seed)) % 2 ** 31 : d.seed,

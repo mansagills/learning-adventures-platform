@@ -14,23 +14,22 @@ import { TouchControls } from '../../kit/ui/touch';
 import { showTitle } from '../../kit/ui/title';
 import { HAIR16, look16FromAppearance, paintHero, paintPortrait16, type Look16, type Mood } from '../../kit/worlds';
 import '../../kit/worlds/worlds.css';
-import { AMARA_NWOSU, MEI_ZHOU, paintInkEgg, quillPortrait, RAVI_KAPOOR, ROOK } from '../../kit/worlds/storybook/art';
+import { AMARA_NWOSU, JOAQUIN_HERRERA, MEI_ZHOU, paintInkEgg, quillPortrait, RAVI_KAPOOR, ROOK, SELA_MATAELE } from '../../kit/worlds/storybook/art';
+import { ARCH, type BattlePlace } from '../../kit/worlds/storybook/farpages';
 import { paintCreature, type BodyPlan } from '../../kit/worlds/storybook/creatures';
 import { BattleScreen, wordCard, type BattleEnd } from './battle';
-import { AFTER_HATCH, amaraHint, CONTROLS_TIP_KEYS, CONTROLS_TIP_TOUCH, ENDING, GROWNUPS, HATCH_INK, HATCH_NAME, OPENING, PEOPLE, QUILL_HELLO, QUILL_LINES, QUILL_TIPS, STORY_PAGES, TRAINER_LINES } from './content';
+import { AFTER_HATCH, amaraHint, CONTROLS_TIP_KEYS, CONTROLS_TIP_TOUCH, ENDING, FESTIVAL, GROWNUPS, HATCH_INK, HATCH_NAME, OPENING, PAGE_TURNS, PEOPLE, QUILL_HELLO, QUILL_LINES, QUILL_TIPS, STORY_PAGES, THESAUREX, TRAINER_LINES } from './content';
 import { CREATURE, CREATURES, HOME_NAME, RARITY } from './creatures';
 import { BATTLE_SONG, INKWOOD_SONG, TRAINER_SONG } from './music';
 import { pix } from './pix';
-import { canBattle, GLOW_FULL, GLOW_PRACTICE, grewInto, growers, INK_COLORS, mastered, MASTER_WAYS, NICKNAMES, noteAnswer, pickEncounter, practiced, SKILL_NAME, stepsToNext, TEAM_MAX, TRAINERS, type Region, type TrainerId } from './progress';
+import { canBattle, gatesOpen, GLOW_FULL, GLOW_PRACTICE, grewInto, growers, INK_COLORS, mastered, MASTER_WAYS, NICKNAMES, noteAnswer, PAGES, pickEncounter, practiced, ROOK_TRAINER, rookSpot, SKILL_NAME, stepsToNext, TEAM_MAX, TRAINERS, type Region, type TrainerId } from './progress';
 import { cap, meaningChoices, seeded, WAY_NAME, type Skill } from './rules';
 import { freshSave, readSaveFile, saveFileText, START, store, type WordSave } from './save';
 import { InkWorld, type PersonId, type Target } from './world';
 import { WORD } from './words';
 
-const LOOKS: Record<PersonId, Look16> = { amara: AMARA_NWOSU, ravi: RAVI_KAPOOR, mei: MEI_ZHOU, rook: ROOK };
+const LOOKS: Record<PersonId, Look16> = { amara: AMARA_NWOSU, ravi: RAVI_KAPOOR, mei: MEI_ZHOU, joaquin: JOAQUIN_HERRERA, sela: SELA_MATAELE, rook: ROOK };
 const MOOD: Record<Expression, Mood> = { neutral: 'neutral', smile: 'smile', curious: 'curious', proud: 'smile', thinking: 'thinking' };
-/** The homes of the creatures you can meet in half 1 (the Word Book shows these). */
-const HALF1_HOMES = ['inkwell-camp', 'meadow-margins', 'whisper-woods'];
 
 type Mode = 'title' | 'world' | 'busy' | 'battle';
 type Who = PersonId | 'quill';
@@ -82,6 +81,8 @@ export class Game {
       amara: person('amara'),
       ravi: person('ravi'),
       mei: person('mei'),
+      joaquin: person('joaquin'),
+      sela: person('sela'),
       rook: person('rook'),
       quill: {
         ...PEOPLE.quill,
@@ -125,13 +126,18 @@ export class Game {
       },
       /** Mark trainers beaten (for testing the later parts). */
       beat: (...ids: TrainerId[]) => {
-        for (const id of ids) if (!this.save.beaten.includes(id)) this.save.beaten.push(id);
-        this.world.setRook(this.save.beaten.includes('rook-gate') ? 'end' : 'gate');
-        this.updateMarkers();
+        for (const id of ids) {
+          if (!this.save.beaten.includes(id)) this.save.beaten.push(id);
+          const page = TRAINERS[id].page;
+          if (page && !this.save.pages.includes(page)) this.save.pages.push(page);
+        }
+        this.save.pages.sort();
+        this.placeProgress();
         this.persist();
       },
       befriend: (...ids: string[]) => {
         for (const id of ids) if (CREATURE[id]) this.befriend(id);
+        this.placeProgress();
         this.renderHud();
         this.persist();
       },
@@ -141,12 +147,11 @@ export class Game {
   }
 
   start(): void {
-    const names = { amara: PEOPLE.amara.name, ravi: PEOPLE.ravi.name, mei: PEOPLE.mei.name, rook: PEOPLE.rook.name };
+    const names = { amara: PEOPLE.amara.name, ravi: PEOPLE.ravi.name, mei: PEOPLE.mei.name, joaquin: PEOPLE.joaquin.name, sela: PEOPLE.sela.name, rook: PEOPLE.rook.name };
     this.world.build(this.playerLook(), LOOKS, names, this.save.at);
-    this.world.setRook(this.save.beaten.includes('rook-gate') ? 'end' : 'gate');
+    this.placeProgress();
     this.world.setBuddy(this.save.hatched ? this.bodyOf(this.save.team[0] ?? 'inkpip') : null);
     this.world.setNight(this.save.evening ? 1 : 0);
-    this.updateMarkers();
     this.world.establishing = true;
     this.world.follow();
     this.showTitleScreen();
@@ -235,10 +240,9 @@ export class Game {
       if (ok !== 'yes') return;
       this.save = store.reset();
       this.world.place(START.x, START.y);
-      this.world.setRook('gate');
+      this.placeProgress();
       this.world.setBuddy(null);
       this.world.setNight(0);
-      this.updateMarkers();
     }
     this.titleEl?.remove();
     this.titleEl = null;
@@ -337,15 +341,25 @@ export class Game {
 
   // ------------------------------------------------------------ the world
 
+  /** Put Rook, the two gates and Thesaurex where the save says, and refresh the markers. */
+  private placeProgress(): void {
+    const s = this.save;
+    this.world.setRook(rookSpot(s.beaten));
+    this.world.setGates(gatesOpen(s.beaten, s.pages));
+    this.world.setThesaurex(s.owned.includes('thesaurex') ? null : CREATURE.thesaurex.body);
+    this.updateMarkers();
+  }
+
   private updateMarkers(): void {
     const s = this.save;
     const open = (t: TrainerId) => s.hatched && !s.beaten.includes(t) && canBattle(t, s.beaten);
-    const rookT: TrainerId = this.world.rookSpot === 'gate' ? 'rook-gate' : 'rook-end';
     this.world.setMarkers({
       amara: s.hatched ? null : 'new',
       ravi: open('ravi') ? 'new' : null,
       mei: open('mei') ? 'new' : null,
-      rook: open(rookT) ? 'new' : null,
+      joaquin: open('joaquin') ? 'new' : null,
+      sela: open('sela') ? 'new' : null,
+      rook: open(ROOK_TRAINER[this.world.rookSpot]) ? 'new' : null,
     });
   }
 
@@ -374,6 +388,7 @@ export class Game {
       this.world.grassSteps = 0;
       return;
     }
+    this.checkPlaces();
     const region = this.world.inGrass;
     if (!region) return;
     if (!this.save.said.includes('firstGrass')) {
@@ -382,6 +397,20 @@ export class Game {
       return;
     }
     if (this.world.grassSteps >= this.nextGrass) void this.wildBattle(region);
+  }
+
+  /** Quill's one-time words when you first walk into the lake, the library, or up to the closed arch. */
+  private checkPlaces(): void {
+    const s = this.save;
+    const once = (key: 'lake' | 'library' | 'archClosed') => {
+      if (s.said.includes(key)) return false;
+      s.said.push(key);
+      void this.quillSays(QUILL_TIPS[key]);
+      return true;
+    };
+    const r = this.world.region;
+    if (r === 'lake') once('lake');
+    else if (r === 'library' && !once('library') && s.pages.length < PAGES && this.world.player.x > ARCH.x - 1.8) once('archClosed');
   }
 
   private async quillSays(text: string): Promise<void> {
@@ -431,6 +460,7 @@ export class Game {
     this.world.stopWalking();
     if (t.id === 'book') this.openBook();
     else if (t.id === 'amara') void this.talkAmara();
+    else if (t.id === 'thesaurex') void this.talkThesaurex();
     else void this.talkTrainer(t.id);
   }
 
@@ -444,14 +474,14 @@ export class Game {
       return;
     }
     const s = this.save;
-    if (s.beaten.includes('rook-end') && !s.said.includes('endingAmara')) {
+    if (s.owned.includes('thesaurex') && !s.said.includes('endingAmara')) {
       s.said.push('endingAmara');
       this.persist();
-      await this.talk.say(this.speakers.amara, ['You reached the edge of the story and beat Rook there. The Word Book is proud of you!', ENDING[1]], 'proud');
+      await this.talk.say(this.speakers.amara, ['You befriended Thesaurex and wrote the last page of the Inkwood. The Word Book is so proud of you!', ENDING[2]], 'proud');
     }
     const options = ['Choose my team', 'Where should I go?', s.evening ? 'Make it daytime' : 'Light the lanterns', 'Change how I look', 'Bye for now'];
     const pick = options[await this.talk.offer(this.speakers.amara, 'Your team is rested and ready. How can I help?', options)];
-    if (pick === 'Where should I go?') await this.talk.say(this.speakers.amara, amaraHint(s.beaten, s.owned.length), 'smile');
+    if (pick === 'Where should I go?') await this.talk.say(this.speakers.amara, amaraHint(s.beaten, s.owned, CREATURES.length), 'smile');
     this.talk.end();
     this.mode = 'world';
     if (pick === 'Choose my team') this.openBook('team');
@@ -474,7 +504,7 @@ export class Game {
       this.mode = 'world';
       return;
     }
-    const id: TrainerId = person === 'rook' ? (this.world.rookSpot === 'gate' ? 'rook-gate' : 'rook-end') : person;
+    const id: TrainerId = person === 'rook' ? ROOK_TRAINER[this.world.rookSpot] : person;
     const L = TRAINER_LINES[id];
     const done = s.beaten.includes(id);
     if (!done && !canBattle(id, s.beaten)) {
@@ -522,14 +552,58 @@ export class Game {
       toast(`Story Book page ${t.page} found! Read it in the Word Book.`, 'reward');
       audio.levelUp();
     }
-    if (id === 'rook-gate') this.world.setRook('end');
+    this.placeProgress();
     if (id === 'rook-end') {
-      await this.talk.say(this.speakers.quill, ENDING, 'smile');
+      await this.talk.say(this.speakers.quill, PAGE_TURNS, 'smile');
       this.talk.end();
     }
-    this.updateMarkers();
+    if (t.page && s.pages.length >= PAGES && !s.said.includes('festival')) {
+      // the fourth page opens the arch, and the Word Festival begins at lantern time
+      s.said.push('festival');
+      s.evening = true;
+      this.world.setNight(1);
+      await this.talk.say(this.speakers.quill, FESTIVAL, 'smile');
+      this.talk.end();
+    }
     this.persist();
     this.mode = 'world';
+  }
+
+  /** Thesaurex at the top of Lexicon Summit: the last battle, then its five bond words. */
+  private async talkThesaurex(): Promise<void> {
+    const s = this.save;
+    if (s.owned.includes('thesaurex')) return;
+    this.mode = 'busy';
+    this.world.stopWalking();
+    if (!s.beaten.includes('rook-summit')) {
+      await this.talk.say(this.speakers.quill, THESAUREX.asleep, 'curious');
+      this.talk.end();
+      this.mode = 'world';
+      return;
+    }
+    await this.talk.say(this.speakers.quill, THESAUREX.before, 'curious');
+    const pick = await this.talk.offer(this.speakers.quill, THESAUREX.ask, ['Battle!', 'Not yet']);
+    this.talk.end();
+    if (pick !== 0) {
+      this.mode = 'world';
+      return;
+    }
+    const end = await this.battle({ foe: 'thesaurex', owned: false, region: 'summit' });
+    if (end === 'befriended') {
+      this.befriend('thesaurex');
+      this.world.setThesaurex(null);
+      toast('Thesaurex joined your team!', 'reward');
+      this.persist();
+      this.renderHud();
+      await this.talk.say(this.speakers.quill, ENDING, 'proud');
+      this.talk.end();
+      this.updateMarkers();
+      this.mode = 'world';
+    } else if (end === 'lost') {
+      await this.talk.say(this.speakers.quill, THESAUREX.lost, 'smile');
+      this.talk.end();
+      this.backToCamp();
+    } else this.mode = 'world';
   }
 
   private backToCamp(): void {
@@ -582,7 +656,7 @@ export class Game {
   }
 
   /** Run one battle on a full-screen layer over the world. */
-  private async battle(o: { foe: string | string[]; trainer?: string; owned?: boolean; region: Region }): Promise<BattleEnd> {
+  private async battle(o: { foe: string | string[]; trainer?: string; owned?: boolean; region: BattlePlace }): Promise<BattleEnd> {
     const s = this.save;
     this.mode = 'battle';
     this.world.stopWalking();
@@ -734,7 +808,7 @@ export class Game {
       });
       wrap.append(team);
     }
-    const list = CREATURES.filter((c) => HALF1_HOMES.includes(c.home));
+    const list = CREATURES;
     const grid = h('div', { class: 'wbg-dex' });
     for (const c of list) {
       const owned = s.owned.includes(c.id);
@@ -754,7 +828,7 @@ export class Game {
       grid.append(card);
     }
     const ownedN = list.filter((c) => s.owned.includes(c.id)).length;
-    wrap.append(h('h3', { text: `Creatures: ${ownedN} of ${list.length} befriended` }), grid, h('p', { class: 'wbg-note', text: 'More creatures live beyond Whisper Woods, in parts of the story that are still being written.' }));
+    wrap.append(h('h3', { text: `Creatures: ${ownedN} of ${list.length} befriended` }), grid);
     return wrap;
   }
 
@@ -805,7 +879,7 @@ export class Game {
     for (const g of grades) {
       const list = h('div', { class: 'wbg-words' });
       for (const id of seen.filter((x) => WORD[x].grade === g)) list.append(row(id));
-      wrap.append(h('h3', { text: `${['', '', 'Meadow', 'Woods', 'Rare', 'Epic', 'Legendary', 'Legendary'][g] ?? 'More'} words (grade ${g})` }), list);
+      wrap.append(h('h3', { text: `${['', '', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Legendary'][g] ?? 'More'} words (grade ${g})` }), list);
     }
     return wrap;
   }
@@ -869,15 +943,16 @@ export class Game {
   private bookStory(): HTMLElement {
     const s = this.save;
     const wrap = h('div', {});
-    wrap.append(h('p', { class: 'wbg-lead', text: `Story Book pages found: ${s.pages.length} of 2 in this part of the Inkwood. The guides each have one.` }));
-    for (const n of [1, 2]) {
+    wrap.append(h('p', { class: 'wbg-lead', text: `Story Book pages found: ${s.pages.length} of ${PAGES}. The four guides each have one, and all four open the arch to Lexicon Summit.` }));
+    const keeper: Record<number, string> = { 1: 'Ravi, the meadow guide', 2: 'Mei, the woods guide', 3: 'Joaquín, the lake guide', 4: 'Dr. Sela, the library keeper' };
+    for (let n = 1; n <= PAGES; n++) {
       const p = STORY_PAGES[n];
       const hear = h('button', { class: 'btn small', type: 'button', text: 'Read it aloud' });
       hear.addEventListener('click', () => speak(p.text.join(' '), { force: true }));
       wrap.append(
         s.pages.includes(n)
           ? h('section', { class: 'wbg-page', 'data-page': String(n) }, h('h3', { text: p.title }), ...p.text.map((t) => h('p', { text: t })), hear)
-          : h('section', { class: 'wbg-page missing' }, h('h3', { text: `Page ${n}: not found yet` }), h('p', { text: n === 1 ? 'Ravi, the meadow guide, has this page.' : 'Mei, the woods guide, has this page.' })),
+          : h('section', { class: 'wbg-page missing' }, h('h3', { text: `Page ${n}: not found yet` }), h('p', { text: `${keeper[n]} has this page.` })),
       );
     }
     return wrap;
@@ -1006,7 +1081,7 @@ export class Game {
       'div',
       {},
       h('p', {
-        text: `This summary is kept only in this browser. Creatures befriended: ${s.owned.length}. Battles played: ${s.battles}. Words seen: ${s.words.seen.length}. Words mastered (right first time in three different ways): ${seen.filter((id) => mastered(s.words, id)).length} of ${seen.length}. Guides beaten: ${s.beaten.length} of 4. Story pages found: ${s.pages.length} of 2.`,
+        text: `This summary is kept only in this browser. Creatures befriended: ${s.owned.length}. Battles played: ${s.battles}. Words seen: ${s.words.seen.length}. Words mastered (right first time in three different ways): ${seen.filter((id) => mastered(s.words, id)).length} of ${seen.length}. Battles with guides and Rook won: ${s.beaten.length} of ${Object.keys(TRAINERS).length}. Story pages found: ${s.pages.length} of ${PAGES}. Thesaurex befriended: ${s.owned.includes('thesaurex') ? 'yes' : 'not yet'}.`,
       }),
       h('div', { class: 'table-wrap' }, h('table', { class: 'progress-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Skill' }), h('th', { scope: 'col', text: 'Level now' }))), h('tbody', {}, ...rows))),
       h('p', { text: review.length ? `Words on the practice list: ${review.join(', ')}.` : 'No words on the practice list right now.' }),

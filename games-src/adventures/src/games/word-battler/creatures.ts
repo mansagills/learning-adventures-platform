@@ -58,6 +58,8 @@ export interface Creature {
    * word comes up in its hand until you master it too.
    */
   grows?: [string, string, string, string];
+  /** A fifth bond word (Thesaurex, the legendary one, asks five). */
+  extraBond?: string;
   /** One line for the Word Book. */
   about: string;
 }
@@ -162,7 +164,54 @@ export const CREATURES: Creature[] = [
     home: 'inkwell-lake',
     body: { shape: 'moth', colors: ['#7a52b8', '#f2c14e', '#efe2c4'] },
     words: ['peculiar', 'reluctant', 'conceal', 'abundant'],
+    grows: ['bizarre', 'apprehensive', 'camouflage', 'luminous'],
     about: 'Its wings are little lanterns. On dark nights it lights the way for readers walking home.',
+  },
+  {
+    id: 'ripplet',
+    name: 'Ripplet',
+    rarity: 'common',
+    home: 'inkwell-lake',
+    body: { shape: 'fish', colors: ['#3f8fc8', '#dff0f6', '#f2c14e'] },
+    words: ['splash', 'slippery', 'shallow', 'wobble'],
+    about: 'A little fish drawn with one quick swirl of ink. Every flick of its tail leaves rings on the water.',
+  },
+  {
+    id: 'bookback',
+    name: 'Bookback',
+    rarity: 'uncommon',
+    home: 'inkwell-lake',
+    body: { shape: 'turtle', colors: ['#8a5a3a', '#f1e6c8', '#5f9e6a'] },
+    words: ['patient', 'shelter', 'steady', 'plunge'],
+    about: 'A slow lake turtle whose shell is a closed book. When it rains, it hides inside and reads.',
+  },
+  {
+    id: 'pleatcrab',
+    name: 'Pleatcrab',
+    rarity: 'rare',
+    home: 'inkwell-lake',
+    body: { shape: 'crab', colors: ['#ec8a4a', '#fbeee0', '#2f6f7a'] },
+    words: ['nimble', 'collapse', 'stubborn', 'shield'],
+    about: 'A crab folded from one sheet of orange paper. Its claws fold flat when it is shy and pop open when it is brave.',
+  },
+  {
+    id: 'prismew',
+    name: 'Prismew',
+    rarity: 'rare',
+    home: 'crystal-library',
+    body: { shape: 'cat', colors: ['#9ad6e8', '#f4fbff', '#c27ad8'] },
+    words: ['dazzle', 'reflect', 'transparent', 'graceful'],
+    grows: ['mesmerize', 'contemplate', 'visible', 'elegant'],
+    about: 'A kitten made of library crystal. Light that shines through it comes out the other side as a rainbow.',
+  },
+  {
+    id: 'scrollwyrm',
+    name: 'Scrollwyrm',
+    rarity: 'epic',
+    home: 'crystal-library',
+    body: { shape: 'wyrm', colors: ['#e8d6a8', '#b8483e', '#2f6f7a'] },
+    words: ['ancient', 'unravel', 'vast', 'precise'],
+    about: 'A long dragon made of an old scroll. It unrolls to read a story and rolls back up for a nap.',
   },
   {
     id: 'tomebeak',
@@ -171,6 +220,7 @@ export const CREATURES: Creature[] = [
     home: 'crystal-library',
     body: { shape: 'owl', colors: ['#2f6f7a', '#efe2c4', '#b8483e'] },
     words: ['persevere', 'consequence', 'resolve', 'elaborate'],
+    grows: ['endure', 'aftermath', 'negotiate', 'meticulous'],
     about: 'Its beak is a tiny book that never runs out of pages. It reads all night and naps all day.',
   },
   {
@@ -180,6 +230,7 @@ export const CREATURES: Creature[] = [
     home: 'lexicon-summit',
     body: { shape: 'dino', colors: ['#8a3a3a', '#efe2c4', '#2f6f7a'] },
     words: ['resilient', 'benevolent', 'scrutinize', 'ominous'],
+    extraBond: 'eloquent',
     about: 'A giant made of stacked books. Every book in its body holds a different word for the same thing.',
   },
 ];

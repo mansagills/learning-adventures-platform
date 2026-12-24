@@ -1,7 +1,8 @@
 import { audio } from '../../kit/systems/audio';
 import { speak } from '../../kit/systems/speech';
 import { h } from '../../kit/ui/dom';
-import { paintMeadowBackdrop, type BattleBackdrop } from '../../kit/worlds/storybook/art';
+import type { BattleBackdrop } from '../../kit/worlds/storybook/art';
+import { battleBackdrop, type BattlePlace } from '../../kit/worlds/storybook/farpages';
 import type { BodyPlan } from '../../kit/worlds/storybook/creatures';
 import { creatureShadow, paintCreature, type CreatureFrame } from '../../kit/worlds/storybook/creatures';
 import { CREATURE, RARITY } from './creatures';
@@ -25,7 +26,7 @@ export interface BattleSetup {
   /** The wild creature is already on your team: a friendly practice battle, no bond words. */
   owned?: boolean;
   /** Where the battle is (the backdrop). */
-  region?: 'meadow' | 'woods';
+  region?: BattlePlace;
   /** Nicknames for your creatures (Inkpip can be given one when it hatches). */
   names?: Record<string, string>;
   /** Different colors for your creatures (Inkpip's ink color). */
@@ -68,6 +69,14 @@ interface Bit {
 
 const W = 320;
 const H = 180;
+
+const PLACE_NAME: Record<BattlePlace, string> = {
+  meadow: 'in the meadow',
+  woods: 'in Whisper Woods',
+  lake: 'by Inkwell Lake',
+  library: 'in the Crystal Library',
+  summit: 'on Lexicon Summit',
+};
 
 function stars(n: number): HTMLElement {
   const s = h('span', { class: 'wb-stars', 'aria-label': `${n} power star${n === 1 ? '' : 's'}` });
@@ -149,9 +158,9 @@ export class BattleScreen {
     this.learner = setup.learner ?? R.newLearner();
     this.words = setup.words ?? freshWords();
     this.rnd = R.seeded(setup.seed ?? (Date.now() & 0xffff));
-    this.bd = paintMeadowBackdrop(W, H, setup.time ?? 'day', setup.region ?? 'meadow');
+    this.bd = battleBackdrop(setup.region ?? 'meadow', W, H, setup.time ?? 'day');
     this.bg = this.bd.art.toCanvas(1);
-    this.canvas = h('canvas', { class: 'wb-canvas', width: W, height: H, role: 'img', 'aria-label': setup.region === 'woods' ? 'The battle in Whisper Woods' : 'The battle in the meadow' });
+    this.canvas = h('canvas', { class: 'wb-canvas', width: W, height: H, role: 'img', 'aria-label': `The battle ${PLACE_NAME[setup.region ?? 'meadow']}` });
     this.ctx = this.canvas.getContext('2d')!;
     this.ctx.imageSmoothingEnabled = false;
     this.pops = h('div', { class: 'wb-pops', 'aria-hidden': 'true' });
@@ -703,7 +712,7 @@ export class BattleScreen {
 
   // ------------------------------------------------------------------ after the battle
 
-  /** Befriending: learn the three bond words, then answer each one. Misses come back at the end. */
+  /** Befriending: learn the bond words (three, or five for Thesaurex), then answer each one. Misses come back at the end. */
   private async befriend(): Promise<BattleEnd> {
     const foe = CREATURE[this.b.foe.id];
     this.fx.foe.happy = true;
@@ -712,7 +721,7 @@ export class BattleScreen {
     this.splash('foe', ['#f2c14e', '#fffaf0', '#e58a7a'], 20, true);
     this.clear();
     const bond = R.bondWords(foe.id);
-    this.say(`<strong>${foe.name}</strong> had a great battle and wants to be friends! Learn its three bond words.`);
+    this.say(`<strong>${foe.name}</strong> had a great battle and wants to be friends! Learn its ${bond.length === 3 ? 'three' : 'five'} bond words.`);
     for (const w of bond) this.area.append(h('div', { class: 'wb-card' }, wordCard(w, { meaning: true, example: true })));
     await this.next("I'm ready");
     const queue = bond.slice();
@@ -720,7 +729,7 @@ export class BattleScreen {
     const missed = new Set<string>();
     while (queue.length) {
       const w = queue.shift()!;
-      const dots = h('div', { class: 'wb-progress', 'aria-label': `${done.size} of 3 bond words` }, ...bond.map((b) => h('i', { class: done.has(b.id) ? 'done' : '' })));
+      const dots = h('div', { class: 'wb-progress', 'aria-label': `${done.size} of ${bond.length} bond words` }, ...bond.map((b) => h('i', { class: done.has(b.id) ? 'done' : '' })));
       const { right } = await this.question(`Bond word: what does <strong>${w.word}</strong> mean?`, R.meaningChoices(w, 1, this.rnd), {
         word: w,
         about: w,

@@ -16,6 +16,7 @@
  */
 
 import { INKWOOD_WORDS } from './words-inkwood';
+import { LAKE_WORDS } from './words-lake';
 import { RARE_WORDS } from './words-rare';
 
 export type PartOfSpeech = 'noun' | 'verb' | 'adjective';
@@ -465,7 +466,7 @@ const BASE_WORDS: Word[] = [
   },
 ];
 
-/** Every word: the first pack plus the Inkwood pack (half 1). */
-export const WORDS: Word[] = [...BASE_WORDS, ...INKWOOD_WORDS, ...RARE_WORDS];
+/** Every word: the first pack, the Inkwood pack (half 1), the lake and library pack (half 2) and the words rare creatures grow into. */
+export const WORDS: Word[] = [...BASE_WORDS, ...INKWOOD_WORDS, ...LAKE_WORDS, ...RARE_WORDS];
 
 export const WORD: Record<string, Word> = Object.fromEntries(WORDS.map((w) => [w.id, w]));

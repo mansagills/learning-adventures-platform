@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Lighting } from '../src/kit/world/sceneKit';
 import { findPath } from '../src/kit/world/walk';
-import { grassAt, INKWOOD, INKWOOD_SPOTS as S } from '../src/kit/worlds/storybook/inkwood';
+import { ARCH } from '../src/kit/worlds/storybook/farpages';
+import { grassAt, INKWOOD, INKWOOD_SPOTS as S, PAGE_GATE } from '../src/kit/worlds/storybook/inkwood';
 import { CREATURE, CREATURES } from '../src/games/word-battler/creatures';
 import { GROWNUPS, STORY_PAGES, TRAINER_LINES } from '../src/games/word-battler/content';
 import {
   canBattle,
   freshWords,
+  gatesOpen,
+  PAGES,
+  rookSpot,
   GLOW_FULL,
   mastered,
   noteAnswer,
@@ -32,10 +36,14 @@ HTMLCanvasElement.prototype.getContext = (() => fake) as never;
 
 describe('Word Battler: the map', () => {
   const St = INKWOOD.build({ scene: new THREE.Scene(), lighting: new Lighting(), px: 24, time: 'day' } as never);
-  const people = (rook: 'gate' | 'end') => {
+  const ROOK = { gate: S.rookGate, end: S.rookEnd, lake: S.rookLake, summit: S.rookSummit };
+  /** The walls with the people standing about (as the world places them), and the two gates open or closed. */
+  const people = (rook: keyof typeof ROOK, open = { page: rook !== 'gate' && rook !== 'end', arch: rook === 'summit' }) => {
     const g = inkGrid(St);
-    const spots = { amara: S.host, ravi: S.ravi, mei: S.mei, rook: rook === 'gate' ? S.rookGate : S.rookEnd };
+    const spots = { amara: S.host, ravi: S.ravi, mei: S.mei, joaquin: S.joaquin, sela: S.sela, rook: ROOK[rook] };
     for (const [id, p] of Object.entries(spots)) g.setDynamic(id, [[Math.floor(p.x), Math.floor(p.y)]]);
+    if (!open.page) g.setDynamic('page', Array.from({ length: 16 }, (_, k) => [PAGE_GATE.tileX, 4 + k] as [number, number]));
+    if (!open.arch) g.setDynamic('arch', [[Math.floor(ARCH.x), 9], [Math.floor(ARCH.x), 10], [Math.floor(ARCH.x), 11]]);
     return g;
   };
 
@@ -50,24 +58,46 @@ describe('Word Battler: the map', () => {
     for (const t of [S.host, S.book, S.ravi, S.mei, S.rookEnd]) expect(findPath(g, S.player, t), JSON.stringify(t)).not.toBeNull();
   });
 
+  it('the blank page at the woods\' edge blocks the way to the lake until it folds away', () => {
+    expect(findPath(people('end'), S.player, S.joaquin)).toBeNull();
+    const g = people('end', { page: true, arch: false });
+    for (const t of [S.joaquin, S.rookLake]) expect(findPath(g, S.player, t), JSON.stringify(t)).not.toBeNull();
+  });
+
+  it('with Rook on the lake bridge, the library is out of reach; once Rook moves on, Dr. Sela can be reached', () => {
+    expect(findPath(people('lake'), S.player, S.sela)).toBeNull();
+    const g = people('summit', { page: true, arch: false });
+    expect(findPath(g, S.player, S.sela)).not.toBeNull();
+    // but the summit is behind the closed arch
+    expect(findPath(g, S.player, S.rookSummit)).toBeNull();
+    expect(findPath(g, S.player, S.thesaurex)).toBeNull();
+  });
+
+  it('with the arch open, Rook on the summit and Thesaurex can be reached', () => {
+    const g = people('summit');
+    for (const t of [S.rookSummit, S.thesaurex, S.host]) expect(findPath(g, S.player, t), JSON.stringify(t)).not.toBeNull();
+  });
+
   it('every grass patch can be walked into', () => {
-    const g = people('end');
-    let meadow = 0;
-    let woods = 0;
+    const g = people('summit');
+    const n: Record<string, number> = { meadow: 0, woods: 0, lake: 0, library: 0 };
     for (let y = 0; y < St.map.h; y++)
       for (let x = 0; x < St.map.w; x++) {
         const r = grassAt(x + 0.5, y + 0.5);
         if (!r || g.isSolid(x, y)) continue;
-        if (findPath(g, S.player, { x: x + 0.5, y: y + 0.5 })) r === 'meadow' ? meadow++ : woods++;
+        if (findPath(g, S.player, { x: x + 0.5, y: y + 0.5 })) n[r]++;
       }
-    expect(meadow).toBeGreaterThan(10);
-    expect(woods).toBeGreaterThan(6);
+    expect(n.meadow).toBeGreaterThan(10);
+    expect(n.woods).toBeGreaterThan(6);
+    expect(n.lake).toBeGreaterThan(6);
+    expect(n.library).toBeGreaterThan(6);
   });
 });
 
 describe('Word Battler: wild creatures and trainers', () => {
-  it('the grass pools hold half-1 creatures only', () => {
-    for (const r of ['meadow', 'woods'] as const) {
+  it('the grass pools hold real creatures; Thesaurex is in none of them', () => {
+    for (const r of ['meadow', 'woods', 'lake', 'library'] as const) {
+      expect([...POOLS[r].common.map(([id]) => id), ...POOLS[r].shy]).not.toContain('thesaurex');
       for (const [id] of POOLS[r].common) expect(CREATURE[id], id).toBeTruthy();
       for (const id of POOLS[r].shy) expect(CREATURE[id], id).toBeTruthy();
     }
@@ -90,8 +120,27 @@ describe('Word Battler: wild creatures and trainers', () => {
     }
   });
 
-  it('trainers come in order: Ravi, Rook at the fence, Mei, Rook at the edge', () => {
-    const order: TrainerId[] = ['ravi', 'rook-gate', 'mei', 'rook-end'];
+  it('every creature but Thesaurex lives in some grass, so all can be befriended', () => {
+    const inGrass = new Set(Object.values(POOLS).flatMap((p) => [...p.common.map(([id]) => id), ...p.shy]));
+    for (const c of CREATURES) if (c.id !== 'inkpip' && c.id !== 'thesaurex') expect(inGrass.has(c.id), c.id).toBe(true);
+  });
+
+  it('Rook waits at the fence, the woods\' edge, the lake bridge, then on the summit', () => {
+    expect(rookSpot([])).toBe('gate');
+    expect(rookSpot(['ravi', 'rook-gate'])).toBe('end');
+    expect(rookSpot(['ravi', 'rook-gate', 'mei', 'rook-end'])).toBe('lake');
+    expect(rookSpot(['ravi', 'rook-gate', 'mei', 'rook-end', 'joaquin', 'rook-lake'])).toBe('summit');
+  });
+
+  it('the page folds away after Rook at the woods\' edge; the arch opens with all four pages', () => {
+    expect(gatesOpen(['rook-gate'], [1])).toEqual({ page: false, arch: false });
+    expect(gatesOpen(['rook-end'], [1, 2])).toEqual({ page: true, arch: false });
+    expect(gatesOpen(['rook-end'], [1, 2, 3, 4])).toEqual({ page: true, arch: true });
+    expect(Object.values(TRAINERS).filter((t) => t.page).map((t) => t.page).sort()).toEqual(Array.from({ length: PAGES }, (_, i) => i + 1));
+  });
+
+  it('trainers come in order: Ravi, Rook, Mei, Rook, Joaquín, Rook, Dr. Sela, then Rook on the summit', () => {
+    const order: TrainerId[] = ['ravi', 'rook-gate', 'mei', 'rook-end', 'joaquin', 'rook-lake', 'sela', 'rook-summit'];
     const beaten: TrainerId[] = [];
     for (const t of order) {
       for (const later of order.slice(order.indexOf(t) + 1)) expect(canBattle(later, beaten), `${later} before ${t}`).toBe(false);
@@ -196,7 +245,7 @@ describe('Word Battler: saving', () => {
     expect(s.beaten).toEqual(['ravi']);
     expect(s.pages).toEqual([1]);
     expect(s.nickname).toBe('Inkpip');
-    expect(s.at.x).toBeLessThan(34);
+    expect(s.at.x).toBeLessThan(78);
     expect(s.at.y).toBeGreaterThan(4);
     expect(s.glow).toBeLessThanOrEqual(99);
   });

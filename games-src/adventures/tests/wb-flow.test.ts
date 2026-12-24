@@ -17,7 +17,9 @@ vi.mock('../src/games/word-battler/world', () => {
     reducedMotion = false;
     grassSteps = 0;
     buddy: unknown = null;
-    rook: 'gate' | 'end' = 'gate';
+    rook: 'gate' | 'end' | 'lake' | 'summit' = 'gate';
+    gates = { page: false, arch: false };
+    thesaurex: unknown = null;
     constructor() {
       (globalThis as unknown as { __fakeWorld: unknown }).__fakeWorld = this;
     }
@@ -31,10 +33,16 @@ vi.mock('../src/games/word-battler/world', () => {
       return this.rook;
     }
     build() {
-      for (const id of ['amara', 'ravi', 'mei', 'rook', 'book']) this.targets.push({ id, x: 5, y: 10, label: `Talk to ${id}` });
+      for (const id of ['amara', 'ravi', 'mei', 'joaquin', 'sela', 'rook', 'book', 'thesaurex']) this.targets.push({ id, x: 5, y: 10, label: `Talk to ${id}` });
     }
-    setRook(at: 'gate' | 'end') {
+    setRook(at: 'gate' | 'end' | 'lake' | 'summit') {
       this.rook = at;
+    }
+    setGates(open: { page: boolean; arch: boolean }) {
+      this.gates = { ...open };
+    }
+    setThesaurex(plan: unknown) {
+      this.thesaurex = plan;
     }
     setBuddy(b: unknown) {
       this.buddy = b;
@@ -135,7 +143,7 @@ async function winBattle(): Promise<HTMLElement> {
   return layer;
 }
 
-describe('Word Battler: playing half 1 (no WebGL)', () => {
+describe('Word Battler: playing the game (no WebGL)', () => {
   beforeAll(async () => {
     HTMLCanvasElement.prototype.getContext = (() => fake) as never;
     window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as never;
@@ -193,7 +201,7 @@ describe('Word Battler: playing half 1 (no WebGL)', () => {
     expect($('.wbg-wordrow.locked[data-word="hesitate"]')).toBeTruthy();
     expect($('.wbg-book-body')!.textContent).toContain('Commawren grows');
     ($('[data-tab="story"]') as HTMLButtonElement).click();
-    expect(document.querySelectorAll('.wbg-page.missing')).toHaveLength(2);
+    expect(document.querySelectorAll('.wbg-page.missing')).toHaveLength(4);
     ($('[data-tab="practice"]') as HTMLButtonElement).click();
     expect($('.wbg-book-body')!.textContent).toContain('Nothing to practice');
     ($('.wbg-book header button') as HTMLButtonElement).click();
@@ -250,4 +258,59 @@ describe('Word Battler: playing half 1 (no WebGL)', () => {
     expect(s.met).toContain(s.owned[s.owned.length - 1]);
     expect(s.mode).toBe('world');
   }, 30000);
+
+  it('half 2: Rook moves on, the blank page folds away, and four pages open the arch for the festival', async () => {
+    const w = (globalThis as unknown as { __fakeWorld: { rook: string; gates: { page: boolean; arch: boolean }; thesaurex: unknown } }).__fakeWorld;
+    expect(w.gates).toEqual({ page: false, arch: false });
+    expect(w.thesaurex).toBeTruthy();
+    hook().beat('rook-gate', 'mei');
+    expect(w.rook).toBe('end');
+    hook().beat('rook-end');
+    expect(w.rook).toBe('lake');
+    expect(w.gates.page).toBe(true);
+    hook().beat('joaquin', 'rook-lake');
+    expect(w.rook).toBe('summit');
+    expect(w.gates.arch).toBe(false);
+    hook().beat('sela');
+    expect(hook().state().pages).toEqual([1, 2, 3, 4]);
+    expect(w.gates.arch).toBe(true);
+  });
+
+  it('a wild creature at the lake can be met', async () => {
+    (window as unknown as { __wb: { encounter: (r: string) => void } }).__wb.encounter('lake');
+    for (let i = 0; i < 50 && !$('.wbg-layer .wb'); i++) await wait(20);
+    expect($('.wbg-layer canvas')?.getAttribute('aria-label')).toContain('Inkwell Lake');
+    const layer = await winBattle();
+    (layer.querySelector('[data-continue]') as HTMLButtonElement).click();
+    await talkThrough([], 20);
+    expect(hook().state().mode).toBe('world');
+  }, 30000);
+
+  it('the finale: Thesaurex sleeps until Rook is beaten on the summit, then teaches five bond words and joins', async () => {
+    const w = (globalThis as unknown as { __fakeWorld: { targets: Array<{ id: string }>; onArrive: (t: unknown) => void; thesaurex: unknown } }).__fakeWorld;
+    w.onArrive(w.targets.find((t) => t.id === 'thesaurex'));
+    await talkThrough([], 20);
+    expect($('.wbg-layer')).toBeNull();
+    expect(hook().state().owned).not.toContain('thesaurex');
+    hook().beat('rook-summit');
+    w.onArrive(w.targets.find((t) => t.id === 'thesaurex'));
+    await talkThrough(['Battle!'], 30);
+    for (let i = 0; i < 50 && !$('.wbg-layer .wb'); i++) await wait(20);
+    expect($('.wbg-layer canvas')?.getAttribute('aria-label')).toContain('Lexicon Summit');
+    let sawFive = false;
+    const watch = new MutationObserver(() => {
+      if (/five bond words/.test($('.wbg-layer')?.textContent ?? '')) sawFive = true;
+    });
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true });
+    const layer = await winBattle();
+    watch.disconnect();
+    expect(sawFive).toBe(true);
+    expect(layer.textContent).toMatch(/Thesaurex.*joined your team/);
+    (layer.querySelector('[data-continue]') as HTMLButtonElement).click();
+    await talkThrough([], 40);
+    const s = hook().state();
+    expect(s.owned).toContain('thesaurex');
+    expect(w.thesaurex).toBeNull();
+    expect(s.mode).toBe('world');
+  }, 60000);
 });

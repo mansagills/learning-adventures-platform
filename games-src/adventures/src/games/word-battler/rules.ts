@@ -170,6 +170,19 @@ export const CLOSE: readonly string[][] = [
   ['disappear', 'hide'],
   ['roam', 'trip', 'ramble'],
   ['jump', 'glide'],
+  ['fall', 'dive', 'topple', 'teeter'],
+  ['stable', 'strong'],
+  ['guard', 'cover', 'hide', 'disguise'],
+  ['weird', 'odd'],
+  ['glowing', 'gleaming', 'flicker'],
+  ['captivate', 'amaze'],
+  ['ponder', 'examine'],
+  ['exact', 'detailed', 'thorough'],
+  ['withstand', 'persist', 'tough'],
+  ['immense', 'huge'],
+  ['agile', 'fast'],
+  ['smooth', 'slick', 'soft'],
+  ['calm', 'silent'],
 ];
 
 /** Is `a` close in meaning to any of `to` (the same CLOSE group)? */
@@ -451,7 +464,9 @@ export function playCard(b: Battle, wordId: string): void {
   b.last = wordId;
 }
 
-/** The three bond words a child learns to befriend a creature. */
+/** The bond words a child learns to befriend a creature: three, or five for the legendary Thesaurex. */
 export function bondWords(id: string): Word[] {
-  return CREATURE[id].words.slice(0, 3).map((w) => WORD[w]);
+  const c = CREATURE[id];
+  const ids = c.extraBond ? [...c.words, c.extraBond] : c.words.slice(0, 3);
+  return ids.map((w) => WORD[w]);
 }

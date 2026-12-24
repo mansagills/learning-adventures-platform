@@ -13,7 +13,7 @@ import { Paint, ramp, type DrawOpts, type Ramp } from '../shade';
  * player's creature faces right and the wild one faces left (a flipped copy).
  */
 
-export type BodyShape = 'drop' | 'snail' | 'bun' | 'moth' | 'owl' | 'dino' | 'hopper' | 'beetle' | 'bird' | 'sprout' | 'fox' | 'newt';
+export type BodyShape = 'drop' | 'snail' | 'bun' | 'moth' | 'owl' | 'dino' | 'hopper' | 'beetle' | 'bird' | 'sprout' | 'fox' | 'newt' | 'fish' | 'turtle' | 'crab' | 'cat' | 'wyrm';
 
 export interface BodyPlan {
   shape: BodyShape;
@@ -506,7 +506,211 @@ function newt(c: Ctx, plan: BodyPlan): void {
   smile(c, 22.5, 19, 3);
 }
 
-const SHAPES: Record<BodyShape, (c: Ctx, plan: BodyPlan) => void> = { drop, snail, bun, moth, owl, dino, hopper, beetle, bird, sprout, fox, newt };
+/** Ripplet: a round little fish drawn in one swirl of ink, hovering over its own ripple. */
+function fish(c: Ctx, plan: BodyPlan): void {
+  const scales = ramp(plan.colors[0], { spread: 1.05 });
+  const belly = ramp(plan.colors[1]);
+  const fin = ramp(plan.colors[2] ?? '#f2c14e');
+  const water = ramp('#8ac8ec');
+  const { p, s } = c;
+  // the ripple rings on the water under it (they don't bob)
+  for (const [rx, ry, lv] of [[9.5, 2, 2], [6.5, 1.3, 3]] as const)
+    for (let a = 0; a < Math.PI * 2; a += 0.05) p.dot((16 + Math.cos(a) * rx) * s, (29 + Math.sin(a) * ry) * s, water, lv);
+  // a swishy tail fin behind (left)
+  P(c, [[8.5, 17.5], [2, 11], [3.6, 17.5], [2, 24]], fin, { form: 'sphere', bias: 0.05, sep: true });
+  // the top fin and a little side fin
+  P(c, [[12, 11.5], [15.5, 6], [19.5, 10.5]], fin, { form: 'cylV', sep: true });
+  // the round body
+  E(c, 16.5, 17.5, 9, 7.5, scales, { dither: true, sep: true });
+  // cream belly
+  E(c, 18, 21, 6, 3.4, belly, { form: 'sphere', bias: 0.2 });
+  P(c, [[14, 19], [11.5, 23], [16, 21.5]], fin, { form: 'flat', level: 3 });
+  // the ink swirl it is drawn with: a curl on its side
+  if (plan.pattern !== 'none')
+    for (let a = 0; a < Math.PI * 1.8; a += 0.1) {
+      const rr = 0.6 + a * 0.75;
+      p.dot((13 + Math.cos(a + 2.4) * rr) * s, (16 + c.bob + Math.sin(a + 2.4) * rr * 0.8) * s, scales, 1);
+    }
+  // a bubble floating up
+  E(c, 27.5, 9, 1.2, 1.2, water, { form: 'flat', level: 4 });
+  p.pix(27.2 * s, (8.6 + c.bob) * s, WHITE);
+  eye(c, 19.5, 15, 2.1, plan.eyes);
+  eye(c, 24.5, 15.2, 1.8, plan.eyes);
+  cheek(c, 22.5, 19.5);
+  smile(c, 22.5, 19.2, 2.6);
+}
+
+/** Bookback: a slow lake turtle whose shell is a closed book, with page edges down the side. */
+function turtle(c: Ctx, plan: BodyPlan): void {
+  const cover = ramp(plan.colors[0]);
+  const pages = ramp(plan.colors[1]);
+  const skin = ramp(plan.colors[2] ?? '#5f9e6a');
+  const gold = ramp('#f2c14e');
+  // four stubby legs and feet
+  C(c, 9, 25, 8, 28.5, 1.9, skin, { form: 'cylV' });
+  C(c, 21, 25, 22, 28.5, 1.9, skin, { form: 'cylV' });
+  foot(c, 7.5, skin);
+  foot(c, 22.5, skin);
+  // a little tail at the back
+  C(c, 5, 24, 2.5, 25.5, 1, skin);
+  // the head out front on a short neck
+  C(c, 23, 21, 25.5, 16.5, 2.4, skin, { sep: true });
+  E(c, 26, 14.5, 4.2, 3.8, skin, { sep: true });
+  // the shell: a fat closed book lying on its back, the spine on top
+  // page block (cream) showing along the bottom edge
+  P(c, [[4.5, 24.5], [24.5, 24.5], [23.5, 21], [5.5, 21]], pages, { form: 'cylH', bias: 0.1 });
+  const { p, s } = c;
+  for (const y of [22.2, 23.4]) for (let x = 6; x < 23.5; x += 0.5) p.dot(x * s, (y + c.bob) * s, pages, 1);
+  // the cover: a rounded dome
+  p.shape(
+    (fx, fy) => {
+      const x = fx / s;
+      const y = fy / s - c.bob;
+      return y <= 21.6 && ((x - 14.5) / 10.5) ** 2 + ((y - 21.6) / 10) ** 2 <= 1;
+    },
+    [0, 0, 32 * s, 32 * s],
+    cover,
+    { form: 'sphere', box: [4 * s, (11.6 + c.bob) * s, 21 * s, 10 * s], dither: true, sep: true },
+  );
+  // the spine band across the top, with gold lines and a title label
+  C(c, 8, 14.5, 21, 14.5, 1.3, cover, { form: 'cylH', bias: -0.25 });
+  for (let x = 8; x <= 21; x += 0.5) {
+    p.dot(x * s, (13.4 + c.bob) * s, gold, 3);
+    p.dot(x * s, (15.6 + c.bob) * s, gold, 3);
+  }
+  P(c, [[11.5, 17], [17.5, 17], [17.5, 19.5], [11.5, 19.5]], pages, { form: 'flat', level: 3 });
+  for (let x = 12.5; x < 16.8; x += 0.5) p.dot(x * s, (18.3 + c.bob) * s, cover, 1);
+  if (plan.pattern !== 'none') for (const [x, y] of [[7, 19], [22, 19]]) p.pix(x * s, (y + c.bob) * s, '#f2c14e');
+  eye(c, 25, 13.5, 1.7, plan.eyes);
+  eye(c, 28.5, 13.7, 1.5, plan.eyes);
+  cheek(c, 27.5, 16.5);
+  smile(c, 25.5, 16.3, 2.4);
+}
+
+/** Pleatcrab: a crab folded from one sheet of paper, with crease lines and two raised pincers. */
+function crab(c: Ctx, plan: BodyPlan): void {
+  const paper = ramp(plan.colors[0]);
+  const inner = ramp(plan.colors[1]);
+  const accent = ramp(plan.colors[2] ?? '#2f6f7a');
+  const { p, s } = c;
+  // pointed paper legs, three on each side
+  for (const [x1, x2] of [[9, 4.5], [11, 7], [13, 10]] as const) P(c, [[x1, 22], [x2, 29.5], [x1 + 1.6, 23]], paper, { form: 'flat', level: 1 });
+  for (const [x1, x2] of [[23, 27.5], [21, 25], [19, 22]] as const) P(c, [[x1, 22], [x2, 29.5], [x1 - 1.6, 23]], paper, { form: 'flat', level: 1 });
+  // arms up to the pincers
+  C(c, 8, 18, 5, 12, 1.1, paper, { form: 'cylV' });
+  C(c, 24, 18, 27, 12, 1.1, paper, { form: 'cylV' });
+  // pincers: two folded triangles each, cream inside
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? 5 : 27;
+    P(c, [[x - 3.2, 11.5], [x - 0.6 * side, 3.5], [x + 3.2, 11.5]], paper, { form: 'sphere', sep: true });
+    P(c, [[x - 1, 9.5], [x + 2.2 * side, 5], [x + 2.4 * side, 9.8]], inner, { form: 'flat', level: 3 });
+    p.line((x - 0.2 * side) * s, (4.5 + c.bob) * s, (x + 0.3 * side) * s, (11 + c.bob) * s, paper, 0);
+  }
+  // the folded body: a wide six-sided piece of paper
+  P(c, [[5.5, 19.5], [9.5, 13], [22.5, 13], [26.5, 19.5], [22.5, 25], [9.5, 25]], paper, { form: 'sphere', dither: true, sep: true });
+  // crease lines from the middle out to the corners, like real paper folding
+  for (const [x, y] of [[9.5, 13], [22.5, 13], [5.5, 19.5], [26.5, 19.5], [9.5, 25], [22.5, 25]] as const) p.line(16 * s, (19 + c.bob) * s, x * s, (y + c.bob) * s, paper, 1, { onlyOver: true });
+  // eye stalks
+  C(c, 13.5, 13.5, 13, 9.5, 0.6, paper);
+  C(c, 19, 13.5, 19.5, 9.5, 0.6, paper);
+  if (plan.pattern !== 'none') for (const [x, y] of [[11, 21], [21, 21]]) E(c, x, y, 0.9, 0.7, accent, { form: 'flat', level: 2 });
+  eye(c, 13, 9, 1.6, plan.eyes);
+  eye(c, 19.5, 9, 1.6, plan.eyes);
+  cheek(c, 12, 17.5);
+  cheek(c, 20.5, 17.5);
+  smile(c, 14.5, 17.5, 3);
+}
+
+/** Prismew: a sitting kitten made of library crystal, faceted, with a crystal-shard tail and rainbow glints. */
+function cat(c: Ctx, plan: BodyPlan): void {
+  const glass = ramp(plan.colors[0], { spread: 0.9 });
+  const shine = ramp(plan.colors[1]);
+  const glint = ramp(plan.colors[2] ?? '#c27ad8');
+  const { p, s } = c;
+  // the tail: a tall crystal shard curling up behind
+  P(c, [[8, 25], [3, 18], [4, 9], [6.5, 14], [10, 22]], glass, { form: 'cylV', sep: true });
+  P(c, [[4, 9], [5.5, 6.5], [6.5, 14]], shine, { form: 'flat', level: 3 });
+  foot(c, 12.5, glass);
+  foot(c, 20, glass);
+  // the sitting body: a faceted gem shape
+  P(c, [[9, 28], [8.5, 21], [12, 15], [20, 15], [23.5, 21], [22.5, 28]], glass, { form: 'sphere', dither: true, sep: true });
+  // facets on the body
+  p.line(16 * s, (15 + c.bob) * s, 13 * s, (28 + c.bob) * s, glass, 4, { onlyOver: true });
+  p.line(16 * s, (15 + c.bob) * s, 20 * s, (28 + c.bob) * s, glass, 1, { onlyOver: true });
+  P(c, [[13.5, 18], [16, 16.5], [16.5, 24], [14, 25.5]], shine, { form: 'flat', level: 2 });
+  // pointed ears
+  P(c, [[12, 9], [12.5, 1.5], [16.5, 7]], glass, { sep: true });
+  P(c, [[19, 7], [23.5, 1.5], [23.5, 9]], glass, { sep: true });
+  P(c, [[13.2, 7.8], [13.5, 4], [15.3, 7]], glint, { form: 'flat', level: 3 });
+  P(c, [[20.3, 7], [22.6, 4], [22.6, 7.8]], glint, { form: 'flat', level: 3 });
+  // the head: a wide gem
+  P(c, [[11, 11], [13, 6.5], [22.5, 6.5], [25, 11], [22.5, 15.5], [13, 15.5]], glass, { form: 'sphere', sep: true });
+  p.line(13 * s, (6.5 + c.bob) * s, 18 * s, (10 + c.bob) * s, glass, 4, { onlyOver: true });
+  // rainbow glints where the light comes through
+  if (plan.pattern !== 'none')
+    for (const [x, y, col] of [[26.5, 6, '#f2c14e'], [27.5, 9, '#e86a8a'], [26, 12, '#8ab4f2'], [6, 21, '#5fae6a']] as const) {
+      p.pix(x * s, (y + c.bob) * s, col);
+      p.pix((x + 0.5) * s, (y + c.bob) * s, col);
+    }
+  // whiskers and a small nose
+  for (const dy of [-0.5, 0.5]) p.line(23.5 * s, (12.8 + c.bob) * s, 26.5 * s, (12.8 + dy * 1.6 + c.bob) * s, shine, 4);
+  E(c, 20.5, 12, 0.8, 0.55, glint, { form: 'flat', level: 2 });
+  eye(c, 16, 10.5, 1.8, plan.eyes);
+  eye(c, 21.5, 10.5, 1.7, plan.eyes);
+  cheek(c, 15, 13.2, '#e8a0d0');
+  smile(c, 19.5, 13, 2.4);
+}
+
+/** Scrollwyrm: a long dragon made of an unrolling scroll, with rolled ends for horns and tail. */
+function wyrm(c: Ctx, plan: BodyPlan): void {
+  const paper = ramp(plan.colors[0], { spread: 0.8 });
+  const ribbon = ramp(plan.colors[1]);
+  const ink = ramp(plan.colors[2] ?? '#2f6f7a');
+  const { p, s } = c;
+  // the body: a ribbon of scroll looping along the ground in an S, made of overlapping round segments
+  const seg: Array<[number, number, number]> = [];
+  for (let t = 0; t <= 1.0001; t += 0.04) {
+    const x = 3.5 + t * 17.5 - Math.sin(t * Math.PI) * 1.5;
+    const y = 25 - t ** 2.2 * 11.5 + Math.sin(t * Math.PI * 1.8) * 3;
+    seg.push([x, y, 3 + t * 1.2]);
+  }
+  // the rolled-up tail end (a spiral) at the back
+  E(c, 3, 25, 3, 3, paper, { form: 'cylV', sep: true });
+  for (let a = 0; a < Math.PI * 3; a += 0.12) {
+    const rr = 0.3 + a * 0.28;
+    p.dot((3 + Math.cos(a) * rr) * s, (25 + c.bob + Math.sin(a) * rr) * s, paper, 1);
+  }
+  for (const [x, y, r] of seg) E(c, x, y, r, r, paper, { form: 'cylH', box: [x * s - r * s, (y - r + c.bob) * s, r * 2 * s, r * 2 * s] });
+  // lines of writing along the scroll
+  for (let k = 2; k < seg.length - 2; k += 2) {
+    const [x, y, r] = seg[k];
+    for (let d = -r * 0.5; d <= r * 0.5; d += 0.5) p.dot((x + d * 0.3) * s, (y - 0.4 + d * 0.15 + c.bob) * s, ink, 1);
+  }
+  // the red ribbon tie around the middle
+  const [mx, my, mr] = seg[12];
+  C(c, mx - 0.6, my - mr, mx + 0.6, my + mr, 0.9, ribbon, { form: 'cylV' });
+  P(c, [[mx, my + mr - 0.5], [mx - 2, my + mr + 3], [mx + 0.2, my + mr + 1.6], [mx + 2, my + mr + 3]], ribbon, { form: 'flat', level: 2 });
+  // two little legs
+  foot(c, 11, paper);
+  foot(c, 19, paper);
+  // the head up front, with two rolled scroll-end horns
+  E(c, 24.5, 10.5, 5.2, 4.6, paper, { sep: true });
+  E(c, 29, 12, 3, 2.3, paper, { sep: true });
+  for (const [x, y] of [[21.5, 5.5], [25.5, 4.6]] as const) {
+    C(c, x + 0.8, y + 3, x, y, 0.9, ribbon, { form: 'cylV' });
+    E(c, x, y, 1.3, 1.3, ribbon, { form: 'sphere' });
+  }
+  // a frill of page edges behind the head
+  for (const [x, y] of [[19.5, 9], [19, 12]] as const) P(c, [[x + 1.5, y - 1.5], [x - 2.5, y], [x + 1.5, y + 1.5]], ink, { form: 'flat', level: 2 });
+  if (plan.pattern !== 'none') for (const [x, y] of [[8, 22], [14, 19.5]]) p.pix(x * s, (y + c.bob) * s, '#f2c14e');
+  p.pix(31 * s, (11.4 + c.bob) * s, INK);
+  eye(c, 24, 9.5, 1.8, plan.eyes);
+  eye(c, 27.5, 9.8, 1.5, plan.eyes);
+  cheek(c, 25.5, 13);
+  smile(c, 27, 13.2, 2.4);
+}
+
+const SHAPES: Record<BodyShape, (c: Ctx, plan: BodyPlan) => void> = { drop, snail, bun, moth, owl, dino, hopper, beetle, bird, sprout, fox, newt, fish, turtle, crab, cat, wyrm };
 
 /**
  * Paint a creature. `size` is the sprite's width and height in pixels

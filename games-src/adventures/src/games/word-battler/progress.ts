@@ -1,3 +1,4 @@
+import type { BattlePlace } from '../../kit/worlds/storybook/farpages';
 import { CREATURE } from './creatures';
 import type { Knows, Skill, Way } from './rules';
 
@@ -8,7 +9,8 @@ import type { Knows, Skill, Way } from './rules';
  * word, and the review list.
  */
 
-export type Region = 'meadow' | 'woods';
+/** The parts of the Inkwood with tall grass. Lexicon Summit has none: Thesaurex waits there. */
+export type Region = 'meadow' | 'woods' | 'lake' | 'library';
 
 /** Who you can meet in each region's tall grass (weights: higher = more often). */
 export const POOLS: Record<Region, { common: Array<[string, number]>; shy: string[] }> = {
@@ -28,6 +30,22 @@ export const POOLS: Record<Region, { common: Array<[string, number]>; shy: strin
       ['hushfox', 2],
     ],
     shy: ['mistnewt'],
+  },
+  lake: {
+    common: [
+      ['ripplet', 3],
+      ['bookback', 3],
+      ['pleatcrab', 2],
+    ],
+    shy: ['glimmoth'],
+  },
+  library: {
+    common: [
+      ['prismew', 3],
+      ['bookback', 1],
+      ['scrollwyrm', 1],
+    ],
+    shy: ['tomebeak'],
   },
 };
 
@@ -67,15 +85,16 @@ export function pickEncounter(region: Region, glow: number, owned: string[], r: 
 
 // ------------------------------------------------------------------ trainers
 
-export type TrainerId = 'ravi' | 'rook-gate' | 'mei' | 'rook-end';
+export type TrainerId = 'ravi' | 'rook-gate' | 'mei' | 'rook-end' | 'joaquin' | 'rook-lake' | 'sela' | 'rook-summit';
 
 export interface Trainer {
   id: TrainerId;
   /** The person (for the talk box). */
-  person: 'ravi' | 'rook' | 'mei';
+  person: 'ravi' | 'rook' | 'mei' | 'joaquin' | 'sela';
   name: string;
   team: string[];
-  region: Region;
+  /** Where the battle is (its backdrop). */
+  region: BattlePlace;
   /** Beat this trainer first. */
   after?: TrainerId;
   /** A Story Book page for winning. */
@@ -87,7 +106,30 @@ export const TRAINERS: Record<TrainerId, Trainer> = {
   'rook-gate': { id: 'rook-gate', person: 'rook', name: 'Rook', team: ['speckledrop', 'thimblebug'], region: 'meadow', after: 'ravi' },
   mei: { id: 'mei', person: 'mei', name: 'Mei', team: ['fernling', 'hushfox'], region: 'woods', after: 'rook-gate', page: 2 },
   'rook-end': { id: 'rook-end', person: 'rook', name: 'Rook', team: ['nookbun', 'hushfox', 'fernling'], region: 'woods', after: 'mei' },
+  joaquin: { id: 'joaquin', person: 'joaquin', name: 'Joaquín', team: ['ripplet', 'bookback', 'pleatcrab'], region: 'lake', after: 'rook-end', page: 3 },
+  'rook-lake': { id: 'rook-lake', person: 'rook', name: 'Rook', team: ['speckledrop', 'mistnewt', 'pleatcrab'], region: 'lake', after: 'joaquin' },
+  sela: { id: 'sela', person: 'sela', name: 'Dr. Sela', team: ['bookback', 'prismew', 'scrollwyrm'], region: 'library', after: 'rook-lake', page: 4 },
+  'rook-summit': { id: 'rook-summit', person: 'rook', name: 'Rook', team: ['hushfox', 'pleatcrab', 'scrollwyrm'], region: 'summit', after: 'sela' },
 };
+
+/** The Story Book pages: one from each guide. All four open the book door of the arch to Lexicon Summit. */
+export const PAGES = 4;
+
+/** Where Rook waits, from the battles already won: the fence gap, the woods' edge, the lake bridge, then on the summit. */
+export function rookSpot(beaten: TrainerId[]): 'gate' | 'end' | 'lake' | 'summit' {
+  if (!beaten.includes('rook-gate')) return 'gate';
+  if (!beaten.includes('rook-end')) return 'end';
+  if (!beaten.includes('rook-lake')) return 'lake';
+  return 'summit';
+}
+
+/** The trainer Rook is at each spot. */
+export const ROOK_TRAINER: Record<'gate' | 'end' | 'lake' | 'summit', TrainerId> = { gate: 'rook-gate', end: 'rook-end', lake: 'rook-lake', summit: 'rook-summit' };
+
+/** The two gates: the blank page folds away after Rook at the woods' edge; the arch opens with all four pages. */
+export function gatesOpen(beaten: TrainerId[], pages: number[]): { page: boolean; arch: boolean } {
+  return { page: beaten.includes('rook-end'), arch: pages.length >= PAGES };
+}
 
 export function canBattle(t: TrainerId, beaten: TrainerId[]): boolean {
   const after = TRAINERS[t].after;

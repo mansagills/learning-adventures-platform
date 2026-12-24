@@ -229,10 +229,10 @@ describe('Word Battler: a battle', () => {
 describe('Word Battler: the dealt hand', () => {
   const none: Knows = { mastered: () => false, ways: () => [], review: [] };
 
-  it('a common creature deals from all 24 meadow words, an uncommon one from 16 woods words', () => {
-    expect(handPool('inkpip', () => false).pool).toHaveLength(24);
+  it('a common creature deals from all 28 grade 2 words, an uncommon one from 20 grade 3 words', () => {
+    expect(handPool('inkpip', () => false).pool).toHaveLength(28);
     expect(handPool('mossnib', () => false).pool.every((id) => WORD[id].grade === 2)).toBe(true);
-    expect(handPool('hushfox', () => false).pool).toHaveLength(16);
+    expect(handPool('hushfox', () => false).pool).toHaveLength(20);
     expect(handPool('hushfox', () => false).own).toEqual([]);
   });
 
@@ -353,7 +353,7 @@ describe('Word Battler: fill the blank sentences', () => {
 describe('Word Battler: rare creatures grow', () => {
   it('only the rare creatures to collect grow, into harder words of the same kind', () => {
     const growing = CREATURES.filter((c) => c.grows).map((c) => c.id);
-    expect(growing).toEqual(['commawren', 'mistnewt']);
+    expect(growing).toEqual(['commawren', 'mistnewt', 'glimmoth', 'prismew', 'tomebeak']);
     const all = new Set<string>();
     for (const c of CREATURES.filter((x) => x.grows))
       c.grows!.forEach((id, i) => {

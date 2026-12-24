@@ -2583,7 +2583,21 @@ Unit tests for every trip and level, the Rescue Center's rules and the animal li
   - Removed: the resting cards (`resting`, `useWord`). Old saves keep their words: each mastered word counts one way (Define).
   - **Tests:** `tests/wb.test.ts` (the hand, the dealer, the sentences, growing), `tests/wb-game.test.ts`, `tests/wb-battle.test.ts`, `tests/wb-flow.test.ts`; 630 game tests pass. Not checked in a real browser here: how the cards look and feel on a phone.
 
-**Next:** the owner plays half 1, then half 2 (Inkwell Lake, the Crystal Library, Lexicon Summit, the Word Tower).
+**Half 2 built (2026-12-24, the owner: "let's continue building Word Battler")** on the same draft PR #277 (not merged; listed behind the Vercel Flag `game-word-battler`, so it stays hidden when it merges):
+
+- **The far pages** (one long map, `inkwood.ts` plus the new `src/kit/worlds/storybook/farpages.ts`): at the woods' edge a row of blank pages stands across the map until Rook is beaten there, then folds away. Past it: **Inkwell Lake** (a lake of ink with lily pads, a dock and reed patches; Joaquín Herrera, Story Book page 3), **Rook on the lake bridge**, **the Crystal Library** (a stone floor, a red reading carpet, crystal bookshelves and glowing crystals, crystal-moss patches; Dr. Sela Mataele, page 4), and a **stone arch** whose book door has four page slots and opens with all four pages. Behind it is **Lexicon Summit**: festival flags, lanterns and the giant book stack where Thesaurex sits.
+- **The finale:** the fourth page opens the arch and starts the **Word Festival** at lantern time. Rook waits on the summit with a full team of three; after that, Thesaurex wakes up for a battle and then teaches **five bond words** (its four plus *eloquent*). Befriending it is the ending.
+- **Trainers in order** (`TRAINERS` in `progress.ts`): Ravi, Rook (fence), Mei, Rook (woods' edge), Joaquín, Rook (lake bridge), Dr. Sela, Rook (summit). `rookSpot()` and `gatesOpen()` set where Rook stands and which gates are open from the battles won.
+- **Five new creatures** (18 in all; a web search found no well-known game using these names): Ripplet (common, a fish drawn in one ink swirl), Bookback (uncommon, a turtle whose shell is a closed book), Pleatcrab (rare, a folded-paper crab) at the lake; Prismew (rare, a crystal kitten) and Scrollwyrm (epic, a dragon made of a scroll) in the library. Lake grass: Ripplet, Bookback, Pleatcrab, shy Glimmoth. Library grass: Prismew, Bookback, Scrollwyrm, shy Tomebeak.
+- **33 new words** (93 in all): 21 for the new creatures and Thesaurex's fifth bond word (`words-lake.ts`), and 12 growing words (`words-rare.ts`): Glimmoth grows into *bizarre, apprehensive, camouflage, luminous*, Prismew into *mesmerize, contemplate, visible, elegant*, Tomebeak into *endure, aftermath, negotiate, meticulous*. A grown word keeps its word type and is harder. **Thesaurex does not grow**: its words (grade 6 and 7) are already the hardest in the game. Fill-the-blank sentences for all 33 in `fills.ts`.
+- **Hand pools now:** 28 grade 2 words, 20 grade 3, 12 grade 4, 8 grade 5; Thesaurex borrows grade 5 words to fill its hand.
+- **Battle backdrops** for the lake, the library and the summit (`battleBackdrop()` in `farpages.ts`).
+- The Word Book lists all 18 creatures and four Story Book pages; saves keep pages 1 to 4 and the whole map.
+- **Tests:** `tests/wb-game.test.ts` (the blank pages and the arch block the way until they open; every grass patch can be reached; every creature but Thesaurex lives in some grass; Rook's spots; the gates; trainer order), `tests/wb-flow.test.ts` (the gates open in the pretend browser, a lake battle, and the finale: Thesaurex sleeps until Rook is beaten on the summit, then five bond words and the ending). 639 game tests pass.
+- **Not built: the Word Tower** ranked mode. It needs the arcade leaderboard from PR #276, which is not merged yet.
+- Not checked in a real browser here (none available): walking the far pages, how the new art looks on screen, and the finale's feel. The art was checked as pictures rendered in node.
+
+**Next:** the owner plays half 2 on the preview page; then the Word Tower once PR #276 merges.
 
 ### Phase 4: Wrap-up: NOT STARTED
 
@@ -2703,3 +2717,5 @@ Final pass over all 27: new card pictures, homepage featured games, the player g
 - **2026-12-06:** The owner said "Build half 1". **Word Battler half 1 is built** on draft PR #277 (the "Half 1 built" notes in the E1 section): Inkwell Camp, hatching Inkpip, the Meadow Margins and Whisper Woods with wild battles and four trainer battles, 10 creatures and 52 words, the Rare Glow, the Word Book with practice, two Story Book pages, saving with a save file, and the grown-ups page. Waiting for the owner to play it.
 - **2026-12-06:** After playing half 1, the owner found children could reuse the word they knew; a used word now rests until the creature's other words have had a turn.
 - **2026-12-10:** The owner asked for a better fix: more varied words and more ways to learn. After a brainstorm the owner picked a dealt hand of word cards with four moves (option 1) and growing words for rare creatures (option 4). Built on draft PR #277 ("Word cards and growing words" in the E1 section); 8 new words. Waiting for the owner to play it.
+
+- **2026-12-24:** The owner asked to keep building Word Battler. **Half 2 is built** on draft PR #277 ("Half 2 built" in the E1 section): the far pages (Inkwell Lake, the Crystal Library, Lexicon Summit), Joaquín, Dr. Sela and two more Rook battles, the Word Festival and Thesaurex's five bond words, 5 new creatures (18 in all) and 33 new words (93 in all). The Word Tower waits for PR #276. Waiting for the owner to play it.

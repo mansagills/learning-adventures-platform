@@ -8,6 +8,7 @@ import { hash, mixHex, Paint, ramp } from '../shade';
 import { billboard, glow, groundPiece, lightPool } from '../stage';
 import type { SceneCtx, Setting, SettingScene, TimeOfDay } from '../types';
 import { paintGiantBook, paintInkTree, paintLantern } from './art';
+import { ARCH, FAR, farGround, inWater, paintArch, paintBlankPage, paintBookThrone, paintCrystals, paintCrystalShelf, paintFarBackdrop, paintFarTuft, paintFlags, STREAM } from './farpages';
 
 /**
  * Storybook Realm setting: the Inkwood, Word Battler's walking map. Three
@@ -19,9 +20,11 @@ import { paintGiantBook, paintInkTree, paintLantern } from './art';
  * - The Meadow Margins: a sunny meadow with patches of tall grass, where wild
  *   word creatures hide. A pencil fence with a gap closes it on the right.
  * - Whisper Woods: a mossy wood under tall ink trees, with ferns, glowing
- *   mushrooms and more tall grass. At the far right the drawing is not
- *   finished yet: the colors give way to blank paper and pencil lines, where
- *   the path "is still being written" (the next part comes in half 2).
+ *   mushrooms and more tall grass. At its far side the next page stands
+ *   across the path, blank, until Rook is beaten there.
+ * - Half 2, the far pages (farpages.ts): Inkwell Lake, the Crystal Library
+ *   and, behind a stone arch that opens with four Story Book pages, Lexicon
+ *   Summit.
  *
  * Day: a parchment sky and paper clouds. Lantern time: the lanterns along the
  * path glow, the mushrooms glow blue and the sky fills with ink stars.
@@ -30,7 +33,7 @@ import { paintGiantBook, paintInkTree, paintLantern } from './art';
  */
 
 const INK = '#2a2140';
-export const INKWOOD_LAYOUT = { w: 34, h: 20, floorTop: 3 } as const;
+export const INKWOOD_LAYOUT = { w: 78, h: 20, floorTop: 3 } as const;
 const L = INKWOOD_LAYOUT;
 
 /** Where the people and things stand (tiles). */
@@ -45,16 +48,30 @@ export const INKWOOD_SPOTS = {
   mei: { x: 28.2, y: 8.6 },
   rookEnd: { x: 31.6, y: 10.8 },
   sign: { x: 32.7, y: 12.2 },
+  page: { x: 34.4, y: 10.6 },
+  joaquin: { x: 41.6, y: 9.2 },
+  rookLake: { x: 50.1, y: 10.5 },
+  sela: { x: 57.4, y: 11.9 },
+  desk: { x: 57.4, y: 13.1 },
+  rookSummit: { x: 70.6, y: 11.2 },
+  throne: { x: 74.8, y: 8.4 },
+  thesaurex: { x: 74.8, y: 9.6 },
 } as const;
 
 /** Where the walkable ground is (tiles). */
-const WALK = { x0: 0.8, y0: 4.4, x1: 33.4, y1: 18.4 };
+const WALK = { x0: 0.8, y0: 4.4, x1: 77.4, y1: 18.4 };
 
 /** The pencil fence between the meadow and the woods, with its one gap (tile rows 10 to 11). */
 export const FENCE = { x: 22.9, gapY0: 9.75, gapY1: 11.25 };
 
+/** The parts of the map with tall grass (wild creatures). */
+export type GrassRegion = 'meadow' | 'woods' | 'lake' | 'library';
+
+/** The next page standing across the path at the woods' edge (a column of tiles, blocked until it folds away). */
+export const PAGE_GATE = { tileX: 34 } as const;
+
 /** The tall-grass patches (ellipses, tiles) where wild creatures hide. */
-export const GRASS: Array<{ x: number; y: number; rx: number; ry: number; region: 'meadow' | 'woods' }> = [
+export const GRASS: Array<{ x: number; y: number; rx: number; ry: number; region: GrassRegion }> = [
   { x: 12.6, y: 6.3, rx: 2.6, ry: 1.4, region: 'meadow' },
   { x: 12.2, y: 15, rx: 2.8, ry: 1.7, region: 'meadow' },
   { x: 18.2, y: 14.4, rx: 2.3, ry: 1.6, region: 'meadow' },
@@ -62,23 +79,29 @@ export const GRASS: Array<{ x: number; y: number; rx: number; ry: number; region
   { x: 26.4, y: 15.2, rx: 2.3, ry: 1.6, region: 'woods' },
   { x: 30.2, y: 15.2, rx: 1.8, ry: 1.4, region: 'woods' },
   { x: 30.4, y: 6.6, rx: 1.7, ry: 1.2, region: 'woods' },
+  { x: 37.6, y: 14.6, rx: 2.2, ry: 1.5, region: 'lake' },
+  { x: 37.4, y: 6.4, rx: 1.5, ry: 1.1, region: 'lake' },
+  { x: 48.0, y: 13.8, rx: 1.4, ry: 1.2, region: 'lake' },
+  { x: 54.6, y: 16.4, rx: 2.2, ry: 1.2, region: 'library' },
+  { x: 61.4, y: 6.4, rx: 1.6, ry: 1.0, region: 'library' },
+  { x: 61.8, y: 15.6, rx: 1.6, ry: 1.2, region: 'library' },
 ];
 
 /** Which grass patch (if any) a tile point is in. */
-export function grassAt(x: number, y: number): 'meadow' | 'woods' | null {
+export function grassAt(x: number, y: number): GrassRegion | null {
   for (const g of GRASS) if (((x - g.x) / g.rx) ** 2 + ((y - g.y) / g.ry) ** 2 < 1) return g.region;
   return null;
 }
 
+export type MapRegion = 'camp' | 'meadow' | 'woods' | 'lake' | 'library' | 'summit';
+
 /** Which part of the map a point is in. */
-export function regionAt(x: number): 'camp' | 'meadow' | 'woods' {
-  return x < 9 ? 'camp' : x < FENCE.x ? 'meadow' : 'woods';
+export function regionAt(x: number): MapRegion {
+  return x < 9 ? 'camp' : x < FENCE.x ? 'meadow' : x < FAR.lake ? 'woods' : x < FAR.library ? 'lake' : x < FAR.summit ? 'library' : 'summit';
 }
 
 /** The middle of the dirt path at tile x. */
 const pathY = (x: number) => 10.5 + Math.sin(x / 2.7) * 0.45 + Math.sin(x / 1.1) * 0.08;
-/** How unfinished the drawing is at tile x (0 = finished, 1 = blank paper). */
-const sketchAt = (x: number) => Math.max(0, Math.min(1, (x - 31.9) / 2));
 
 // ------------------------------------------------------------------ helpers
 
@@ -100,7 +123,6 @@ const MEADOW = ['#4f8a3f', '#68a84a', '#7fbc58', '#95cc68', '#b4dc86'];
 const WOODS = ['#2f5a3f', '#3d6e48', '#4c8050', '#5c925a', '#78a868'];
 const TALL = ['#2f6a34', '#3f7f3c', '#4f9444', '#64a84e', '#86c062'];
 const DIRT = ['#9a7a52', '#b8966a', '#cfb084', '#e0c69c', '#efdcb6'];
-const SHEET = ['#cfc4a4', '#ddd3b4', '#ebe3c8', '#f4eed8', '#fbf7e8'];
 
 // ------------------------------------------------------------------ the ground
 
@@ -119,12 +141,19 @@ export function paintInkwoodGround(T: number): PixelBuffer {
         continue;
       }
       const n = noise(x, y, 7 * u, 3);
+      const pathD = Math.abs(ty - pathY(tx));
+      const onPath = pathD < 0.55 + Math.sin(tx * 2.3) * 0.05 && tx > 7 && tx < 76.6;
+      const far = farGround(tx, ty, x, y, n, onPath, onPath && pathD > 0.45, grassAt(tx, ty), u);
+      if (far) {
+        b.px[y * W + x] = far;
+        continue;
+      }
       const woods = tx > FENCE.x - 0.3 + Math.sin(ty * 1.3) * 0.3;
       let pal = woods ? WOODS : MEADOW;
       let lv = n > 0.62 ? 3 : n < 0.3 ? 1 : 2;
       // the camp's trodden clearing
       const camp = ((tx - 5) / 3.9) ** 2 + ((ty - 9.9) / 3) ** 2;
-      const path = Math.abs(ty - pathY(tx)) < 0.55 + Math.sin(tx * 2.3) * 0.05 && tx > 7 && tx < 32.4;
+      const path = onPath;
       const g = grassAt(tx, ty);
       if (camp < 1 || path) {
         pal = DIRT;
@@ -154,15 +183,7 @@ export function paintInkwoodGround(T: number): PixelBuffer {
         }
         if (woods && hash(x, y, 73) < 0.004) lv = 4;
       }
-      let c = pal[lv];
-      // the unfinished edge: blank paper with pencil lines, coming through in patches
-      const s = sketchAt(tx);
-      if (s > 0 && noise(x, y, 5 * u, 11) < s * 1.15) {
-        c = SHEET[3];
-        if (y % Math.round(6 * u) === 0) c = SHEET[1];
-        if ((x + y) % Math.round(9 * u) === 0 && hash(x, y, 13) < 0.5) c = '#9a9488';
-      }
-      b.px[y * W + x] = c;
+      b.px[y * W + x] = pal[lv];
     }
   // the ink well's puddle stain and footprints on the camp's clearing
   for (let k = 0; k < 9; k++) {
@@ -433,7 +454,9 @@ export function paintInkwoodBackdrop(T: number, wTiles: number, hTiles: number, 
       b.set(x, y, hash(i, 3, 61) > 0.7 ? '#ffe8a0' : '#f6efd8');
     }
   // the paper sun (or moon), ringed in ink
-  const sx = Math.round(W * 0.72);
+  // the backdrop moves slower than the map: a map tile x shows over this backdrop pixel x
+  const bx = (tileX: number) => (0.65 * (tileX - L.w / 2) + wTiles / 2) * T;
+  const sx = Math.round(bx(30));
   const sy = Math.round(H * 0.2);
   const sr = Math.round(T * 0.8);
   for (let y = -sr - 1; y <= sr + 1; y++)
@@ -466,17 +489,21 @@ export function paintInkwoodBackdrop(T: number, wTiles: number, hTiles: number, 
   for (let x = 0; x < W; x++) for (let y = Math.max(0, Math.floor(farTop(x))); y < H; y++) b.set(x, y, (x + y) % 7 === 0 ? far[1] : far[0]);
   // the giant open book lying on the far hills
   const book = paintGiantBook(Math.round(T * 7), Math.round(T * 2.8));
-  b.blit(eve ? tintEvening(book) : book, Math.round(W * 0.3), Math.round(horizon - T * 2.6));
+  b.blit(eve ? tintEvening(book) : book, Math.round(bx(2)), Math.round(horizon - T * 2.6));
   // near hills over the meadow (left), a wall of ink trees behind the woods (right)
-  const woodsFrom = W * ((7 + FENCE.x) / wTiles);
+  const woodsFrom = bx(FENCE.x);
+  const woodsTo = bx(FAR.lake);
   const hill = eve ? ['#3a5a4a', '#46684e', '#2a2140'] : ['#6fa858', '#82b866', '#2a2140'];
   const trees = eve ? ['#1f3a3a', '#284a44', '#33584c'] : ['#2f5a3f', '#3d6e48', '#4c8050'];
-  for (let x = 0; x < W; x++) {
+  for (let x = 0; x < woodsTo; x++) {
     const hillTop = horizon + T * 0.2 - T * (0.6 + Math.sin(x / (3.4 * T) + 1) * 0.35);
     const k = (x - woodsFrom) / (2 * T);
     const lobe = Math.abs(Math.sin(x / (0.9 * T))) * T * 0.7 + Math.abs(Math.sin(x / (0.47 * T) + 2)) * T * 0.3;
     const treeTop = horizon - T * 1.5 - lobe;
-    const top = k <= 0 ? hillTop : k >= 1 ? treeTop : hillTop + (treeTop - hillTop) * k;
+    const end = Math.max(0, Math.min(1, (woodsTo - x) / (2.5 * T)));
+    const full = k <= 0 ? hillTop : k >= 1 ? treeTop : hillTop + (treeTop - hillTop) * k;
+    // the tree wall slopes down into the lake shore at its right end
+    const top = full + (horizon + T * 0.4 - full) * (1 - end) ** 2;
     const yTop = Math.max(0, Math.floor(top));
     for (let y = yTop; y < H; y++) {
       const isTree = k > 0.4;
@@ -493,9 +520,10 @@ export function paintInkwoodBackdrop(T: number, wTiles: number, hTiles: number, 
     [0.6, 4],
   ] as const) {
     const t = paintInkTree(Math.round(T * 1.2), eve ? '#3f6a4a' : '#5f9e3f', seed);
-    const x = Math.round(W * fx);
+    const x = Math.round(woodsFrom * fx * 1.6);
     b.blit(t, x, Math.round(horizon - t.h * 0.75));
   }
+  paintFarBackdrop(b, T, horizon, eve, bx);
   return b;
 }
 
@@ -514,11 +542,16 @@ export const INKWOOD: Setting = {
   id: 'inkwood',
   world: 'storybook-realm',
   name: 'The Inkwood',
-  inspiredBy: 'Storybook illustration: a land drawn in ink on paper inside a giant open book, with pencil fences, paper tents and a page at the edge that is not finished yet.',
+  inspiredBy: 'Storybook illustration: a land drawn in ink on paper inside a giant open book, with pencil fences, paper tents, a lake of ink, a library of crystal and a hilltop festival.',
   build: buildInkwood,
 };
 
-function buildInkwood(ctx: SceneCtx): SettingScene {
+/** The Inkwood scene, with its two gates: the blank page at the woods' edge and the book door of the summit arch. */
+export interface InkwoodScene extends SettingScene {
+  setGates(open: { page: boolean; arch: boolean }): void;
+}
+
+export function buildInkwood(ctx: SceneCtx): InkwoodScene {
   const { lighting, px: T } = ctx;
   let time = ctx.time;
   const { add, prop } = placer(ctx);
@@ -589,7 +622,7 @@ function buildInkwood(ctx: SceneCtx): SettingScene {
   blocks.push({ x: FENCE.x - 0.4, y: FENCE.gapY1, w: 0.8, h: L.h - FENCE.gapY1 });
 
   // lanterns along the path (they glow at lantern time)
-  for (const x of [8.8, 13.2, 19.6, 25.6, 29.8]) {
+  for (const x of [8.8, 13.2, 19.6, 25.6, 29.8, 38.6, 45.4, 53.6, 61.2, 67.4, 72.2]) {
     const y = pathY(x) - 0.9;
     prop(paintLantern(true).toCanvas(1), x, y, 0.4);
     foot(x, y, 0.4, 0.3);
@@ -619,22 +652,95 @@ function buildInkwood(ctx: SceneCtx): SettingScene {
     add(lightPool(lighting, T, x, y, 0.8, '#7fb2ff', 0.3));
   }
 
-  // the unfinished edge's signpost
-  prop(paintUnfinishedSign(T).toCanvas(), S.sign.x, S.sign.y, 0.6);
+  // the woods' edge: a half-written signpost and the next page standing across the path
+  const sign = prop(paintUnfinishedSign(T).toCanvas(), S.sign.x, S.sign.y, 0.6);
   foot(S.sign.x, S.sign.y, 0.4, 0.3);
+  // the blank pages stand side by side from the top of the map to the bottom, so the way on is closed
+  const pageCanvas = paintBlankPage(T).toCanvas();
+  const pages: THREE.Mesh[] = [];
+  for (let y = WALK.y0 + 0.4; y < WALK.y1 + 1.2; y += 1.45) pages.push(prop(pageCanvas, S.page.x + Math.sin(y * 2.1) * 0.12, y));
+  const pageGlow = add(glow(lighting, T, Math.round(T * 2.4), '#fff6d0', S.page.x, S.page.y, 1.2, 0.5));
+
+  // ---------------------------------------------------------------- Inkwell Lake
+  // the water can't be walked on (the dock and the bridge can)
+  for (let ty = Math.floor(WALK.y0); ty < Math.ceil(WALK.y1); ty++)
+    for (let tx = Math.floor(FAR.lake - 1); tx < Math.ceil(FAR.library); tx++) if (inWater(tx + 0.5, ty + 0.5)) blocks.push({ x: tx, y: ty, w: 1, h: 1 });
+  for (const [x, y, s] of [
+    [35.6, 4.8, 17],
+    [36.2, 17.8, 18],
+    [47.8, 18.2, 19],
+    [49.0, 4.9, 20],
+  ] as const)
+    tree(x, y, 2.6, s % 2 ? '#4f8f64' : '#3f7a5a', s);
+  // rope posts on the bridge over the stream
+  for (const y of [STREAM.gapY0 - 0.1, STREAM.gapY1 + 0.25]) for (const x of [STREAM.x0 - 0.1, STREAM.x1 + 0.1]) prop(paintPencilPost(T, '#8a6038').toCanvas(), x, y, 0.3);
+
+  // ---------------------------------------------------------------- the Crystal Library
+  for (const [x, y, sd] of [
+    [53.0, 6.4, 1],
+    [56.2, 6.4, 2],
+    [59.4, 6.4, 3],
+    [53.0, 14.4, 4],
+    [59.6, 14.0, 5],
+  ] as const) {
+    prop(paintCrystalShelf(T, sd).toCanvas(), x, y, 2.2);
+    foot(x, y, 2.4, 0.7);
+  }
+  for (const [x, y, sd, col] of [
+    [51.8, 8.4, 1, '#9ad6e8'],
+    [62.8, 8.2, 2, '#c27ad8'],
+    [51.6, 13.4, 3, '#c27ad8'],
+    [63.0, 13.2, 4, '#9ad6e8'],
+    [57.2, 16.8, 5, '#9ad6e8'],
+  ] as const) {
+    prop(paintCrystals(T, sd, col).toCanvas(), x, y, 0.6);
+    foot(x, y, 0.6, 0.3);
+    add(glow(lighting, T, Math.round(T * 1.6), col, x, y - 0.2, 0.5, 0.7));
+    add(lightPool(lighting, T, x, y, 1.0, col, 0.3));
+  }
+  // Dr. Sela's reading desk
+  prop(paintLectern(T).toCanvas(), S.desk.x, S.desk.y, 0.9);
+  foot(S.desk.x, S.desk.y, 0.8, 0.4);
+
+  // ---------------------------------------------------------------- the arch and Lexicon Summit
+  const archTex = [false, true].map((open) => pixelTexture(paintArch(T, open).toCanvas()));
+  const arch = prop(archTex[0].image as HTMLCanvasElement, ARCH.x, ARCH.gapY1 + 0.3, 2.4);
+  blocks.push({ x: ARCH.x - 0.4, y: 0, w: 0.8, h: ARCH.gapY0 });
+  blocks.push({ x: ARCH.x - 0.4, y: ARCH.gapY1, w: 0.8, h: L.h - ARCH.gapY1 });
+  // a low stone wall either side of the arch (stone posts)
+  for (let y = WALK.y0 + 0.1; y < WALK.y1 + 0.6; y += 0.7) {
+    if (y > ARCH.gapY0 - 1.2 && y < ARCH.gapY1 + 1.0) continue;
+    prop(paintPencilPost(T, '#8a84a0').toCanvas(), ARCH.x + Math.sin(y * 3) * 0.05, y, 0.4);
+  }
+  prop(paintBookThrone(T).toCanvas(), S.throne.x, S.throne.y, 3);
+  foot(S.throne.x, S.throne.y, 3.2, 1.2);
+  for (const [x, y, sd] of [
+    [67.6, 6.4, 0],
+    [72.4, 15.6, 2],
+    [76.2, 12.8, 4],
+  ] as const)
+    prop(paintFlags(T, sd).toCanvas(), x, y);
+  for (const [x, y, s] of [
+    [66.2, 17.6, 23],
+    [77.2, 5.0, 24],
+  ] as const)
+    tree(x, y, 2.2, '#6a8a6a', s);
 
   // tall grass tufts over the grass patches (two sway frames, shared)
-  const tuftTex = [false, true].map((woods) => [0, 1, 2, 3].map((seed) => [0, 1].map((f) => pixelTexture(paintTuft(T, f, woods, seed).toCanvas()))));
+  const tuftPaint = (kind: GrassRegion, f: number, seed: number) =>
+    kind === 'lake' || kind === 'library' ? paintFarTuft(T, f, kind, seed) : paintTuft(T, f, kind === 'woods', seed);
+  const tuftTex = Object.fromEntries(
+    (['meadow', 'woods', 'lake', 'library'] as const).map((kind) => [kind, [0, 1, 2, 3].map((seed) => [0, 1].map((f) => pixelTexture(tuftPaint(kind, f, seed).toCanvas())))]),
+  ) as unknown as Record<GrassRegion, THREE.Texture[][]>;
   const tufts: Array<{ m: THREE.Mesh; tex: THREE.Texture[]; ph: number }> = [];
   for (const g of GRASS) {
-    const woods = g.region === 'woods';
     for (let y = g.y - g.ry + 0.4; y < g.y + g.ry; y += 0.55)
       for (let x = g.x - g.rx + 0.3; x < g.x + g.rx; x += 0.75) {
         const jx = x + (hash(Math.round(x * 10), Math.round(y * 10), 31) - 0.5) * 0.4;
         const jy = y + (hash(Math.round(x * 10), Math.round(y * 10), 32) - 0.5) * 0.2;
         if (((jx - g.x) / g.rx) ** 2 + ((jy - g.y) / g.ry) ** 2 > 0.85) continue;
         const seed = Math.floor(hash(Math.round(jx * 7), Math.round(jy * 7), 33) * 4);
-        const tex = tuftTex[woods ? 1 : 0][seed];
+        const tex = tuftTex[g.region][seed];
         const m = prop(tex[0].image as HTMLCanvasElement, jx, jy);
         tufts.push({ m, tex, ph: hash(Math.round(jx * 3), Math.round(jy * 3), 34) * 6.3 });
       }
@@ -669,6 +775,12 @@ function buildInkwood(ctx: SceneCtx): SettingScene {
     setTime(t) {
       time = t;
       swapFrame(back, backTex(t));
+    },
+    setGates(open) {
+      for (const pg of pages) pg.visible = !open.page;
+      pageGlow.visible = !open.page;
+      sign.visible = !open.page;
+      swapFrame(arch, archTex[open.arch ? 1 : 0]);
     },
   };
 }
