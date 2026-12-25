@@ -962,3 +962,37 @@ body.akb .modal-back {
 .akb-badge-pause {
   color: var(--akb-ink);
 }
+
+/* "Done building": leads the build bar while a building is chosen, and stays in view when the bar scrolls */
+.akb-done-build {
+  appearance: none;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 86px;
+  padding: 8px 10px 6px;
+  border: 2px solid #2f6f45;
+  border-radius: 14px;
+  background: #e3f3e7;
+  font: 600 13px/1.15 var(--akb-display);
+  color: #1f4d30;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(90, 60, 30, 0.12);
+}
+.akb-done-build[hidden] {
+  display: none;
+}
+.akb-done-build svg {
+  width: 34px;
+  height: 34px;
+}
+.akb-done-build:focus-visible {
+  outline: 3px solid var(--akb-gold);
+  outline-offset: 2px;
+}

@@ -350,6 +350,13 @@ export class Play {
   private renderBuildBar(): void {
     const bar = this.els.build;
     bar.replaceChildren();
+    // While a building is chosen, a Done button leads the bar: tap it to stop building and tap buildings again.
+    const done = h('button', { class: 'akb-done-build', type: 'button', 'data-action': 'done-building', hidden: !this.placing }, icon('check'), h('span', { text: 'Done building' }));
+    done.addEventListener('click', () => {
+      audio.click();
+      this.choose(null);
+    });
+    bar.append(done);
     this.ch.buildings.forEach((b, i) => {
       const locked = b.unlock > this.s.milestone;
       const tutOnly = this.tutBuild();
@@ -750,6 +757,8 @@ export class Play {
     this.select(-1);
     this.lp.keysEnabled = !id;
     this.els.build.querySelectorAll<HTMLElement>('.akb-card').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.build === id)));
+    const done = this.els.build.querySelector<HTMLElement>('.akb-done-build');
+    if (done) done.hidden = !id;
     if (!id) {
       this.scene.showGhost(null);
       this.scene.showSpots(null);
@@ -757,7 +766,7 @@ export class Play {
       return;
     }
     this.markSpots();
-    this.showInfo(`${this.aboutLine(id)} Tap a light green square to build. Arrow keys and Enter work too. Esc to stop.`);
+    this.showInfo(`${this.aboutLine(id)} Tap a light green square to build. Tap Done building, or a building in your town, to stop. Arrow keys and Enter work too, and Esc stops.`);
     // Start the keyboard cursor near what the camera is looking at.
     const c = cellAt(this.lp.goal.target.x, this.lp.goal.target.z);
     this.cursor = {
@@ -1297,6 +1306,18 @@ export class Play {
       const c = cellAt(p.x, p.z);
       if (this.busy) return;
       if (this.placing) {
+        // Tapping a building in the town stops building and opens that building (no new building next to it).
+        const hit = this.scene.buildingAt(c.cx, c.cz);
+        if (hit >= 0) {
+          if (this.tut) {
+            this.tutNote('That spot has a building already. Tap a light green square.');
+            return;
+          }
+          audio.click();
+          this.choose(null);
+          this.select(hit);
+          return;
+        }
         this.cursor = c;
         this.tryPlace(c.cx, c.cz);
       } else {
