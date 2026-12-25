@@ -3,27 +3,7 @@ import type { LowpolyRenderer } from '../../kit/render/lowpolyRenderer';
 import { mat, rand } from '../../kit/world/lowpoly/shapes';
 import type { Season } from './content';
 import { FLOODPLAIN_HALF_WIDTH, MAP_HALF, MOUNDS, WATER_LEVEL, heightAt, riverX, zoneAt } from './egyptMap';
-import {
-  C,
-  SKIN,
-  bakery,
-  datePalm,
-  granary,
-  jeliAwa,
-  koko,
-  mudHouse,
-  nebet,
-  papyrus,
-  person,
-  pyramidBuild,
-  reedBoat,
-  shaduf,
-  sledge,
-  walkPose,
-  wheatField,
-  workersRow,
-  type Person,
-} from './models';
+import { C, SKIN, bakery, datePalm, granary, jeliAwa, koko, mudHouse, nebet, papyrus, person, pyramidBuild, reedBoat, shaduf, sledge, walkPose, wheatField, workersRow, type Person } from './models';
 
 /**
  * The Egypt chapter's map as a 3D diorama: the Nile, Kemet (the black land)
@@ -76,7 +56,14 @@ function buildTerrain(season: Season): THREE.Mesh {
   }
   flat.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   flat.computeVertexNormals();
-  const mesh = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }));
+  const mesh = new THREE.Mesh(
+    flat,
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      flatShading: true,
+      roughness: 0.95,
+    }),
+  );
   mesh.receiveShadow = true;
   return mesh;
 }
@@ -116,7 +103,14 @@ function buildSkirt(): THREE.Mesh {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }));
+  return new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      flatShading: true,
+      side: THREE.DoubleSide,
+    }),
+  );
 }
 
 function buildWater(season: Season): THREE.Mesh {
@@ -126,7 +120,14 @@ function buildWater(season: Season): THREE.Mesh {
   geo.translate(0, (level + bottom) / 2, 0);
   // Flood water carries mud, so it is brown; the rest of the year it is clearer.
   const color = season === 'akhet' ? 0x7f9088 : 0x3d8fb2;
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.22, metalness: 0.08, transparent: true, opacity: season === 'akhet' ? 0.88 : 0.86, flatShading: true });
+  const m = new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.22,
+    metalness: 0.08,
+    transparent: true,
+    opacity: season === 'akhet' ? 0.88 : 0.86,
+    flatShading: true,
+  });
   const mesh = new THREE.Mesh(geo, m);
   mesh.receiveShadow = true;
   return mesh;
@@ -188,9 +189,15 @@ export function buildEgypt(lp: LowpolyRenderer, opts: EgyptSceneOptions): { focu
   const east = MOUNDS[0];
   const west = MOUNDS[1];
   const houseSpots: Array<[number, number, number]> = [
-    [east.x - 1.6, east.z - 1.6, 0.1], [east.x + 0.4, east.z - 2.1, -0.15], [east.x + 2.1, east.z - 0.6, -1.5], [east.x + 1.9, east.z + 1.5, -1.7],
-    [east.x - 2.2, east.z + 0.6, 1.55], [east.x - 0.4, east.z + 2.3, 3.1],
-    [west.x - 1, west.z - 1.2, 0.2], [west.x + 1.1, west.z - 0.9, -0.2], [west.x - 1.1, west.z + 1, 3.0],
+    [east.x - 1.6, east.z - 1.6, 0.1],
+    [east.x + 0.4, east.z - 2.1, -0.15],
+    [east.x + 2.1, east.z - 0.6, -1.5],
+    [east.x + 1.9, east.z + 1.5, -1.7],
+    [east.x - 2.2, east.z + 0.6, 1.55],
+    [east.x - 0.4, east.z + 2.3, 3.1],
+    [west.x - 1, west.z - 1.2, 0.2],
+    [west.x + 1.1, west.z - 0.9, -0.2],
+    [west.x - 1.1, west.z + 1, 3.0],
   ];
   houseSpots.forEach(([x, z, ry], i) => place(mudHouse(100 + i), x, z, ry));
   place(granary(), west.x + 1.2, west.z + 1.1, -0.6);
@@ -222,11 +229,20 @@ export function buildEgypt(lp: LowpolyRenderer, opts: EgyptSceneOptions): { focu
   }
 
   // ── Shadufs on the bank, lifting water ──
-  for (const [z, side, ph] of [[-2.5, 1, 0], [8, 1, 1.8], [-14, -1, 3.1]] as const) {
+  for (const [z, side, ph] of [
+    [-2.5, 1, 0],
+    [8, 1, 1.8],
+    [-14, -1, 3.1],
+  ] as const) {
     const s = shaduf();
     const x = riverX(z) + side * 2.05;
     place(s.group, x, z, side > 0 ? -Math.PI / 2 : Math.PI / 2);
-    const worker = person({ skin: SKIN[3], cloth: C.linen, outfit: 'kilt', hair: 'short' });
+    const worker = person({
+      skin: SKIN[3],
+      cloth: C.linen,
+      outfit: 'kilt',
+      hair: 'short',
+    });
     place(worker.group, x + side * 1.6, z, side > 0 ? -Math.PI / 2 : Math.PI / 2);
     worker.arms[0].rotation.x = -2.2;
     worker.arms[1].rotation.x = -2.2;
@@ -239,7 +255,10 @@ export function buildEgypt(lp: LowpolyRenderer, opts: EgyptSceneOptions): { focu
   }
 
   // ── Boats on the river ──
-  for (const [z0, speed] of [[-10, 1.3], [14, -1.0]] as const) {
+  for (const [z0, speed] of [
+    [-10, 1.3],
+    [14, -1.0],
+  ] as const) {
     const boat = reedBoat();
     boat.scale.setScalar(0.8);
     root.add(boat);
@@ -274,7 +293,12 @@ export function buildEgypt(lp: LowpolyRenderer, opts: EgyptSceneOptions): { focu
     root.add(sl);
     const crew: Person[] = [];
     for (let i = 0; i < 4; i++) {
-      const w = person({ skin: SKIN[(i + c) % SKIN.length], cloth: C.linen, outfit: 'kilt', hair: i % 2 ? 'short' : 'none' });
+      const w = person({
+        skin: SKIN[(i + c) % SKIN.length],
+        cloth: C.linen,
+        outfit: 'kilt',
+        hair: i % 2 ? 'short' : 'none',
+      });
       w.arms[0].rotation.x = -1.3;
       w.arms[1].rotation.x = -1.3;
       root.add(w.group);
@@ -288,7 +312,7 @@ export function buildEgypt(lp: LowpolyRenderer, opts: EgyptSceneOptions): { focu
       sl.rotation.set(slope, 0, 0);
       crew.forEach((w, i) => {
         const off = -0.9 - Math.floor(i / 2) * 0.55;
-        const q = rampFoot.clone().lerp(rampTop, Math.min(1, k + (-off / rampFoot.distanceTo(rampTop))));
+        const q = rampFoot.clone().lerp(rampTop, Math.min(1, k + -off / rampFoot.distanceTo(rampTop)));
         w.group.position.set(p.x + (i % 2 ? 0.3 : -0.3) + (c ? -0.5 : 0), q.y + 0.2, q.z);
         w.group.rotation.set(-0.25, Math.PI, 0);
         walkPose(w, t * 5 + i, true);
@@ -305,27 +329,73 @@ export function buildEgypt(lp: LowpolyRenderer, opts: EgyptSceneOptions): { focu
     const p = person(look);
     root.add(p.group);
     p.group.position.copy(path[0]);
-    walkers.push({ p, path, i: 0, dir: 1, speed, phase: r() * 6, wait: r() * 2 });
+    walkers.push({
+      p,
+      path,
+      i: 0,
+      dir: 1,
+      speed,
+      phase: r() * 6,
+      wait: r() * 2,
+    });
   };
   // Water carriers between the river bank and the east village.
   for (let i = 0; i < 4; i++) {
     const z = east.z - 1.5 + i;
     const bank = at(riverX(z) + 1.9, z);
-    addWalker({ skin: SKIN[i % SKIN.length], cloth: i % 2 ? C.linen : C.linenShade, outfit: i % 2 ? 'dress' : 'kilt', hair: i % 2 ? 'bob' : 'short', carry: 'jar' }, [bank, at(east.x - 2.6, z + 0.3), at(east.x - 0.8, east.z + 0.6 + i * 0.2)], 0.9 + i * 0.1);
+    addWalker(
+      {
+        skin: SKIN[i % SKIN.length],
+        cloth: i % 2 ? C.linen : C.linenShade,
+        outfit: i % 2 ? 'dress' : 'kilt',
+        hair: i % 2 ? 'bob' : 'short',
+        carry: 'jar',
+      },
+      [bank, at(east.x - 2.6, z + 0.3), at(east.x - 0.8, east.z + 0.6 + i * 0.2)],
+      0.9 + i * 0.1,
+    );
   }
   // People walking between the two villages and the fields (in the flood, they stay on the mounds).
   if (season !== 'akhet') {
     fields.slice(0, 10).forEach((f, i) => {
       if (i % 2) return;
-      addWalker({ skin: SKIN[(i + 2) % SKIN.length], cloth: C.linen, outfit: 'kilt', hair: 'short', carry: season === 'shemu' ? 'basket' : 'none' }, [at(f.x - 1, f.z - 0.6), at(f.x + 1, f.z + 0.6), at(f.x - 0.8, f.z + 0.9)], 0.6);
+      addWalker(
+        {
+          skin: SKIN[(i + 2) % SKIN.length],
+          cloth: C.linen,
+          outfit: 'kilt',
+          hair: 'short',
+          carry: season === 'shemu' ? 'basket' : 'none',
+        },
+        [at(f.x - 1, f.z - 0.6), at(f.x + 1, f.z + 0.6), at(f.x - 0.8, f.z + 0.9)],
+        0.6,
+      );
     });
   } else {
     for (let i = 0; i < 4; i++)
-      addWalker({ skin: SKIN[i % SKIN.length], cloth: C.linen, outfit: 'dress', hair: 'bob' }, [at(east.x - 1.8 + i * 0.6, east.z + 1), at(east.x + 1.2, east.z - 1 + i * 0.4)], 0.5);
+      addWalker(
+        {
+          skin: SKIN[i % SKIN.length],
+          cloth: C.linen,
+          outfit: 'dress',
+          hair: 'bob',
+        },
+        [at(east.x - 1.8 + i * 0.6, east.z + 1), at(east.x + 1.2, east.z - 1 + i * 0.4)],
+        0.5,
+      );
   }
   // Builders walking from their town to the pyramid.
   for (let i = 0; i < 3; i++)
-    addWalker({ skin: SKIN[(i + 1) % SKIN.length], cloth: C.linen, outfit: 'kilt', hair: 'short' }, [at(px - 2 + i, pz + 9.4), at(px - 2.5 + i * 1.5, pz + 6)], 0.8);
+    addWalker(
+      {
+        skin: SKIN[(i + 1) % SKIN.length],
+        cloth: C.linen,
+        outfit: 'kilt',
+        hair: 'short',
+      },
+      [at(px - 2 + i, pz + 9.4), at(px - 2.5 + i * 1.5, pz + 6)],
+      0.8,
+    );
 
   updaters.push((dt, t) => {
     for (const w of walkers) {
@@ -373,7 +443,12 @@ export function buildEgypt(lp: LowpolyRenderer, opts: EgyptSceneOptions): { focu
 
   // ── Evening lamps ──
   if (opts.evening) {
-    for (const [x, z] of [[east.x - 0.8, east.z + 0.6], [east.x + 1.2, east.z - 1], [west.x, west.z], [px + 3.6, pz + 11]] as const) {
+    for (const [x, z] of [
+      [east.x - 0.8, east.z + 0.6],
+      [east.x + 1.2, east.z - 1],
+      [west.x, west.z],
+      [px + 3.6, pz + 11],
+    ] as const) {
       const lamp = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), mat(0xffc46b, { emissive: 0xffa040 }));
       place(lamp, x, z, 0, 0.5);
       const light = new THREE.PointLight(0xffa860, 6, 7, 1.6);

@@ -1,0 +1,271 @@
+/* The Griot's Book: the button on the map and the book itself. */
+
+.akb-book-btn {
+  position: absolute;
+  left: 12px;
+  bottom: 70px;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 10px;
+  min-height: 44px;
+  font: 600 15px var(--akb-display);
+  color: var(--akb-ink);
+  cursor: pointer;
+}
+.akb-book-btn svg {
+  width: 24px;
+  height: 24px;
+}
+.akb-book-btn small {
+  font: 600 12px var(--akb-body);
+  color: var(--akb-ink-soft);
+}
+.akb-book-btn:focus-visible,
+.akb-book-tab:focus-visible {
+  outline: 3px solid var(--akb-gold);
+}
+@media (max-width: 720px) {
+  .akb-ui:has(.akb-chapter:not([hidden])) > .akb-book-btn,
+  .akb-ui:has(.akb-hub-talk) > .akb-book-btn,
+  .akb-ui:has(.akb-side-pop:not([hidden])) > .akb-book-btn {
+    display: none;
+  }
+}
+
+.akb-book {
+  width: min(760px, 100%);
+}
+.akb-book-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.akb-book-head img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #f3e6cc;
+  flex: none;
+}
+.akb-book-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.akb-book-head h2 {
+  margin: 0 0 4px;
+}
+.akb-book-head p {
+  margin: 0;
+  font-size: 16px !important;
+}
+.akb-book-count {
+  margin: 10px 0 8px;
+  font: 600 15px var(--akb-display) !important;
+  color: var(--akb-terracotta);
+}
+.akb-book-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.akb-book-tab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--akb-panel-edge);
+  border-radius: 999px;
+  background: #fffaf0;
+  font: 600 14px var(--akb-display);
+  color: var(--akb-ink);
+  cursor: pointer;
+}
+.akb-book-tab i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+.akb-book-tab svg {
+  width: 16px;
+  height: 16px;
+}
+.akb-book-tab small {
+  font: 600 12px var(--akb-body);
+  color: var(--akb-ink-soft);
+}
+.akb-book-tab.on {
+  background: var(--akb-indigo);
+  border-color: var(--akb-indigo);
+  color: #fff;
+}
+.akb-book-tab.on small {
+  color: #dfe6ff;
+}
+.akb-book-tab.locked {
+  opacity: 0.7;
+}
+.akb-book-title h3 {
+  margin: 0;
+  font: 600 20px var(--akb-display);
+}
+.akb-book-title .akb-when {
+  margin: 2px 0 10px;
+}
+.akb-book-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 10px;
+}
+.akb-book-card {
+  position: relative;
+  padding: 12px 14px 44px;
+  border-radius: 14px;
+  background: #fffaf0;
+  border: 1px solid var(--akb-panel-edge);
+}
+.akb-book-card h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 6px;
+  font: 600 17px var(--akb-display);
+  color: var(--akb-indigo);
+}
+.akb-book-card h4 svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.akb-book-card p {
+  margin: 0 0 8px;
+  font-size: 15px !important;
+}
+.akb-book-card .akb-evidence {
+  font-size: 14px;
+}
+.akb-book-card .akb-read {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+.akb-book-card.empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-style: dashed;
+  background: transparent;
+  color: var(--akb-ink-soft);
+}
+.akb-book-card.empty b {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #efe3cb;
+  font: 600 22px var(--akb-display);
+  flex: none;
+}
+.akb-treasure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff3d6;
+  border: 1px solid #e8cf8c;
+}
+.akb-treasure svg {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+.akb-treasure p {
+  margin: 2px 0 0;
+  font-size: 15px !important;
+}
+.akb-treasure.empty {
+  background: transparent;
+  border-style: dashed;
+  color: var(--akb-ink-soft);
+}
+.akb-treasure.empty svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* The Trade Map finale: its button on the map (above the book) and its card. */
+.akb-trade-btn {
+  position: absolute;
+  left: 12px;
+  bottom: 124px;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 10px;
+  min-height: 44px;
+  font: 600 15px var(--akb-display);
+  color: var(--akb-ink);
+  cursor: pointer;
+  box-shadow: 0 0 0 3px var(--akb-gold);
+}
+.akb-trade-btn svg {
+  width: 24px;
+  height: 24px;
+}
+.akb-trade-btn small {
+  font: 600 12px var(--akb-body);
+  color: var(--akb-ink-soft);
+}
+.akb-trade-btn:focus-visible {
+  outline: 3px solid var(--akb-gold);
+  outline-offset: 2px;
+}
+.akb-trade .akb-sel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.akb-trade-awa {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.akb-trade .akb-choices {
+  margin-top: 8px;
+}
+.akb-trade .akb-evidence {
+  margin: 8px 0;
+}
+@media (max-width: 720px) {
+  .akb-ui:has(.akb-chapter:not([hidden])) > .akb-trade-btn,
+  .akb-ui:has(.akb-hub-talk) > .akb-trade-btn,
+  .akb-ui:has(.akb-side-pop:not([hidden])) > .akb-trade-btn {
+    display: none;
+  }
+}
+
+/* Free Build: a small label at the top of the play screen. */
+.akb-free::before {
+  content: 'Free Build';
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--akb-gold);
+  color: var(--akb-ink);
+  font: 600 13px var(--akb-body);
+  pointer-events: none;
+  z-index: 2;
+}

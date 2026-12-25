@@ -89,6 +89,12 @@ const nextConfig = {
         destination: '/games/rock-cycle-racing',
         permanent: true,
       },
+      {
+        // Kingdom Builders: Africa replaced Ancient Egypt Explorer (its Egypt chapter covers it).
+        source: '/games/ancient-egypt-explorer',
+        destination: '/games/african-kingdoms-builder',
+        permanent: true,
+      },
     ];
   },
   async headers() {

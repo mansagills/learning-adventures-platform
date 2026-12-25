@@ -56,6 +56,7 @@
 
 Question wording rule (owner, 2026-10-10): short sentences, facts first, then one plain question, in words that match the picture and with no game jargon. `docs/M7_STAR_STATION_HANDOFF.md` (M7 is done) still has useful practical lessons for building a game in a world. Details: sections 2a, 4b, 6, 7, 7a and 7b of `docs/GAME_WORLDS_PROPOSAL.md`. The look development pages are in `games-src/adventures/lookdev/` and `src/lookdev/` (dev server only, left out of the build).
 
+- **Kingdom Builders: Africa** (History, slug `african-kingdoms-builder`, low-poly 3D city builder; plan `docs/AFRICAN_KINGDOMS_BUILDER_PLAN.md`): all three parts are built on PR #272 (eight chapters: Egypt, Kush, Aksum, Great Zimbabwe, Mali, the Dogon, the Zulu Kingdom, the Maasai; the Griot's Book; the Trade Map finale; Free Build), listed behind the Vercel Flag `game-african-kingdoms-builder`, not merged. It replaced Ancient Egypt Explorer (deleted; its address redirects). Waiting for the owner's play test; the card picture is still a placeholder.
 - **Open follow-ups** (not UX; do only when asked):
   - retire `demo/la-campus-demo` and its Vercel project `learning-adventures-platform-2mxb` in a separate PR
   - the owner will rotate the flagged `GEMINI_API_KEY` in Vercel

@@ -1,0 +1,932 @@
+/* Kingdom Builders: Africa, the game screens (title, hub, chapters).
+   The look preview styles are in akb.css. */
+
+/* The kit's dialogs (settings, grown-ups, confirmations) in this game's rounded style. */
+body.akb {
+  --paper: #fff9ee;
+  --paper-2: #f7eedb;
+  --paper-3: #eadcc0;
+  --wood: #2f4f93;
+  --wood-dark: #c4ab84;
+  --gold: #e2b23c;
+  --focus: #2f4f93;
+  --shadow: 0 10px 30px rgba(60, 35, 15, 0.22);
+  --font-pixel: 'Fredoka', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  background: #1d1712;
+}
+body.akb .panel {
+  border: 1px solid var(--akb-panel-edge);
+  border-radius: 18px;
+  box-shadow: var(--akb-shadow);
+}
+body.akb .modal header {
+  border-bottom: 1px solid var(--paper-3);
+}
+body.akb .btn {
+  border: 1px solid #d8c4a0;
+  border-radius: 12px;
+  box-shadow: 0 2px 0 rgba(90, 60, 30, 0.15);
+  font-family: var(--akb-display);
+  font-weight: 600;
+}
+body.akb .btn.primary {
+  background: var(--akb-gold);
+}
+body.akb .tabs [role='tab'] {
+  border: 1px solid #d8c4a0;
+  border-bottom: none;
+  font-family: var(--akb-display);
+  font-weight: 600;
+}
+body.akb .seg button {
+  border: 1px solid #d8c4a0;
+  border-radius: 10px;
+}
+body.akb .modal-back {
+  background: rgba(30, 20, 10, 0.45);
+}
+
+.akb-go {
+  appearance: none;
+  border: none;
+  border-radius: 14px;
+  background: var(--akb-terracotta);
+  color: #fff;
+  font: 600 17px var(--akb-display);
+  padding: 10px 18px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #8e3c18;
+}
+.akb-go:hover,
+.akb-go:focus-visible {
+  background: #d6693a;
+  outline: 3px solid var(--akb-gold);
+  outline-offset: 2px;
+}
+.akb-go[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.akb-go.akb-alt {
+  background: var(--akb-indigo);
+  box-shadow: 0 3px 0 #1d3266;
+}
+.akb-go svg {
+  width: 22px;
+  height: 22px;
+}
+.akb-big {
+  font-size: 22px;
+  padding: 14px 40px;
+}
+.akb-small-btn {
+  appearance: none;
+  border: 1px solid #d8c4a0;
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px 14px;
+  min-height: 40px;
+  font: 600 15px var(--akb-display);
+  color: var(--akb-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.akb-small-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.akb-small-btn:hover,
+.akb-small-btn:focus-visible {
+  background: #fff3e6;
+  outline: 2px solid var(--akb-gold);
+}
+.akb-small-btn[disabled] {
+  opacity: 0.5;
+}
+.akb-row-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+.akb-note {
+  font-size: 13px;
+  color: var(--akb-ink-soft);
+  margin: 8px 0 0;
+}
+.akb-note svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+
+/* Title */
+.akb-titlecard {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(460px, calc(100% - 32px));
+  padding: 22px 26px 18px;
+  text-align: center;
+}
+.akb-titlecard img {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #f6dcae, #e2a866);
+  border: 4px solid #fff;
+  box-shadow: 0 2px 10px rgba(60, 35, 15, 0.25);
+}
+.akb-titlecard h1 {
+  font: 600 32px var(--akb-display);
+  color: var(--akb-indigo);
+  margin: 8px 0 6px;
+}
+.akb-titlecard p {
+  font-size: 16px;
+  line-height: 1.45;
+  margin: 0 0 14px;
+}
+.akb-titlecard .akb-row-btns {
+  justify-content: center;
+}
+
+/* Hub */
+.akb-hub-menu {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+}
+.akb-pin svg {
+  width: 16px;
+  height: 16px;
+}
+.akb-pin-locked {
+  opacity: 0.85;
+  font-weight: 500;
+}
+.akb-chapter {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 24px));
+  padding: 14px 16px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.akb-chapter h2 {
+  font: 600 22px var(--akb-display);
+  margin: 0;
+  flex: 1;
+}
+.akb-chapter p {
+  margin: 6px 0;
+}
+.akb-when {
+  color: var(--akb-ink-soft);
+}
+.akb-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex: none;
+}
+.akb-scale-abs {
+  position: relative;
+  display: block;
+  height: 14px;
+}
+.akb-scale-abs span {
+  position: absolute;
+}
+.akb-talk.akb-hub-talk {
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Chapter: the top bar */
+.akb-play .akb-top {
+  flex-wrap: wrap;
+}
+.akb-top-right {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.akb-speed,
+.akb-menu {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+}
+.akb-speed-btn {
+  appearance: none;
+  border: none;
+  background: #fff;
+  border-radius: 10px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--akb-ink);
+  cursor: pointer;
+}
+.akb-speed-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.akb-speed-btn .akb-tri {
+  width: 12px;
+  margin: 0 -2px;
+}
+.akb-speed-btn[aria-pressed='true'] {
+  background: var(--akb-indigo);
+  color: #fff;
+}
+.akb-speed-btn:focus-visible {
+  outline: 2px solid var(--akb-gold);
+}
+.akb-chip .akb-up {
+  color: #2e7d3e;
+  font-weight: 700;
+}
+.akb-chip .akb-down,
+.akb-down {
+  color: #b5401a;
+  font-weight: 700;
+}
+.akb-chip.akb-warn {
+  background: #ffe1d2;
+}
+
+/* Chapter: goals and needs */
+.akb-goals {
+  position: absolute;
+  left: 12px;
+  top: 84px;
+  width: 236px;
+  max-height: calc(100% - var(--akb-top-h, 60px) - 20px - var(--akb-bar-h, 120px) - 22px - var(--akb-talk-h, 0px) - 14px);
+  overflow: auto;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.akb-goals h3 {
+  font: 600 17px var(--akb-display);
+  margin: 0 0 6px;
+}
+.akb-goals h3 small {
+  font-weight: 500;
+  color: var(--akb-ink-soft);
+}
+.akb-goal-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px;
+}
+.akb-goal-list li {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0;
+}
+.akb-goal-list svg {
+  width: 18px;
+  height: 18px;
+}
+.akb-goal-list li.done span {
+  color: var(--akb-ink-soft);
+}
+.akb-goals .akb-go {
+  width: 100%;
+  margin: 4px 0 10px;
+}
+.akb-glow {
+  animation: akb-glow 1.6s ease-in-out infinite;
+}
+@keyframes akb-glow {
+  50% {
+    box-shadow:
+      0 3px 0 #8e3c18,
+      0 0 0 6px rgba(226, 178, 60, 0.55);
+  }
+}
+.akb-wonder {
+  background: #fff3e6;
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin: 6px 0 10px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.akb-prosp {
+  margin-top: 8px !important;
+}
+.akb-workers {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.akb-done-note {
+  font-weight: 700;
+  color: #2e7d3e;
+}
+
+/* Costs */
+.akb-cost {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font: 600 12px var(--akb-body);
+}
+.akb-cost > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.akb-cost svg {
+  width: 16px;
+  height: 16px;
+}
+.akb-cost .akb-short {
+  color: #b5401a;
+}
+.akb-free {
+  color: #2e7d3e;
+}
+
+/* Build bar */
+.akb-card {
+  position: relative;
+  min-width: 96px;
+  max-width: 112px;
+}
+.akb-card-name {
+  text-align: center;
+}
+.akb-card.akb-locked {
+  opacity: 0.55;
+  background: #f3ece0;
+}
+.akb-card-lock {
+  font: 500 11px var(--akb-body);
+  color: var(--akb-ink-soft);
+}
+.akb-info {
+  position: absolute;
+  right: 84px;
+  bottom: calc(var(--akb-bar-h, 120px) + 22px);
+  width: min(460px, calc(100% - 580px));
+  min-width: 260px;
+  padding: 8px 14px;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* Talk card in a chapter */
+.akb-play .akb-talk {
+  bottom: calc(var(--akb-bar-h, 120px) + 22px);
+}
+.akb-talk-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+.akb-talk-next {
+  appearance: none;
+  border: none;
+  border-radius: 10px;
+  background: var(--akb-indigo);
+  color: #fff;
+  font: 600 14px var(--akb-display);
+  padding: 6px 16px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.akb-talk-next:focus-visible {
+  outline: 3px solid var(--akb-gold);
+}
+.akb-read {
+  width: 36px;
+  height: 36px;
+}
+
+/* Trade and the selected building */
+.akb-trade,
+.akb-sel {
+  position: absolute;
+  right: 84px; /* clear of the camera buttons */
+  top: 84px;
+  width: 300px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.akb-trade h3 {
+  font: 600 17px var(--akb-display);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+}
+.akb-trade h3 svg,
+.akb-sel-head svg {
+  width: 26px;
+  height: 26px;
+}
+.akb-swap {
+  display: grid;
+  gap: 4px;
+  background: #fff3e6;
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.akb-sel {
+  top: auto;
+  bottom: calc(var(--akb-bar-h, 120px) + 190px);
+}
+.akb-play .akb-cam {
+  bottom: calc(var(--akb-bar-h, 120px) + 22px);
+}
+.akb-sel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.akb-sel-head b {
+  flex: 1;
+  font: 600 17px var(--akb-display);
+}
+.akb-sel p {
+  margin: 6px 0;
+}
+.akb-sel-status {
+  font-weight: 700;
+}
+
+/* Badges and toasts */
+.akb-badges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.akb-badge {
+  position: absolute;
+  transform: translate(-50%, -100%);
+}
+.akb-badge svg {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+}
+.akb-toasts {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+  width: min(380px, calc(100% - 24px));
+}
+.akb-toast {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  font-size: 14px;
+  animation: akb-in 0.25s ease-out;
+}
+.akb-toast svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.akb-toast.good {
+  background: #effae9;
+}
+.akb-toast.warn {
+  background: #fff0e6;
+}
+@keyframes akb-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* Story Questions, story cards and the Golden Age */
+.akb-q,
+.akb-card-modal {
+  width: min(600px, 100%);
+  padding: 18px 20px;
+  max-height: calc(100% - 16px);
+  overflow: auto;
+}
+.akb-q-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.akb-q-head img {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #f6dcae, #e2a866);
+  border: 3px solid #fff;
+}
+.akb-q-head div {
+  flex: 1;
+  display: grid;
+}
+.akb-q-head b {
+  font: 600 18px var(--akb-display);
+  color: var(--akb-indigo);
+}
+.akb-q-head small {
+  color: var(--akb-ink-soft);
+}
+.akb-q-text {
+  font-size: 19px;
+  line-height: 1.4;
+  font-weight: 700;
+  margin: 12px 0;
+}
+.akb-choices {
+  display: grid;
+  gap: 8px;
+}
+.akb-choice {
+  appearance: none;
+  text-align: left;
+  border: 2px solid #e4d4b6;
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font: 400 17px/1.35 var(--akb-body);
+  color: var(--akb-ink);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+}
+.akb-choice:hover:not([disabled]),
+.akb-choice:focus-visible {
+  border-color: var(--akb-gold);
+  outline: none;
+}
+.akb-num {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f3e6cd;
+  display: grid;
+  place-items: center;
+  font: 600 14px var(--akb-display);
+}
+.akb-choice.akb-wrong {
+  background: #fbe9e4;
+  border-color: #e8b5a6;
+  opacity: 0.75;
+}
+.akb-choice.akb-right {
+  background: #e7f6e3;
+  border-color: #6fb36a;
+}
+.akb-choice.akb-outline {
+  border-color: #3f8f5a;
+  border-style: dashed;
+  border-width: 3px;
+}
+.akb-hint {
+  background: #fff6dc;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.akb-feedback {
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.akb-feedback.good {
+  color: #1f6a32;
+}
+.akb-feedback.try {
+  color: #9a3412;
+}
+body.akb .akb-q-back.akb-see-through {
+  background: transparent;
+  align-items: flex-end;
+  justify-content: flex-start;
+}
+.akb-see-through .akb-q {
+  width: min(460px, 100%);
+}
+.akb-card-modal h2 {
+  font: 600 24px var(--akb-display);
+  color: var(--akb-indigo);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.akb-card-modal h2 svg {
+  width: 28px;
+  height: 28px;
+}
+.akb-card-modal p {
+  font-size: 17px;
+  line-height: 1.45;
+}
+.akb-kicker {
+  margin: 0;
+  font: 600 14px var(--akb-display) !important;
+  color: var(--akb-terracotta);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.akb-evidence {
+  background: #f3ecff;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+body.akb .akb-golden {
+  background: linear-gradient(160deg, #fff8e1, #fff9ee 60%);
+  border: 2px solid var(--akb-gold);
+}
+.akb-next {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+}
+.akb-next svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Larger text setting */
+:root[data-text-size='large'] .akb-talk p,
+:root[data-text-size='large'] .akb-q-text {
+  font-size: 22px;
+}
+:root[data-text-size='large'] .akb-choice,
+:root[data-text-size='large'] .akb-hint,
+:root[data-text-size='large'] .akb-feedback {
+  font-size: 19px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .akb-glow,
+  .akb-toast {
+    animation: none;
+  }
+}
+
+/* Phone */
+@media (max-width: 720px) {
+  .akb-play .akb-top {
+    flex-direction: column;
+  }
+  .akb-top-right {
+    flex-wrap: wrap;
+  }
+  .akb-play .akb-res .akb-chip {
+    padding: 2px 6px 2px 3px;
+  }
+  .akb-play .akb-res .akb-chip svg {
+    width: 18px;
+    height: 18px;
+  }
+  .akb-speed-btn {
+    min-width: 34px;
+    height: 34px;
+  }
+  .akb-menu .akb-icon-btn,
+  .akb-cam .akb-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .akb-goals {
+    top: 178px;
+    width: 168px;
+    padding: 8px 10px;
+    font-size: 12px;
+    max-height: calc(100% - var(--akb-top-h, 60px) - 20px - var(--akb-bar-h, 120px) - 22px - var(--akb-talk-h, 0px) - 14px);
+  }
+  .akb-goals .akb-need,
+  .akb-goals .akb-workers {
+    display: none;
+  }
+  .akb-goals h3 {
+    font-size: 14px;
+  }
+  .akb-play .akb-cam {
+    top: 178px;
+    bottom: auto;
+  }
+  .akb-info {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    min-width: 0;
+    bottom: calc(var(--akb-bar-h, 120px) + 22px);
+    font-size: 13px;
+  }
+  .akb-play .akb-talk {
+    bottom: calc(var(--akb-bar-h, 120px) + 22px);
+    width: calc(100% - 24px);
+  }
+  .akb-card {
+    min-width: 74px;
+    padding: 6px 6px 4px;
+  }
+  .akb-card-name {
+    font-size: 11px;
+  }
+  .akb-trade,
+  .akb-sel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    top: auto !important;
+    bottom: calc(var(--akb-bar-h, 120px) + 22px);
+  }
+  .akb-q-text {
+    font-size: 17px;
+  }
+  .akb-choice {
+    font-size: 15px;
+  }
+  .akb-titlecard h1 {
+    font-size: 26px;
+  }
+  .akb-chapter {
+    bottom: 68px;
+  }
+}
+
+/* Stacking order: map labels and badges under every panel; panels under the
+   talk, tutorial and chapter cards; dialogs on top of everything. */
+.akb-ui > .akb-pin,
+.akb-ui > .akb-tag,
+.akb-ui > .akb-badges {
+  z-index: 1;
+}
+.akb-ui > .akb-panel,
+.akb-ui > .akb-top {
+  z-index: 2;
+}
+.akb-ui > .akb-toasts {
+  z-index: 3;
+}
+.akb-ui > .akb-talk,
+.akb-ui > .akb-tut,
+.akb-ui > .akb-chapter,
+.akb-ui > .akb-trade,
+.akb-ui > .akb-sel {
+  z-index: 4;
+}
+body.akb .modal-back {
+  z-index: 20;
+}
+
+/* The timeline as a pop-up on smaller screens */
+.akb-time-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 10px;
+  min-height: 44px;
+  font: 600 15px var(--akb-display);
+  color: var(--akb-ink);
+  cursor: pointer;
+}
+.akb-time-btn svg {
+  width: 24px;
+  height: 24px;
+}
+.akb-time-btn:focus-visible {
+  outline: 3px solid var(--akb-gold);
+}
+.akb-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.akb-side-head h3 {
+  margin: 0 0 8px;
+}
+.akb-ui > .akb-side.akb-side-pop {
+  z-index: 4;
+  top: auto;
+  bottom: 68px;
+  right: 12px;
+  left: auto;
+  width: min(380px, calc(100% - 24px));
+}
+@media (max-width: 720px) {
+  .akb-ui > .akb-side.akb-side-pop {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+  .akb-time-btn {
+    padding: 6px 10px 6px 8px;
+    font-size: 14px;
+  }
+}
+
+/* Narrow screens: one bottom panel at a time. */
+@media (max-width: 1099px) {
+  .akb-sheet-open > .akb-talk:not(.akb-tut),
+  .akb-sheet-open > .akb-info {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .akb-sheet-open > .akb-goals,
+  .akb-sheet-open > .akb-cam {
+    display: none;
+  }
+  .akb-play .akb-cam {
+    top: calc(var(--akb-top-h, 150px) + 20px);
+  }
+  .akb-trade,
+  .akb-sel {
+    max-height: calc(100% - var(--akb-top-h, 150px) - var(--akb-bar-h, 120px) - 60px);
+    overflow: auto;
+  }
+}
+
+/* The map: cards and Jeli Awa's welcome sit above the bottom buttons. */
+.akb-ui:has(.akb-time-btn) > .akb-chapter,
+.akb-ui:has(.akb-time-btn) > .akb-hub-talk {
+  bottom: 68px;
+}
+@media (max-width: 720px) {
+  .akb-ui > .akb-hub-talk {
+    bottom: 68px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    transform: none;
+  }
+}
+
+@media (max-width: 1099px) {
+  .akb-ui > .akb-toasts {
+    left: 264px;
+    right: 80px;
+    width: auto;
+    transform: none;
+  }
+}
+@media (max-width: 720px) {
+  .akb-play > .akb-cam {
+    flex-direction: row;
+    top: calc(var(--akb-top-h, 150px) + 20px);
+    right: 12px;
+    bottom: auto;
+  }
+  .akb-ui > .akb-toasts {
+    top: calc(var(--akb-top-h, 150px) + 76px) !important;
+    left: 188px;
+    right: 12px;
+  }
+  .akb-toast {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
