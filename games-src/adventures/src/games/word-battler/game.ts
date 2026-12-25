@@ -538,7 +538,20 @@ export class Game {
       this.backToCamp();
       return;
     }
+    // The win and its Story Book page are saved together, so closing the game
+    // mid-talk can't lose the page. A repeat win hands back a page that is missing.
+    const newPage = !!t.page && !s.pages.includes(t.page);
+    if (newPage) {
+      s.pages.push(t.page!);
+      s.pages.sort();
+    }
     if (done) {
+      if (newPage) {
+        this.persist();
+        toast(`Story Book page ${t.page} found! Read it in the Word Book.`, 'reward');
+        audio.levelUp();
+        this.placeProgress();
+      }
       this.mode = 'world';
       return;
     }
@@ -546,9 +559,7 @@ export class Game {
     this.persist();
     await this.talk.say(who, L.after, 'proud');
     this.talk.end();
-    if (t.page && !s.pages.includes(t.page)) {
-      s.pages.push(t.page);
-      s.pages.sort();
+    if (newPage) {
       toast(`Story Book page ${t.page} found! Read it in the Word Book.`, 'reward');
       audio.levelUp();
     }
@@ -978,6 +989,7 @@ export class Game {
           { id: 'no', label: 'No, keep my game' },
         ]);
         if (ok === 'yes') {
+          this.saving = false;
           store.save(loaded);
           window.location.reload();
         }
@@ -1060,6 +1072,7 @@ export class Game {
           { id: 'no', label: 'No, keep playing' },
         ]);
         if (ok === 'yes') {
+          this.saving = false;
           store.reset();
           window.location.reload();
         }
@@ -1093,7 +1106,11 @@ export class Game {
     return QUILL_LINES[this.quillCount++ % QUILL_LINES.length];
   }
 
+  /** Off while a loaded save file or a reset takes over, so the leaving autosave can't undo it. */
+  private saving = true;
+
   private persist(): void {
+    if (!this.saving) return;
     if (this.mode !== 'battle' && this.world.player) this.save.at = { x: this.world.player.x, y: this.world.player.y };
     store.save(this.save);
   }

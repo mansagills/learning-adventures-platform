@@ -730,7 +730,7 @@ export class BattleScreen {
     while (queue.length) {
       const w = queue.shift()!;
       const dots = h('div', { class: 'wb-progress', 'aria-label': `${done.size} of ${bond.length} bond words` }, ...bond.map((b) => h('i', { class: done.has(b.id) ? 'done' : '' })));
-      const { right } = await this.question(`Bond word: what does <strong>${w.word}</strong> mean?`, R.meaningChoices(w, 1, this.rnd), {
+      const { right, hinted } = await this.question(`Bond word: what does <strong>${w.word}</strong> mean?`, R.meaningChoices(w, 1, this.rnd), {
         word: w,
         about: w,
         sentence: w.example,
@@ -739,8 +739,9 @@ export class BattleScreen {
         wrongNote: (c) => `${c.note ?? ''} ${cap(w.word)} means ${w.meaning}. We'll come back to it.`,
       });
       this.area.prepend(dots);
-      if (!this.setup.words) noteAnswer(this.words, w.id, right, right && !missed.has(w.id), 'define');
-      this.setup.onAnswer?.(w.id, 'meaning', right, right && !missed.has(w.id), 'define');
+      const clean = right && !hinted && !missed.has(w.id);
+      if (!this.setup.words) noteAnswer(this.words, w.id, right, clean, 'define');
+      this.setup.onAnswer?.(w.id, 'meaning', right, clean, 'define');
       if (!right) missed.add(w.id);
       if (right) {
         done.add(w.id);

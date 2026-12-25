@@ -187,16 +187,17 @@ export class InkWorld {
       this.grid.setDynamic(id, [[Math.floor(w.x), Math.floor(w.y)]]);
     }
     const walk = this.setting.walk!;
+    // Closed gates are walls, so they stop the keys, the touch pad and taps alike.
     if (!this.gates.page) {
       const cells: Array<[number, number]> = [];
       for (let y = Math.floor(walk.y0); y < Math.ceil(walk.y1); y++) cells.push([PAGE_GATE.tileX, y]);
-      this.grid.setDynamic('page', cells);
-    }
+      this.grid.closeGate('page', cells);
+    } else this.grid.openGate('page');
     if (!this.gates.arch) {
       const cells: Array<[number, number]> = [];
       for (let y = Math.floor(ARCH.gapY0); y < Math.ceil(ARCH.gapY1); y++) cells.push([Math.floor(ARCH.x), y]);
-      this.grid.setDynamic('arch', cells);
-    }
+      this.grid.closeGate('arch', cells);
+    } else this.grid.openGate('arch');
   }
 
   /** Your lead creature, who follows you about (null: nobody yet, before the egg hatches). */

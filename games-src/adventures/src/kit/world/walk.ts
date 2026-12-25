@@ -13,6 +13,8 @@ export class CollisionGrid {
   readonly h: number;
   private readonly solid: Uint8Array;
   private readonly dynamic = new Set<string>();
+  /** Walls that come and go (a gate that opens): they stop movement and routes alike. */
+  private readonly gateWalls = new Map<string, Set<string>>();
   /** Round "personal space" around characters, so the player never stands on top of them. */
   private readonly circles = new Map<string, { x: number; y: number; r: number }>();
 
@@ -37,6 +39,15 @@ export class CollisionGrid {
     tiles.forEach(([x, y]) => this.dynamic.add(`${x},${y}`));
   }
 
+  /** Close a gate: its tiles become walls until openGate(key). */
+  closeGate(key: string, tiles: Array<[number, number]>): void {
+    this.gateWalls.set(key, new Set(tiles.map(([x, y]) => `${x},${y}`)));
+  }
+
+  openGate(key: string): void {
+    this.gateWalls.delete(key);
+  }
+
   clearDynamic(): void {
     this.dynamic.clear();
     this.circles.clear();
@@ -59,7 +70,9 @@ export class CollisionGrid {
   /** For movement: only real walls (characters are round blockers instead). */
   isWall(tx: number, ty: number): boolean {
     if (tx < 0 || ty < 0 || tx >= this.w || ty >= this.h) return true;
-    return this.solid[ty * this.w + tx] === 1;
+    if (this.solid[ty * this.w + tx] === 1) return true;
+    for (const g of this.gateWalls.values()) if (g.has(`${tx},${ty}`)) return true;
+    return false;
   }
 
   /** Is a circle of radius r centred at (x, y) (tile units) free? */
