@@ -530,6 +530,25 @@ export const allGames: PlayableGame[] = [
 
   // ── English ─────────────────────────────────────────────────────────────
   {
+    slug: 'word-battler',
+    title: 'Word Battler',
+    subject: 'english',
+    kind: 'game',
+    grades: '2–5',
+    difficulty: 'medium',
+    description:
+      'A turn-based word battle in the Storybook Realm: play word cards to define, fill the blank, use a word or find its opposite, and befriend word creatures to collect. Rarer creatures carry harder words.',
+    skills: ['Vocabulary', 'Word Meaning', 'Context Clues', 'Antonyms'],
+    estimatedTime: '15–30 min',
+    htmlPath: '/games/play/word-battler/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only word-battler`.
+    thumbnail: '/games/thumbnails/word-battler.jpg',
+    // In development (half 2 still to come): hidden until this Vercel Flag is
+    // on. Delete this line to publish. See docs/GAME_FLAGS.md.
+    flag: 'game-word-battler',
+  },
+  {
     slug: 'spelling-bee-challenge',
     title: 'Spelling Bee Challenge',
     subject: 'english',
