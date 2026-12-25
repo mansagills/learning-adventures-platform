@@ -567,6 +567,32 @@ export const allGames: PlayableGame[] = [
 
   // ── History ─────────────────────────────────────────────────────────────
   {
+    slug: 'african-kingdoms-builder',
+    title: 'Kingdom Builders: Africa',
+    subject: 'history',
+    kind: 'game',
+    grades: '3–5',
+    difficulty: 'medium',
+    description:
+      'A peaceful 3D city builder with Jeli Awa the griot: grow eight African kingdoms and peoples, from Ancient Egypt to the Maasai, from a village to a Golden Age, then draw the trade routes that joined them.',
+    skills: [
+      'African History',
+      'Geography',
+      'Resource Management',
+      'How We Know the Past',
+    ],
+    estimatedTime: '20–30 min a chapter',
+    htmlPath: '/games/play/african-kingdoms-builder/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only african-kingdoms-builder`.
+    thumbnail: '/games/thumbnails/african-kingdoms-builder.jpg',
+    // In development (all three parts built, waiting for the owner's play
+    // test): hidden until this Vercel Flag is on. Delete this line to
+    // publish. See docs/GAME_FLAGS.md. It replaces Ancient Egypt Explorer,
+    // whose old address redirects here (next.config.js).
+    flag: 'game-african-kingdoms-builder',
+  },
+  {
     slug: 'seeds-of-genius',
     title: 'Seeds of Genius: George Washington Carver',
     subject: 'history',
@@ -593,22 +619,6 @@ export const allGames: PlayableGame[] = [
       height: 602,
       alt: 'Professor Moon and the six Rift Crew kids waving beside the Rift Gate, which opens onto a farm field',
     },
-    featured: true,
-  },
-  {
-    slug: 'ancient-egypt-explorer',
-    title: 'Ancient Egypt Explorer',
-    subject: 'history',
-    kind: 'activity',
-    grades: '3–5',
-    difficulty: 'medium',
-    description:
-      'Travel back 5,000 years to explore pyramids, pharaohs and hieroglyphics.',
-    skills: ['Ancient History', 'Egypt'],
-    estimatedTime: '25–30 min',
-    htmlPath: '/lessons/ancient-egypt-explorer.html',
-    hidden: true,
-    thumbnail: '/games/thumbnails/ancient-egypt-explorer.jpg',
     featured: true,
   },
 ];

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { LowpolyRenderer } from '../../kit/render/lowpolyRenderer';
+import { settings } from '../../kit/systems/settings';
 import { ModelBuilder, mat, rand } from '../../kit/world/lowpoly/shapes';
 import { BIOME_COLOR, RIVERS, biomeAt, distToRiver, heightAt, isWater, onLand, toScene, type LonLat } from './africa';
 import { CHAPTERS, type Chapter } from './content';
@@ -70,7 +71,10 @@ export interface HubPin {
   group: THREE.Group;
 }
 
-export function buildHub(lp: LowpolyRenderer): { pins: HubPin[]; tiles: HubTile[] } {
+export function buildHub(lp: LowpolyRenderer): {
+  pins: HubPin[];
+  tiles: HubTile[];
+} {
   const root = new THREE.Group();
   lp.scene.add(root);
 
@@ -100,11 +104,21 @@ export function buildHub(lp: LowpolyRenderer): { pins: HubPin[]; tiles: HubTile[
   root.add(mesh);
 
   // Little trees and palms on some tiles, so each land is easy to tell apart.
-  const spots: Record<string, THREE.Matrix4[]> = { forest: [], acacia: [], palm: [], olive: [] };
+  const spots: Record<string, THREE.Matrix4[]> = {
+    forest: [],
+    acacia: [],
+    palm: [],
+    olive: [],
+  };
   for (const t of tiles) {
     const top = t.h * 1.6;
     const s = 0.42 + r() * 0.15;
-    const mx = () => new THREE.Matrix4().compose(new THREE.Vector3(t.x + (r() - 0.5) * 0.4, top, t.z + (r() - 0.5) * 0.4), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 6, 0)), new THREE.Vector3(s, s, s));
+    const mx = () =>
+      new THREE.Matrix4().compose(
+        new THREE.Vector3(t.x + (r() - 0.5) * 0.4, top, t.z + (r() - 0.5) * 0.4),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 6, 0)),
+        new THREE.Vector3(s, s, s),
+      );
     if (t.kind === 'rainforest' && r() < 0.6) spots.forest.push(mx());
     else if (t.kind === 'savanna' && r() < 0.14) spots.acacia.push(mx());
     else if (t.kind === 'oasis' && r() < 0.3) spots.palm.push(mx());
@@ -127,16 +141,12 @@ export function buildHub(lp: LowpolyRenderer): { pins: HubPin[]; tiles: HubTile[
     const { x, z } = toScene([chapter.lon, chapter.lat]);
     const base = heightAt([chapter.lon, chapter.lat]) * 1.6;
     const color = new THREE.Color(chapter.color).getHex();
-    const group = new ModelBuilder()
-      .cyl(0xf6f1e6, 0.06, 0.06, 1.6, 6)
-      .ball(color, 0.38, 1, { y: 1.85 })
-      .cyl(color, 0.5, 0.5, 0.06, 12, { y: 0 })
-      .build();
+    const group = new ModelBuilder().cyl(0xf6f1e6, 0.06, 0.06, 1.6, 6).ball(color, 0.38, 1, { y: 1.85 }).cyl(color, 0.5, 0.5, 0.06, 12, { y: 0 }).build();
     group.position.set(x, base, z);
     root.add(group);
     const top = new THREE.Vector3(x, base + 2.4, z);
     lp.onFrame((_dt, t) => {
-      group.position.y = base + Math.abs(Math.sin(t * 1.6 + i)) * 0.12;
+      group.position.y = settings.reducedMotion ? base : base + Math.abs(Math.sin(t * 1.6 + i)) * 0.12;
     });
     return { chapter, top, group };
   });

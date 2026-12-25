@@ -97,7 +97,10 @@ export function person(look: PersonLook): Person {
   // Body: a tapered tunic, longer for a dress or robe.
   if (long) {
     body.cyl(look.cloth, 0.17, wide ? 0.34 : 0.24, 0.62, 7, { y: 0.06 });
-    if (look.band) body.cyl(look.band, wide ? 0.3 : 0.22, wide ? 0.33 : 0.235, 0.07, 7, { y: 0.14 });
+    if (look.band)
+      body.cyl(look.band, wide ? 0.3 : 0.22, wide ? 0.33 : 0.235, 0.07, 7, {
+        y: 0.14,
+      });
   } else {
     body.cyl(look.cloth, 0.2, 0.25, 0.2, 7, { y: 0.32 });
     body.cyl(s, 0.15, 0.19, 0.26, 7, { y: 0.52 });
@@ -106,7 +109,9 @@ export function person(look: PersonLook): Person {
   if (long) body.cyl(s, 0.12, 0.15, 0.08, 7, { y: 0.68 });
   if (look.collar) body.cyl(look.collar, 0.18, 0.19, 0.05, 8, { y: 0.66 });
   body.cyl(s, 0.05, 0.06, 0.08, 6, { y: 0.74 }); // neck
-  body.add(s, wobble(new THREE.IcosahedronGeometry(0.15, 1), 0.02, 3), { y: 0.92 });
+  body.add(s, wobble(new THREE.IcosahedronGeometry(0.15, 1), 0.02, 3), {
+    y: 0.92,
+  });
   const hair = look.hair ?? 'short';
   if (hair === 'short') body.add(C.hair, new THREE.SphereGeometry(0.158, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2.1), { y: 0.93 });
   if (hair === 'bob') {
@@ -164,7 +169,16 @@ export function walkPose(p: Person, phase: number, moving: boolean): void {
 
 /** Jeli Awa: a young griot in an indigo boubou with her kora. */
 export function jeliAwa(): Person {
-  const p = person({ skin: SKIN[1], cloth: C.indigo, band: C.orange, outfit: 'robe', hair: 'wrap', wrap: C.saffron, collar: C.orange, scale: 1.2 });
+  const p = person({
+    skin: SKIN[1],
+    cloth: C.indigo,
+    band: C.orange,
+    outfit: 'robe',
+    hair: 'wrap',
+    wrap: C.saffron,
+    collar: C.orange,
+    scale: 1.2,
+  });
   const kora = new ModelBuilder()
     .add(C.kora, new THREE.SphereGeometry(0.15, 9, 6, 0, Math.PI * 2, 0, Math.PI / 2), { rx: Math.PI / 2, y: -0.12, z: 0.02 })
     .add(0xf0e2c0, new THREE.CircleGeometry(0.15, 9), { y: -0.12, z: 0.025 })
@@ -182,15 +196,35 @@ export function jeliAwa(): Person {
 
 /** Nebet, the Egypt chapter's guide: a farmer in white linen with a broad collar. */
 export function nebet(): Person {
-  return person({ skin: SKIN[2], cloth: C.linen, outfit: 'dress', hair: 'bob', collar: C.turquoise, carry: 'basket', scale: 1.08 });
+  return person({
+    skin: SKIN[2],
+    cloth: C.linen,
+    outfit: 'dress',
+    hair: 'bob',
+    collar: C.turquoise,
+    carry: 'basket',
+    scale: 1.08,
+  });
 }
 
 /** Koko, the ground hornbill. Returns the bird; `wings` can flap. */
-export function koko(): { group: THREE.Group; wings: [THREE.Object3D, THREE.Object3D]; head: THREE.Object3D } {
+export function koko(): {
+  group: THREE.Group;
+  wings: [THREE.Object3D, THREE.Object3D];
+  head: THREE.Object3D;
+} {
   const group = new THREE.Group();
   const body = new ModelBuilder()
-    .add(C.black, wobble(new THREE.IcosahedronGeometry(0.32, 1), 0.03, 7), { y: 0.62, sx: 0.85, sz: 1.25 })
-    .add(C.black, new THREE.ConeGeometry(0.14, 0.4, 6), { y: 0.62, z: -0.45, rx: -Math.PI / 2 - 0.3 })
+    .add(C.black, wobble(new THREE.IcosahedronGeometry(0.32, 1), 0.03, 7), {
+      y: 0.62,
+      sx: 0.85,
+      sz: 1.25,
+    })
+    .add(C.black, new THREE.ConeGeometry(0.14, 0.4, 6), {
+      y: 0.62,
+      z: -0.45,
+      rx: -Math.PI / 2 - 0.3,
+    })
     .cyl(C.greyLeg, 0.03, 0.03, 0.36, 5, { x: -0.1, y: 0.0 })
     .cyl(C.greyLeg, 0.03, 0.03, 0.36, 5, { x: 0.1, y: 0.0 })
     .box(C.greyLeg, 0.1, 0.03, 0.16, { x: -0.1, z: 0.04 })
@@ -198,20 +232,59 @@ export function koko(): { group: THREE.Group; wings: [THREE.Object3D, THREE.Obje
     .build();
   const head = new ModelBuilder()
     .cyl(C.black, 0.08, 0.11, 0.3, 6, { y: 0 })
-    .add(C.black, wobble(new THREE.IcosahedronGeometry(0.15, 1), 0.02, 11), { y: 0.33 })
-    .add(C.red, new THREE.IcosahedronGeometry(0.1, 0), { y: 0.2, z: 0.07, sx: 1.1, sy: 1.2 })
-    .add(C.red, new THREE.TorusGeometry(0.05, 0.02, 4, 8), { x: -0.11, y: 0.36, z: 0.04, ry: Math.PI / 2 })
-    .add(C.red, new THREE.TorusGeometry(0.05, 0.02, 4, 8), { x: 0.11, y: 0.36, z: 0.04, ry: Math.PI / 2 })
-    .add(0x0c0c0c, new THREE.IcosahedronGeometry(0.03, 0), { x: -0.125, y: 0.36, z: 0.04 })
-    .add(0x0c0c0c, new THREE.IcosahedronGeometry(0.03, 0), { x: 0.125, y: 0.36, z: 0.04 })
-    .add(0x2b2b2b, new THREE.ConeGeometry(0.075, 0.46, 6), { y: 0.3, z: 0.3, rx: Math.PI / 2 + 0.35 })
-    .add(0x2b2b2b, new THREE.BoxGeometry(0.05, 0.06, 0.18), { y: 0.43, z: 0.16, rx: 0.2 })
+    .add(C.black, wobble(new THREE.IcosahedronGeometry(0.15, 1), 0.02, 11), {
+      y: 0.33,
+    })
+    .add(C.red, new THREE.IcosahedronGeometry(0.1, 0), {
+      y: 0.2,
+      z: 0.07,
+      sx: 1.1,
+      sy: 1.2,
+    })
+    .add(C.red, new THREE.TorusGeometry(0.05, 0.02, 4, 8), {
+      x: -0.11,
+      y: 0.36,
+      z: 0.04,
+      ry: Math.PI / 2,
+    })
+    .add(C.red, new THREE.TorusGeometry(0.05, 0.02, 4, 8), {
+      x: 0.11,
+      y: 0.36,
+      z: 0.04,
+      ry: Math.PI / 2,
+    })
+    .add(0x0c0c0c, new THREE.IcosahedronGeometry(0.03, 0), {
+      x: -0.125,
+      y: 0.36,
+      z: 0.04,
+    })
+    .add(0x0c0c0c, new THREE.IcosahedronGeometry(0.03, 0), {
+      x: 0.125,
+      y: 0.36,
+      z: 0.04,
+    })
+    .add(0x2b2b2b, new THREE.ConeGeometry(0.075, 0.46, 6), {
+      y: 0.3,
+      z: 0.3,
+      rx: Math.PI / 2 + 0.35,
+    })
+    .add(0x2b2b2b, new THREE.BoxGeometry(0.05, 0.06, 0.18), {
+      y: 0.43,
+      z: 0.16,
+      rx: 0.2,
+    })
     .build();
   head.position.set(0, 0.8, 0.28);
   const wing = () =>
     new ModelBuilder()
-      .add(C.black, new THREE.BoxGeometry(0.06, 0.32, 0.6), { y: -0.12, z: -0.05 })
-      .add(C.white, new THREE.BoxGeometry(0.065, 0.12, 0.3), { y: -0.26, z: -0.25 })
+      .add(C.black, new THREE.BoxGeometry(0.06, 0.32, 0.6), {
+        y: -0.12,
+        z: -0.05,
+      })
+      .add(C.white, new THREE.BoxGeometry(0.065, 0.12, 0.3), {
+        y: -0.26,
+        z: -0.25,
+      })
       .build();
   const wl = wing();
   const wr = wing();
@@ -233,7 +306,11 @@ export function datePalm(seed: number, height = 2.4): THREE.Group {
   for (let i = 0; i < segs; i++) {
     const h = height / segs;
     x += lean * h;
-    b.cyl(i % 2 ? C.palmTrunk : 0x7a5e3e, 0.07, 0.09, h * 1.02, 6, { x, y: i * h, rz: -lean });
+    b.cyl(i % 2 ? C.palmTrunk : 0x7a5e3e, 0.07, 0.09, h * 1.02, 6, {
+      x,
+      y: i * h,
+      rz: -lean,
+    });
   }
   const top = { x, y: height };
   const fronds = 8;
@@ -264,7 +341,11 @@ export function papyrus(seed: number): THREE.Group {
     b.cyl(C.papyrus, 0.012, 0.02, h, 4, { x, z, rz: tilt, rx: tilt * 0.5 });
     const top = new THREE.ConeGeometry(0.16, 0.2, 6);
     top.rotateX(Math.PI);
-    b.add(C.papyrusTop, top, { x: x - Math.sin(tilt) * h, y: h, z: z + Math.sin(tilt * 0.5) * h });
+    b.add(C.papyrusTop, top, {
+      x: x - Math.sin(tilt) * h,
+      y: h,
+      z: z + Math.sin(tilt * 0.5) * h,
+    });
   }
   return b.build();
 }
@@ -273,7 +354,10 @@ export function acacia(seed: number): THREE.Group {
   const r = rand(seed);
   return new ModelBuilder()
     .cyl(C.woodDark, 0.05, 0.08, 1.1, 5, { rz: (r() - 0.5) * 0.3 })
-    .add(C.acacia, wobble(new THREE.IcosahedronGeometry(0.7, 0), 0.15, seed), { y: 1.25, sy: 0.28 })
+    .add(C.acacia, wobble(new THREE.IcosahedronGeometry(0.7, 0), 0.15, seed), {
+      y: 1.25,
+      sy: 0.28,
+    })
     .build();
 }
 
@@ -291,12 +375,30 @@ export function mudHouse(seed: number): THREE.Group {
   b.box(C.mudBrick, w, 0.12, 0.08, { y: h + 0.1, z: d / 2 - 0.04 });
   b.box(C.mudBrick, w, 0.12, 0.08, { y: h + 0.1, z: -d / 2 + 0.04 });
   b.box(C.doorway, 0.3, 0.55, 0.04, { y: 0, z: d / 2 + 0.01, x: -w * 0.18 });
-  b.box(C.doorway, 0.16, 0.14, 0.04, { y: h * 0.55, z: d / 2 + 0.01, x: w * 0.25 });
+  b.box(C.doorway, 0.16, 0.14, 0.04, {
+    y: h * 0.55,
+    z: d / 2 + 0.01,
+    x: w * 0.25,
+  });
   // Steps up to the roof, where families slept on hot nights.
-  for (let i = 0; i < 3; i++) b.box(C.mudDark, 0.3, 0.25 * (i + 1), 0.25, { x: w / 2 + 0.15, z: d / 2 - 0.15 - i * 0.25 });
+  for (let i = 0; i < 3; i++)
+    b.box(C.mudDark, 0.3, 0.25 * (i + 1), 0.25, {
+      x: w / 2 + 0.15,
+      z: d / 2 - 0.15 - i * 0.25,
+    });
   if (r() > 0.35) {
     // A shade of palm leaves on four poles.
-    for (const [px, pz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) b.cyl(C.wood, 0.025, 0.025, 0.5, 4, { x: px * w * 0.3, y: h + 0.1, z: pz * d * 0.25 });
+    for (const [px, pz] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ] as const)
+      b.cyl(C.wood, 0.025, 0.025, 0.5, 4, {
+        x: px * w * 0.3,
+        y: h + 0.1,
+        z: pz * d * 0.25,
+      });
     b.box(C.palmLeafDark, w * 0.7, 0.05, d * 0.6, { y: h + 0.6 });
   } else {
     b.cyl(C.jar, 0.1, 0.08, 0.22, 6, { x: w * 0.25, y: h + 0.1, z: 0 });
@@ -325,11 +427,7 @@ export function granary(): THREE.Group {
  */
 export function shaduf(): { group: THREE.Group; arm: THREE.Group } {
   const group = new THREE.Group();
-  const frame = new ModelBuilder()
-    .cyl(C.wood, 0.05, 0.06, 1.3, 5, { x: -0.25 })
-    .cyl(C.wood, 0.05, 0.06, 1.3, 5, { x: 0.25 })
-    .box(C.woodDark, 0.65, 0.08, 0.08, { y: 1.25 })
-    .build();
+  const frame = new ModelBuilder().cyl(C.wood, 0.05, 0.06, 1.3, 5, { x: -0.25 }).cyl(C.wood, 0.05, 0.06, 1.3, 5, { x: 0.25 }).box(C.woodDark, 0.65, 0.08, 0.08, { y: 1.25 }).build();
   const arm = new THREE.Group();
   arm.add(
     new ModelBuilder()
@@ -353,8 +451,16 @@ export function reedBoat(): THREE.Group {
     .cyl(0xb8964c, 0.5, 0.5, 0.05, 10, { y: 0.15, sx: 3, sz: 0.8 })
     .box(0xa8873f, 2.6, 0.03, 0.04, { y: 0.2, z: 0.15 })
     .box(0xa8873f, 2.6, 0.03, 0.04, { y: 0.2, z: -0.15 })
-    .add(C.reed, new THREE.ConeGeometry(0.12, 0.7, 5), { x: -1.55, y: 0.35, rz: Math.PI / 2 + 0.6 })
-    .add(C.reed, new THREE.ConeGeometry(0.12, 0.7, 5), { x: 1.55, y: 0.35, rz: -Math.PI / 2 - 0.6 })
+    .add(C.reed, new THREE.ConeGeometry(0.12, 0.7, 5), {
+      x: -1.55,
+      y: 0.35,
+      rz: Math.PI / 2 + 0.6,
+    })
+    .add(C.reed, new THREE.ConeGeometry(0.12, 0.7, 5), {
+      x: 1.55,
+      y: 0.35,
+      rz: -Math.PI / 2 - 0.6,
+    })
     .cyl(C.wood, 0.03, 0.03, 1.7, 4, { y: 0.15 })
     .box(C.linen, 0.04, 1.1, 1.0, { y: 0.55, x: 0.05 })
     .box(C.woodDark, 0.05, 0.05, 1.1, { y: 1.67 });
@@ -413,18 +519,24 @@ export function pyramidBuild(levels: number): THREE.Group {
   const topY = levels * 0.75;
   // The ramp, built of mud brick, goes up one face.
   const rampLen = Math.hypot(topY, 7);
-  b.add(C.mudBrick, new THREE.BoxGeometry(1.5, 0.4, rampLen), { x: 1.5, y: topY / 2, z: base / 2 + 3.2 - 0.3, rx: Math.atan2(topY, 7) });
+  b.add(C.mudBrick, new THREE.BoxGeometry(1.5, 0.4, rampLen), {
+    x: 1.5,
+    y: topY / 2,
+    z: base / 2 + 3.2 - 0.3,
+    rx: Math.atan2(topY, 7),
+  });
   // Blocks waiting at the foot of the ramp.
-  for (let i = 0; i < 6; i++) b.box(C.sandstone, 0.55, 0.4, 0.55, { x: -1.5 + (i % 3) * 0.7, z: base / 2 + 4.2 + Math.floor(i / 3) * 0.7 });
+  for (let i = 0; i < 6; i++)
+    b.box(C.sandstone, 0.55, 0.4, 0.55, {
+      x: -1.5 + (i % 3) * 0.7,
+      z: base / 2 + 4.2 + Math.floor(i / 3) * 0.7,
+    });
   return b.build();
 }
 
 /** A sledge with a stone block on it, pulled by workers up the ramp. */
 export function sledge(): THREE.Group {
-  return new ModelBuilder()
-    .box(C.woodDark, 0.6, 0.08, 1, {})
-    .box(C.sandstone, 0.55, 0.45, 0.55, { y: 0.08 })
-    .build();
+  return new ModelBuilder().box(C.woodDark, 0.6, 0.08, 1, {}).box(C.sandstone, 0.55, 0.45, 0.55, { y: 0.08 }).build();
 }
 
 /** A row house in the pyramid builders' town. */
@@ -456,11 +568,7 @@ export function miniPyramids(): THREE.Group {
     g.rotateY(Math.PI / 4);
     return g;
   };
-  return new ModelBuilder()
-    .add(C.limestone, p(1), { y: 0.32 })
-    .add(C.limestone, p(0.8), { x: -0.9, z: 0.5, y: 0.26 })
-    .add(C.sandstone, p(0.5), { x: -1.5, z: 0.9, y: 0.16 })
-    .build();
+  return new ModelBuilder().add(C.limestone, p(1), { y: 0.32 }).add(C.limestone, p(0.8), { x: -0.9, z: 0.5, y: 0.26 }).add(C.sandstone, p(0.5), { x: -1.5, z: 0.9, y: 0.16 }).build();
 }
 
 export function rainforestTree(seed: number): THREE.Group {
