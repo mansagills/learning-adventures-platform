@@ -32,6 +32,7 @@ import {
   place,
   prosperity,
   remove,
+  setPriority,
   seasonAt,
   staffing,
   step,
@@ -1184,13 +1185,17 @@ export class Play {
     const status =
       b.built < 1
         ? `Being built: ${Math.round(b.built * 100)}%`
-        : d.workers && !st.staffed[this.selected]
+        : b.prio === 'pause'
+          ? 'Paused. Its workers help somewhere else, or build the great work.'
+          : d.workers && !st.staffed[this.selected]
           ? `Needs ${d.workers} worker${(d.workers ?? 0) > 1 ? 's' : ''}: more houses bring more people.`
           : d.workers
-            ? 'Working.'
+            ? b.prio === 'first'
+              ? 'Working. It gets its workers before other buildings.'
+              : 'Working.'
             : 'Done.';
     const makes = d.makes ? `Makes ${costText(d.makes)} a season${d.seasons ? ' (more or less, by season)' : ''}.` : '';
-    const key = `${this.selected}|${status}|${makes}`;
+    const key = `${this.selected}|${status}|${makes}|${b.prio ?? ''}`;
     if (el.dataset.key === key && !el.hidden) return;
     el.dataset.key = key;
     const rm = h('button', { class: 'akb-small-btn', type: 'button', 'data-action': 'remove' }, 'Take down');
@@ -1202,11 +1207,33 @@ export class Play {
     });
     const close = h('button', { class: 'akb-icon-btn', type: 'button', 'aria-label': 'Close' }, icon('close'));
     close.addEventListener('click', () => this.select(-1));
+    // Job choices, for buildings that need workers (not in the tutorial, which keeps things simple).
+    let jobs: HTMLElement | string = '';
+    if (d.workers && !this.tut) {
+      jobs = h('div', { class: 'akb-jobs', role: 'group', 'aria-label': 'Workers here' });
+      for (const [v, label] of [
+        ['first', 'Work here first'],
+        ['normal', 'Normal'],
+        ['pause', 'Pause'],
+      ] as const) {
+        const on = (b.prio ?? 'normal') === v;
+        const btn = h('button', { class: `akb-job${on ? ' on' : ''}`, type: 'button', 'aria-pressed': String(on), 'data-job': v }, label);
+        btn.addEventListener('click', () => {
+          audio.click();
+          setPriority(this.s, this.selected, v);
+          this.refreshPanels();
+          this.refreshSelected();
+          this.persist();
+        });
+        jobs.append(btn);
+      }
+    }
     el.replaceChildren(
       h('div', { class: 'akb-sel-head' }, icon(b.id), h('b', {}, d.name), close),
       h('p', {}, d.about),
       h('p', { class: 'akb-sel-status' }, status),
       makes ? h('p', {}, makes) : '',
+      jobs,
       h('p', { class: 'akb-note' }, 'Taking it down gives back half its cost.'),
       rm,
     );
@@ -1218,12 +1245,19 @@ export class Play {
     const seen = new Set<number>();
     this.s.buildings.forEach((b, i) => {
       const d = def(this.ch, b.id);
+      const paused = b.built >= 1 && d.workers && b.prio === 'pause';
       const need = b.built >= 1 && d.workers && !st.staffed[i];
       if (!need) return;
       seen.add(i);
       let el = this.badges.get(i);
+      if (el && el.dataset.kind !== (paused ? 'pause' : 'need')) {
+        el.remove();
+        el = undefined;
+      }
       if (!el) {
-        el = h('span', { class: 'akb-badge', title: 'Needs workers' }, icon('noworker'));
+        el = paused
+          ? h('span', { class: 'akb-badge akb-badge-pause', title: 'Paused', 'data-kind': 'pause' }, icon('pause'))
+          : h('span', { class: 'akb-badge', title: 'Needs workers', 'data-kind': 'need' }, icon('noworker'));
         this.badges.set(i, el);
         this.els.badges.append(el);
       }
@@ -1434,6 +1468,7 @@ export class Play {
     }
     this.busy = false;
     this.say('awa', LINES.milestoneDone(m.name));
+    if (this.s.milestone === 1) this.say('koko', LINES.jobsTip);
     if (wonderOpen(this.s, this.ch)) this.say('awa', LINES.wonderOpen(this.ch.wonder.name));
   }
 
