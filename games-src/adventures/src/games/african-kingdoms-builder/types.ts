@@ -187,6 +187,8 @@ export interface Placed {
   cz: number;
   /** 0..1 while being built; 1 when done. */
   built: number;
+  /** The player's job choice: 'first' gets workers before other buildings, 'pause' sends its workers elsewhere. */
+  prio?: 'first' | 'pause';
 }
 
 export interface SimState {

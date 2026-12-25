@@ -281,9 +281,15 @@ export function helpQuestions(ctx: HelpContext): HelpQuestion[] {
   const made = foodMade(s, ch);
   const eat = s.pop;
   const fields = count(s, 'field') + count(s, 'terrace');
-  const idleFarms = s.buildings.filter((b, i) => b.built >= 1 && def(ch, b.id).farm && !st.staffed[i]).length;
+  const idleFarms = s.buildings.filter((b, i) => b.built >= 1 && def(ch, b.id).farm && !st.staffed[i] && b.prio !== 'pause').length;
+  const pausedFarms = s.buildings.filter((b) => b.built >= 1 && def(ch, b.id).farm && b.prio === 'pause').length;
   let food: HelpAnswer;
-  if (idleFarms)
+  if (pausedFarms)
+    food = {
+      who: 'koko',
+      text: `You paused ${plural(pausedFarms, 'farm')}, so ${pausedFarms === 1 ? 'it grows' : 'they grow'} nothing. Tap ${pausedFarms === 1 ? 'it' : 'one'} and choose Normal to put its workers back.`,
+    };
+  else if (idleFarms)
     food = {
       who: 'koko',
       text: `${plural(idleFarms, 'farm has', 'farms have')} no workers, so ${idleFarms === 1 ? 'it grows' : 'they grow'} nothing. Build a house so more people come to work.`,
@@ -337,6 +343,28 @@ export function helpQuestions(ctx: HelpContext): HelpQuestion[] {
   qs.push({ id: 'people', text: 'Why won’t more people move in?', now: room <= 0 && n.food >= 50, answer: people });
 
   // Workers.
+  const paused = s.buildings.filter((b) => b.built >= 1 && def(ch, b.id).workers && b.prio === 'pause').length;
+  const first = s.buildings.filter((b) => b.built >= 1 && b.prio === 'first').length;
+  qs.push({
+    id: 'jobs',
+    text: 'Why isn’t my building working?',
+    now: paused > 0,
+    answer: {
+      who: 'koko',
+      text: `A building works when it has its workers. Food and water buildings get workers first, then the ones that make goods, then the rest. Tap a building to choose: "Work here first" puts it at the front of the line, and "Pause" stops it and frees its workers. ${paused ? `You have paused ${plural(paused, 'building')}.` : 'Nothing is paused.'}${first ? ` You put ${plural(first, 'building')} first.` : ''}${st.short ? ` Right now your buildings need ${st.short} more workers than you have: build houses so more people come.` : ''}`,
+    },
+  });
+  const worksite = s.buildings.find((b) => def(ch, b.id).workers);
+  qs.push({
+    id: 'assign',
+    text: 'How do I choose where people work?',
+    now: false,
+    answer: {
+      who: 'koko',
+      text: `Tap a building that has workers, like a farm, and its card opens with three job buttons. "Work here first" gives it workers before every other building. "Normal" is the usual line: food and water first. "Pause" stops it, and its workers help somewhere else. If you are building something, tap Done building first.`,
+      show: worksite ? { k: 'building', id: worksite.id } : undefined,
+    },
+  });
   qs.push({
     id: 'workers',
     text: 'What does the orange sign on a building mean?',

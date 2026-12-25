@@ -136,6 +136,11 @@ async function doTutorial(page, label) {
       await page.click(`[data-build=${t.build}]`);
       const spot = await play(page, (p) => p.tutorialSpot());
       await clickCell(page, spot);
+    } else if (t.kind === 'jobs' && !t.done) {
+      const spot = await play(page, (p) => p.tutorialSpot());
+      await clickCell(page, spot);
+      await page.click('[data-job=first]');
+      await page.click('[data-job=normal]');
     } else if (t.kind === 'play' && !t.done) {
       await page.click('[data-speed="1"]');
       for (let i = 0; i < 60 && !(await tutStep(page)).done; i++) {

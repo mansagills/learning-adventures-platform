@@ -252,6 +252,7 @@ export const LINES = {
   nextOpen: (name: string) => `A new place is open on the map: ${name}.`,
   noWorkers: 'Some buildings have no workers. More houses bring more people.',
   welcomeBack: 'Welcome back! Your town is just as you left it.',
+  jobsTip: 'Tip: tap a building that has workers to choose its job. "Work here first" gives it workers before the others. "Pause" sends its workers somewhere else, or to build the great work.',
   freeBuild: (chapter: string) => `Free Build in ${chapter}! Every building is open, and you have plenty of goods. There are no goals and no questions: build the town you imagine.`,
   tradeMapOpen: 'You have finished every chapter! A new page is open on the map of Africa: the Trade Map.',
 };

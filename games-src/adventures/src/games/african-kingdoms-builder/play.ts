@@ -32,6 +32,7 @@ import {
   place,
   prosperity,
   remove,
+  setPriority,
   seasonAt,
   staffing,
   step,
@@ -349,6 +350,13 @@ export class Play {
   private renderBuildBar(): void {
     const bar = this.els.build;
     bar.replaceChildren();
+    // While a building is chosen, a Done button leads the bar: tap it to stop building and tap buildings again.
+    const done = h('button', { class: 'akb-done-build', type: 'button', 'data-action': 'done-building', hidden: !this.placing }, icon('check'), h('span', { text: 'Done building' }));
+    done.addEventListener('click', () => {
+      audio.click();
+      this.choose(null);
+    });
+    bar.append(done);
     this.ch.buildings.forEach((b, i) => {
       const locked = b.unlock > this.s.milestone;
       const tutOnly = this.tutBuild();
@@ -749,6 +757,8 @@ export class Play {
     this.select(-1);
     this.lp.keysEnabled = !id;
     this.els.build.querySelectorAll<HTMLElement>('.akb-card').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.build === id)));
+    const done = this.els.build.querySelector<HTMLElement>('.akb-done-build');
+    if (done) done.hidden = !id;
     if (!id) {
       this.scene.showGhost(null);
       this.scene.showSpots(null);
@@ -756,7 +766,7 @@ export class Play {
       return;
     }
     this.markSpots();
-    this.showInfo(`${this.aboutLine(id)} Tap a light green square to build. Arrow keys and Enter work too. Esc to stop.`);
+    this.showInfo(`${this.aboutLine(id)} Tap a light green square to build. Tap Done building, or a building in your town, to stop. Arrow keys and Enter work too, and Esc stops.`);
     // Start the keyboard cursor near what the camera is looking at.
     const c = cellAt(this.lp.goal.target.x, this.lp.goal.target.z);
     this.cursor = {
@@ -883,6 +893,29 @@ export class Play {
     return st && st.kind === 'build' && !this.tut!.done ? st.build : null;
   }
 
+  /** The tutorial step is the one about job buttons. */
+  private tutJobs(): boolean {
+    const t = this.tut;
+    return !!t && t.steps[t.i].kind === 'jobs';
+  }
+
+  /** For the job-buttons step: the first building with workers, to ring on the map. */
+  private jobsSpot(): { cx: number; cz: number; size: number } | null {
+    const b = this.s.buildings.find((x) => def(this.ch, x.id).workers);
+    return b ? { cx: b.cx, cz: b.cz, size: def(this.ch, b.id).size ?? 1 } : null;
+  }
+
+  /** A job button was pressed: the job-buttons step is done. */
+  private tutJobDone(): void {
+    const t = this.tut;
+    if (!t || t.done || !this.tutJobs()) return;
+    t.done = true;
+    t.note = '';
+    audio.levelUp();
+    this.scene.showHint(null);
+    this.renderTutorial();
+  }
+
   private startTutorial(at: number): void {
     this.tut = { steps: TUTORIALS[this.id], i: at, base: 0, season0: 0, done: false, note: '' };
     this.enterStep();
@@ -901,6 +934,13 @@ export class Play {
       if (spot) {
         this.scene.showHint({ ...spot, size: def(this.ch, step.build).size ?? 1 });
         this.lp.goal.target.set(spot.cx * 2 - 28 + 1, 0, spot.cz * 2 - 28 + 1);
+        this.lp.goal.distance = Math.min(this.lp.goal.distance, 36);
+      }
+    } else if (step.kind === 'jobs') {
+      const spot = this.jobsSpot();
+      this.scene.showHint(spot);
+      if (spot) {
+        this.lp.goal.target.set(spot.cx * 2 - 28 + spot.size, 0, spot.cz * 2 - 28 + spot.size);
         this.lp.goal.distance = Math.min(this.lp.goal.distance, 36);
       }
     } else this.scene.showHint(null);
@@ -987,8 +1027,9 @@ export class Play {
     row.append(next);
     let status: HTMLElement | null = null;
     if (step.kind !== 'read') {
-      if (t.done) status = h('p', { class: 'akb-tut-ok' }, icon('check'), step.kind === 'build' ? 'Great job! Press Next.' : 'A new season! Press Next.');
+      if (t.done) status = h('p', { class: 'akb-tut-ok' }, icon('check'), step.kind === 'play' ? 'A new season! Press Next.' : 'Great job! Press Next.');
       else if (step.kind === 'play') status = h('p', { class: 'akb-tut-wait' }, 'Press Play at the top.');
+      else if (step.kind === 'jobs') status = h('p', { class: 'akb-tut-wait' }, 'Tap the building in the gold ring, then a job button.');
     }
     el.replaceChildren(
       h('img', { src: this.pics[who], alt: '' }),
@@ -1184,13 +1225,17 @@ export class Play {
     const status =
       b.built < 1
         ? `Being built: ${Math.round(b.built * 100)}%`
-        : d.workers && !st.staffed[this.selected]
+        : b.prio === 'pause'
+          ? 'Paused. Its workers help somewhere else, or build the great work.'
+          : d.workers && !st.staffed[this.selected]
           ? `Needs ${d.workers} worker${(d.workers ?? 0) > 1 ? 's' : ''}: more houses bring more people.`
           : d.workers
-            ? 'Working.'
+            ? b.prio === 'first'
+              ? 'Working. It gets its workers before other buildings.'
+              : 'Working.'
             : 'Done.';
     const makes = d.makes ? `Makes ${costText(d.makes)} a season${d.seasons ? ' (more or less, by season)' : ''}.` : '';
-    const key = `${this.selected}|${status}|${makes}`;
+    const key = `${this.selected}|${status}|${makes}|${b.prio ?? ''}|${this.tut ? 't' : ''}${this.tutJobs() ? 'j' : ''}`;
     if (el.dataset.key === key && !el.hidden) return;
     el.dataset.key = key;
     const rm = h('button', { class: 'akb-small-btn', type: 'button', 'data-action': 'remove' }, 'Take down');
@@ -1202,13 +1247,37 @@ export class Play {
     });
     const close = h('button', { class: 'akb-icon-btn', type: 'button', 'aria-label': 'Close' }, icon('close'));
     close.addEventListener('click', () => this.select(-1));
+    // Job choices, for buildings that need workers (not in the tutorial, which keeps things simple).
+    let jobs: HTMLElement | string = '';
+    if (d.workers && (!this.tut || this.tutJobs())) {
+      jobs = h('div', { class: 'akb-jobs', role: 'group', 'aria-label': 'Workers here' });
+      for (const [v, label] of [
+        ['first', 'Work here first'],
+        ['normal', 'Normal'],
+        ['pause', 'Pause'],
+      ] as const) {
+        const on = (b.prio ?? 'normal') === v;
+        const btn = h('button', { class: `akb-job${on ? ' on' : ''}`, type: 'button', 'aria-pressed': String(on), 'data-job': v }, label);
+        btn.addEventListener('click', () => {
+          audio.click();
+          setPriority(this.s, this.selected, v);
+          this.refreshPanels();
+          this.refreshSelected();
+          this.persist();
+          this.tutJobDone();
+        });
+        jobs.append(btn);
+      }
+    }
     el.replaceChildren(
       h('div', { class: 'akb-sel-head' }, icon(b.id), h('b', {}, d.name), close),
       h('p', {}, d.about),
       h('p', { class: 'akb-sel-status' }, status),
       makes ? h('p', {}, makes) : '',
-      h('p', { class: 'akb-note' }, 'Taking it down gives back half its cost.'),
-      rm,
+      jobs,
+      // The tutorial keeps the town it is building: no taking down until it is over.
+      this.tut ? '' : h('p', { class: 'akb-note' }, 'Taking it down gives back half its cost.'),
+      this.tut ? '' : rm,
     );
     el.hidden = false;
   }
@@ -1218,12 +1287,19 @@ export class Play {
     const seen = new Set<number>();
     this.s.buildings.forEach((b, i) => {
       const d = def(this.ch, b.id);
+      const paused = b.built >= 1 && d.workers && b.prio === 'pause';
       const need = b.built >= 1 && d.workers && !st.staffed[i];
       if (!need) return;
       seen.add(i);
       let el = this.badges.get(i);
+      if (el && el.dataset.kind !== (paused ? 'pause' : 'need')) {
+        el.remove();
+        el = undefined;
+      }
       if (!el) {
-        el = h('span', { class: 'akb-badge', title: 'Needs workers' }, icon('noworker'));
+        el = paused
+          ? h('span', { class: 'akb-badge akb-badge-pause', title: 'Paused', 'data-kind': 'pause' }, icon('pause'))
+          : h('span', { class: 'akb-badge', title: 'Needs workers', 'data-kind': 'need' }, icon('noworker'));
         this.badges.set(i, el);
         this.els.badges.append(el);
       }
@@ -1263,10 +1339,22 @@ export class Play {
       const c = cellAt(p.x, p.z);
       if (this.busy) return;
       if (this.placing) {
+        // Tapping a building in the town stops building and opens that building (no new building next to it).
+        const hit = this.scene.buildingAt(c.cx, c.cz);
+        if (hit >= 0) {
+          if (this.tut) {
+            this.tutNote('That spot has a building already. Tap a light green square.');
+            return;
+          }
+          audio.click();
+          this.choose(null);
+          this.select(hit);
+          return;
+        }
         this.cursor = c;
         this.tryPlace(c.cx, c.cz);
       } else {
-        if (this.tut) return;
+        if (this.tut && !this.tutJobs()) return;
         const i = this.scene.buildingAt(c.cx, c.cz);
         this.select(i);
       }
@@ -1434,6 +1522,7 @@ export class Play {
     }
     this.busy = false;
     this.say('awa', LINES.milestoneDone(m.name));
+    if (this.s.milestone === 1) this.say('koko', LINES.jobsTip);
     if (wonderOpen(this.s, this.ch)) this.say('awa', LINES.wonderOpen(this.ch.wonder.name));
   }
 
@@ -1707,6 +1796,10 @@ export class Play {
 
   /** For tests: the tutorial's suggested spot for its building. */
   tutorialSpot(): { cx: number; cz: number } | null {
+    if (this.tutJobs()) {
+      const j = this.jobsSpot();
+      return j ? { cx: j.cx, cz: j.cz } : null;
+    }
     const b = this.tutBuild();
     return b ? this.suggest(b) : null;
   }

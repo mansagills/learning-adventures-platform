@@ -114,6 +114,17 @@ describe('Kingdom Builders: tutorials', () => {
     }
   });
 
+  it('shows the job buttons on a building before time starts', () => {
+    for (const ch of PLAYABLE) {
+      const steps = TUTORIALS[ch.id];
+      const jobs = steps.findIndex((x) => x.kind === 'jobs');
+      expect(jobs, `${ch.id} has a job-buttons step`).toBeGreaterThan(0);
+      expect(steps.slice(0, jobs).some((x) => x.kind === 'build' && ch.buildings.find((b) => b.id === x.build)?.workers), `${ch.id}: a building with workers is built before it`).toBe(true);
+      expect(jobs).toBeLessThan(steps.findIndex((x) => x.kind === 'play'));
+      expect(steps[jobs].text).toContain('Work here first');
+    }
+  });
+
   it('names the building in each build step’s words', () => {
     for (const ch of PLAYABLE)
       for (const st of TUTORIALS[ch.id])

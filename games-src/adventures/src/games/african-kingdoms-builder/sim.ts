@@ -107,11 +107,17 @@ export interface Staffing {
   short: number;
 }
 
-/** Hand out workers: food and water first, then goods, then everything else. Idle people build. */
+/**
+ * Hand out workers: buildings the player put first, then food and water, then
+ * goods, then everything else. Paused buildings get nobody. Idle people build.
+ */
 export function staffing(s: SimState, ch: ChapterDef): Staffing {
-  const order = (b: BuildingDef) => (b.farm || b.waterStore || b.makes?.water ? 0 : b.makes ? 1 : 2);
-  const idx = s.buildings.map((_, i) => i).filter((i) => s.buildings[i].built >= 1);
-  idx.sort((a, b) => order(def(ch, s.buildings[a].id)) - order(def(ch, s.buildings[b].id)) || a - b);
+  const order = (p: Placed) => {
+    const b = def(ch, p.id);
+    return p.prio === 'first' ? -1 : b.farm || b.waterStore || b.makes?.water ? 0 : b.makes ? 1 : 2;
+  };
+  const idx = s.buildings.map((_, i) => i).filter((i) => s.buildings[i].built >= 1 && s.buildings[i].prio !== 'pause');
+  idx.sort((a, b) => order(s.buildings[a]) - order(s.buildings[b]) || a - b);
   let free = s.pop;
   let short = 0;
   const staffed = s.buildings.map(() => false);
@@ -477,6 +483,14 @@ export function acceptTrade(s: SimState, ch: ChapterDef, withCoins = false): boo
   return true;
 }
 
+/** Set a building's job choice: put it first, back to normal, or pause it. */
+export function setPriority(s: SimState, index: number, prio: 'first' | 'normal' | 'pause'): void {
+  const b = s.buildings[index];
+  if (!b) return;
+  if (prio === 'normal') delete b.prio;
+  else b.prio = prio;
+}
+
 export function declineTrade(s: SimState): void {
   s.offer = -1;
 }
@@ -501,6 +515,7 @@ export function cleanState(raw: unknown, ch: ChapterDef): SimState | null {
         cx: Math.floor(num(b.cx, 0, 0, GRID - 1)),
         cz: Math.floor(num(b.cz, 0, 0, GRID - 1)),
         built: num(b.built, 1, 0, 1),
+        ...(b.prio === 'first' || b.prio === 'pause' ? { prio: b.prio } : {}),
       }))
       .slice(0, 300);
   }
