@@ -354,6 +354,17 @@ export function helpQuestions(ctx: HelpContext): HelpQuestion[] {
       text: `A building works when it has its workers. Food and water buildings get workers first, then the ones that make goods, then the rest. Tap a building to choose: "Work here first" puts it at the front of the line, and "Pause" stops it and frees its workers. ${paused ? `You have paused ${plural(paused, 'building')}.` : 'Nothing is paused.'}${first ? ` You put ${plural(first, 'building')} first.` : ''}${st.short ? ` Right now your buildings need ${st.short} more workers than you have: build houses so more people come.` : ''}`,
     },
   });
+  const worksite = s.buildings.find((b) => def(ch, b.id).workers);
+  qs.push({
+    id: 'assign',
+    text: 'How do I choose where people work?',
+    now: false,
+    answer: {
+      who: 'koko',
+      text: `Tap a building that has workers, like a farm, and its card opens with three job buttons. "Work here first" gives it workers before every other building. "Normal" is the usual line: food and water first. "Pause" stops it, and its workers help somewhere else. If you are building something, tap Done building first.`,
+      show: worksite ? { k: 'building', id: worksite.id } : undefined,
+    },
+  });
   qs.push({
     id: 'workers',
     text: 'What does the orange sign on a building mean?',

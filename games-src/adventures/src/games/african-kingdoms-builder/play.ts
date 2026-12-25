@@ -893,6 +893,29 @@ export class Play {
     return st && st.kind === 'build' && !this.tut!.done ? st.build : null;
   }
 
+  /** The tutorial step is the one about job buttons. */
+  private tutJobs(): boolean {
+    const t = this.tut;
+    return !!t && t.steps[t.i].kind === 'jobs';
+  }
+
+  /** For the job-buttons step: the first building with workers, to ring on the map. */
+  private jobsSpot(): { cx: number; cz: number; size: number } | null {
+    const b = this.s.buildings.find((x) => def(this.ch, x.id).workers);
+    return b ? { cx: b.cx, cz: b.cz, size: def(this.ch, b.id).size ?? 1 } : null;
+  }
+
+  /** A job button was pressed: the job-buttons step is done. */
+  private tutJobDone(): void {
+    const t = this.tut;
+    if (!t || t.done || !this.tutJobs()) return;
+    t.done = true;
+    t.note = '';
+    audio.levelUp();
+    this.scene.showHint(null);
+    this.renderTutorial();
+  }
+
   private startTutorial(at: number): void {
     this.tut = { steps: TUTORIALS[this.id], i: at, base: 0, season0: 0, done: false, note: '' };
     this.enterStep();
@@ -911,6 +934,13 @@ export class Play {
       if (spot) {
         this.scene.showHint({ ...spot, size: def(this.ch, step.build).size ?? 1 });
         this.lp.goal.target.set(spot.cx * 2 - 28 + 1, 0, spot.cz * 2 - 28 + 1);
+        this.lp.goal.distance = Math.min(this.lp.goal.distance, 36);
+      }
+    } else if (step.kind === 'jobs') {
+      const spot = this.jobsSpot();
+      this.scene.showHint(spot);
+      if (spot) {
+        this.lp.goal.target.set(spot.cx * 2 - 28 + spot.size, 0, spot.cz * 2 - 28 + spot.size);
         this.lp.goal.distance = Math.min(this.lp.goal.distance, 36);
       }
     } else this.scene.showHint(null);
@@ -997,8 +1027,9 @@ export class Play {
     row.append(next);
     let status: HTMLElement | null = null;
     if (step.kind !== 'read') {
-      if (t.done) status = h('p', { class: 'akb-tut-ok' }, icon('check'), step.kind === 'build' ? 'Great job! Press Next.' : 'A new season! Press Next.');
+      if (t.done) status = h('p', { class: 'akb-tut-ok' }, icon('check'), step.kind === 'play' ? 'A new season! Press Next.' : 'Great job! Press Next.');
       else if (step.kind === 'play') status = h('p', { class: 'akb-tut-wait' }, 'Press Play at the top.');
+      else if (step.kind === 'jobs') status = h('p', { class: 'akb-tut-wait' }, 'Tap the building in the gold ring, then a job button.');
     }
     el.replaceChildren(
       h('img', { src: this.pics[who], alt: '' }),
@@ -1204,7 +1235,7 @@ export class Play {
               : 'Working.'
             : 'Done.';
     const makes = d.makes ? `Makes ${costText(d.makes)} a season${d.seasons ? ' (more or less, by season)' : ''}.` : '';
-    const key = `${this.selected}|${status}|${makes}|${b.prio ?? ''}`;
+    const key = `${this.selected}|${status}|${makes}|${b.prio ?? ''}|${this.tut ? 't' : ''}${this.tutJobs() ? 'j' : ''}`;
     if (el.dataset.key === key && !el.hidden) return;
     el.dataset.key = key;
     const rm = h('button', { class: 'akb-small-btn', type: 'button', 'data-action': 'remove' }, 'Take down');
@@ -1218,7 +1249,7 @@ export class Play {
     close.addEventListener('click', () => this.select(-1));
     // Job choices, for buildings that need workers (not in the tutorial, which keeps things simple).
     let jobs: HTMLElement | string = '';
-    if (d.workers && !this.tut) {
+    if (d.workers && (!this.tut || this.tutJobs())) {
       jobs = h('div', { class: 'akb-jobs', role: 'group', 'aria-label': 'Workers here' });
       for (const [v, label] of [
         ['first', 'Work here first'],
@@ -1233,6 +1264,7 @@ export class Play {
           this.refreshPanels();
           this.refreshSelected();
           this.persist();
+          this.tutJobDone();
         });
         jobs.append(btn);
       }
@@ -1243,8 +1275,9 @@ export class Play {
       h('p', { class: 'akb-sel-status' }, status),
       makes ? h('p', {}, makes) : '',
       jobs,
-      h('p', { class: 'akb-note' }, 'Taking it down gives back half its cost.'),
-      rm,
+      // The tutorial keeps the town it is building: no taking down until it is over.
+      this.tut ? '' : h('p', { class: 'akb-note' }, 'Taking it down gives back half its cost.'),
+      this.tut ? '' : rm,
     );
     el.hidden = false;
   }
@@ -1321,7 +1354,7 @@ export class Play {
         this.cursor = c;
         this.tryPlace(c.cx, c.cz);
       } else {
-        if (this.tut) return;
+        if (this.tut && !this.tutJobs()) return;
         const i = this.scene.buildingAt(c.cx, c.cz);
         this.select(i);
       }
@@ -1763,6 +1796,10 @@ export class Play {
 
   /** For tests: the tutorial's suggested spot for its building. */
   tutorialSpot(): { cx: number; cz: number } | null {
+    if (this.tutJobs()) {
+      const j = this.jobsSpot();
+      return j ? { cx: j.cx, cz: j.cz } : null;
+    }
     const b = this.tutBuild();
     return b ? this.suggest(b) : null;
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EGYPT, ZIMBABWE } from '../src/games/african-kingdoms-builder/chapters';
+import { EGYPT, PLAYABLE, ZIMBABWE } from '../src/games/african-kingdoms-builder/chapters';
 import { helpQuestions } from '../src/games/african-kingdoms-builder/helper';
 import { cleanState, def, freshState, setPriority, staffing } from '../src/games/african-kingdoms-builder/sim';
 import type { SimState } from '../src/games/african-kingdoms-builder/types';
@@ -69,5 +69,17 @@ describe('Kingdom Builders: job choices on a building', () => {
     const jobs = qs.find((q) => q.id === 'jobs')!;
     expect(jobs.now).toBe(true);
     expect(jobs.answer.text).toContain('Work here first');
+  });
+});
+
+describe('Kingdom Builders: help on choosing jobs', () => {
+  it('always has a question about the job buttons', () => {
+    for (const ch of PLAYABLE) {
+      const s = freshState(ch);
+      const q = helpQuestions({ s, ch }).find((x) => x.id === 'assign');
+      expect(q, ch.id).toBeTruthy();
+      expect(q!.answer.text).toContain('Work here first');
+      expect(q!.answer.text).toContain('Pause');
+    }
   });
 });
