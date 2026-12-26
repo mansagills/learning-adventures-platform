@@ -2535,7 +2535,7 @@ Score (both halves): 9.0/10.
 ##### Checks it will ship with
 Unit tests for every trip and level, the Rescue Center's rules and the animal list (every animal in a real habitat, no penguins in the north); a browser test playing title → Night Safari; screenshots at desktop and phone width; a score against the rubric (8.5 to pass; projected about 9.1).
 
-### Phase 3: English and History (2): NOT STARTED
+### Phase 3: English and History: IN PROGRESS
 
 - **Spelling Bee Challenge** (3–5): spelling patterns (vowel teams, prefixes and suffixes, homophones) with word meaning in context, not just memorizing lists (L.3.2, L.4.2).
 - **Kingdom Builders: Africa** (3–5, slug `african-kingdoms-builder`): PLAN APPROVED (2026-11-25). A peaceful low-poly 3D city builder with eight chapters (Egypt, Kush, Aksum, Great Zimbabwe, Mali, the Dogon, the Zulu Kingdom, the Maasai) on an Africa map and timeline: gather, farm, build, trade and complete each people's great work, with "how do we know?" evidence questions (C3 D2.His, D2.Geo, D2.Eco). It **replaces Ancient Egypt Explorer** (its Egypt chapter covers it; `/games/ancient-egypt-explorer` will redirect). The owner chose a modern low-poly 3D look for this game instead of the pixel-art style. Full design: [`AFRICAN_KINGDOMS_BUILDER_PLAN.md`](AFRICAN_KINGDOMS_BUILDER_PLAN.md). Look preview merged (PR #269). Part 1 BUILT (2026-11-27): Egypt, Kush and Aksum playable. Part 2 BUILT (2026-12-24, the owner: "Build Part 2 of Kingdom Builders"): Great Zimbabwe, the Mali Empire, the Dogon and the Griot's Book, on PR #272 (listed behind the Vercel Flag `game-african-kingdoms-builder`, not merged) Part 3 BUILT (2026-12-24): the Zulu Kingdom, the Maasai, the Trade Map finale and Free Build, on the same PR; Ancient Egypt Explorer removed and redirected. All eight chapters built; waiting for the owner's play test.
@@ -2600,6 +2600,27 @@ Unit tests for every trip and level, the Rescue Center's rules and the animal li
 - Not checked in a real browser here (none available): walking the far pages, how the new art looks on screen, and the finale's feel. The art was checked as pictures rendered in node.
 
 **Next:** the owner plays half 2 on the preview page; then the Word Tower once PR #276 merges.
+
+- **Lost City Quest** (H2, History, grades 3–5 with a stretch to 6, slug `lost-city-quest`, a new game): PLAN APPROVED (2026-12-26, the owner: "Build with your picks"), **test area BUILT (2026-12-26)** on a draft PR, waiting for the owner's look. Details below.
+
+#### H2 Lost City Quest
+
+The owner asked for more engaging games that take a popular game as inspiration, and picked four ideas to build one or two at a time (2026-12-26). This one is an original 3D exploring adventure in the feel of games like Zelda: kids walk the real ruins of one city, find clues the way archaeologists do, solve puzzles, and use a **Story Lens** that shows each place as it was. The full plan is the owner's Claude Doc "Lost City Quest: game plan", with its facts and sources.
+
+**The owner's choices (2026-12-26, all of Claude's picks):** the first city is **Kilwa Kisiwani** (Tanzania), not Timbuktu, because Kingdom Builders' Mali chapter already teaches Timbuktu, and Kilwa adds the Swahili Coast and the Indian Ocean trade that Kingdom Builders left for later; grades 3 to 5 with a stretch to 6; today's ruins with the Story Lens showing 1331; kids design their own explorer; more cities can be added later as chapters (Timbuktu next); a test area first, then two halves; the draft names kept (Dr. Zawadi Mbwana the archaeologist, Kasa the green sea turtle, Amani an apprentice coral cutter in 1331, Fundi Bakari a mason). Ibn Battuta's visit in 1331 is the planned finale. It ships behind the Vercel Flag `game-lost-city-quest`.
+
+**How it differs from Kingdom Builders:** one city deeply, on foot, with the camera behind the explorer, about how we know the past; Kingdom Builders covers eight peoples lightly from above, about how the land shaped their lives.
+
+**Test area built (2026-12-26)**, the Landing Beach and the Great Mosque, as a look preview page only (not part of the site build, so the site does not change):
+
+- **New kit code** (`src/kit/explore/`, plain logic, used by no other game yet): `walker.ts` walks on foot over a `CollisionGrid` (camera-relative movement, sliding along walls, climbing low steps by walking into them, tap-to-walk routes planned on cells the whole footprint fits in, the nearest thing to use), `followCam.ts` a camera behind the walker that drifts back behind it after a manual turn (steadier with reduced motion), `stick.ts` a thumb stick for phones.
+- **Game code** in `src/games/lost-city-quest/`: `island.ts` the ground, the tide bands, the mosque's walls, doors and columns, and where everything stands; `tide.ts` the tide (low near 6 AM and 6 PM); `lens.ts` the Story Lens sweep; `progress.ts` the order of the steps and the dome puzzle; `content.ts` every word; `models.ts` the cast, Kasa, the beach and reef props and the buildings as ruin and as built in 1331; `scene.ts` the world; `panels.ts` the cards (make your explorer, the tide chart, the dome puzzle, the Field Journal, the end card); `play.ts` the test area; `music.ts` two tunes; `lcq.css`.
+- **What it plays:** make your explorer; Dr. Zawadi's welcome and Kasa; three beach clues (a cut coral block, an old lime kiln, a piece of a Chinese bowl), each a short question with the hint ladder; the tide chart (pick a time; at 6 AM or 6 PM the flat rocks to the reef come out); the reef at low tide; up the hill into the Great Mosque's dome room (bowls in the plaster date the dome); the dome puzzle (square room, corner arches, dome); the Story Lens, whose ring sweeps out from the explorer as the ruins sink and the 1331 buildings rise; Amani, Fundi Bakari and townspeople in 1331; the Lens back to today.
+- **Page:** `/lookdev/kilwa/` (`#play`, `#play-mosque`, `#play-1331`, `#cast`; flags `-low` and `-quick`; code in `src/lookdev/kilwa.ts`). The owner tries it on a private preview page.
+- **Tests:** `tests/lcq.test.ts` (walking, the stick, the island: every spot open at low tide, the reef reachable only at low tide, a route from the beach into the dome room, walls and doors; the tide; the lens; the steps; the dome puzzle; the words; the 3D pieces build with no broken points) and `tests/lcq-play.test.ts` (plays the whole test area in a pretend browser). 761 game tests pass, and the game build is unchanged.
+- **Not checked in a real browser here** (none can be downloaded): the look, the camera, walking feel and the phone layout. The first real look is the owner's.
+
+**Next:** the owner tries the test area; then half 1 (the Landing Beach, the Great Mosque, Town and Market, Husuni Kubwa, saving, the Field Journal and the grown-ups page) on the owner's yes.
 
 ### Phase 4: Wrap-up: NOT STARTED
 
@@ -2723,3 +2744,4 @@ Final pass over all 27: new card pictures, homepage featured games, the player g
 - **2026-12-10:** The owner asked for a better fix: more varied words and more ways to learn. After a brainstorm the owner picked a dealt hand of word cards with four moves (option 1) and growing words for rare creatures (option 4). Built on draft PR #277 ("Word cards and growing words" in the E1 section); 8 new words. Waiting for the owner to play it.
 
 - **2026-12-24:** The owner asked to keep building Word Battler. **Half 2 is built** on draft PR #277 ("Half 2 built" in the E1 section): the far pages (Inkwell Lake, the Crystal Library, Lexicon Summit), Joaquín, Dr. Sela and two more Rook battles, the Word Festival and Thesaurex's five bond words, 5 new creatures (18 in all) and 33 new words (93 in all). The Word Tower waits for PR #276. Waiting for the owner to play it.
+- **2026-12-26:** The owner asked for more engaging games inspired by popular games and chose four ideas. **Lost City Quest** (H2) was planned (Kilwa Kisiwani, the Story Lens, Ibn Battuta as the finale) and the owner said "Build with your picks". The test area is built (the H2 section above): the Landing Beach and the Great Mosque, the walking kit, the tide, the dome puzzle and the Story Lens to 1331. Waiting for the owner's look.

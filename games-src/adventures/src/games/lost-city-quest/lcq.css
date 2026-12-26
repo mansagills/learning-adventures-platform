@@ -1,0 +1,374 @@
+/* Lost City Quest. The modern low-poly skin of Kingdom Builders and Rock
+   Cycle Racing, in coast colors: lime-white panels, sea teal and coral
+   accents, Fredoka for titles and Atkinson Hyperlegible for reading. */
+:root {
+  --lcq-ink: #1f2a2a;
+  --lcq-ink-soft: #4b5b58;
+  --lcq-panel: rgba(250, 247, 238, 0.95);
+  --lcq-sea: #1f8f8c;
+  --lcq-sea-dark: #156663;
+  --lcq-coral: #d2643f;
+  --lcq-gold: #ffd36b;
+  --lcq-shadow: 0 10px 30px rgba(10, 40, 40, 0.25), 0 2px 6px rgba(10, 40, 40, 0.14);
+  --lcq-radius: 18px;
+  --lcq-display: 'Fredoka', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --lcq-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  /* The kit's panels (talk box, cards) in coast colors. */
+  --paper: #faf7ee;
+  --paper-2: #f1ecdd;
+  --paper-3: #e4dcc6;
+  --ink: #1f2a2a;
+  --ink-soft: #4b5b58;
+  --wood: #1f8f8c;
+  --wood-dark: #156663;
+  --gold: #ffd36b;
+  --gold-dark: #8a5a12;
+  --focus: #d2643f;
+  --font-pixel: 'Fredoka', 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #0f2d2c;
+  color: var(--lcq-ink);
+  font-family: var(--lcq-body);
+  overflow: hidden;
+}
+
+.panel {
+  border-radius: var(--lcq-radius);
+  border-width: 2px;
+  box-shadow: var(--lcq-shadow);
+}
+.btn {
+  border-radius: 14px;
+}
+
+.lcq-stage {
+  position: fixed;
+  inset: 0;
+}
+.lcq-stage .lp-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+.lcq-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.lcq-ui > * {
+  pointer-events: auto;
+}
+.lcq-ui .toasts {
+  pointer-events: none;
+}
+
+/* Where you are and what to do next */
+.lcq-top {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  max-width: min(360px, calc(100% - 24px));
+  padding: 10px 14px;
+  background: var(--lcq-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lcq-year {
+  font: 600 13px var(--lcq-display);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--lcq-sea-dark);
+}
+.lcq-goal {
+  font: 600 18px var(--lcq-display);
+  line-height: 1.25;
+}
+.lcq-tools {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100% - 24px);
+}
+.lcq-tool {
+  min-height: 44px;
+}
+.lcq-lens-btn {
+  background: var(--lcq-coral);
+  border-color: #9a3f22;
+}
+.lcq-keys {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  margin: 0;
+  max-width: min(620px, calc(100% - 24px));
+  font-size: 13px;
+  color: #f6f3ea;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+/* "E: Look at the coral block" over the thing you can use */
+.lcq-prompt {
+  position: absolute;
+  transform: translate(-50%, -130%);
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(20, 40, 40, 0.86);
+  color: #fff;
+  font: 600 15px var(--lcq-display);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lcq-prompt[hidden],
+.lcq-act[hidden] {
+  display: none;
+}
+
+/* Touch: the thumb stick and the big action button */
+.stick {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: rgba(250, 247, 238, 0.35);
+  border: 2px solid rgba(250, 247, 238, 0.75);
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+.stick-knob {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--lcq-panel);
+  box-shadow: var(--lcq-shadow);
+}
+.lcq-act {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(28px, env(safe-area-inset-bottom));
+  max-width: 46vw;
+  min-height: 64px;
+  font: 600 17px var(--lcq-display);
+}
+:root[data-talking='true'] .stick,
+:root[data-talking='true'] .lcq-act,
+:root[data-talking='true'] .lcq-keys {
+  display: none;
+}
+
+/* Cards */
+.lcq-card {
+  width: min(460px, 100%);
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+}
+.lcq-card .content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lcq-wide {
+  width: 100%;
+}
+.lcq-intro {
+  margin: 0;
+  line-height: 1.45;
+}
+.lcq-chip {
+  appearance: none;
+  border: 2px solid var(--paper-3);
+  background: #fff;
+  border-radius: 999px;
+  padding: 8px 14px;
+  min-height: 44px;
+  font: 600 15px var(--lcq-display);
+  color: var(--lcq-ink);
+  cursor: pointer;
+}
+.lcq-chip[aria-pressed='true'] {
+  border-color: var(--lcq-sea);
+  background: #dff3f1;
+}
+.lcq-chip:focus-visible,
+.lcq-swatch:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Make your explorer */
+.lcq-look-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lcq-look-label {
+  font: 600 15px var(--lcq-display);
+}
+.lcq-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lcq-swatch {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  background: none;
+  padding: 3px;
+  cursor: pointer;
+}
+.lcq-swatch[aria-pressed='true'] {
+  border-color: var(--lcq-sea);
+}
+.lcq-dot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.lcq-look {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+
+/* The tide chart */
+.lcq-tide-chart {
+  width: 100%;
+  height: auto;
+  background: #f4fbfa;
+  border-radius: 12px;
+}
+.lcq-tide-axis {
+  font: 600 11px var(--lcq-body);
+  fill: var(--lcq-ink-soft);
+}
+.lcq-tide-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lcq-tide-say,
+.lcq-dome-say {
+  margin: 0;
+  min-height: 2.8em;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* The dome puzzle */
+.lcq-dome-wrap {
+  display: grid;
+  place-items: center;
+  background: #f4fbfa;
+  border-radius: 12px;
+  padding: 8px;
+}
+.lcq-dome-pic {
+  width: min(240px, 100%);
+  height: auto;
+}
+.lcq-dome-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lcq-part.placed {
+  background: #dff3f1;
+  border-color: var(--lcq-sea);
+}
+
+/* The Field Journal */
+.lcq-finds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lcq-finds li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 2px solid var(--paper-3);
+}
+
+/* The look preview's page list (dev only) */
+.lcq-nav {
+  position: absolute;
+  left: 12px;
+  bottom: 40px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--lcq-panel);
+  font-size: 14px;
+}
+.lcq-nav[hidden] {
+  display: none;
+}
+.lcq-nav a {
+  color: var(--lcq-sea-dark);
+}
+.lcq-nav a[aria-current='page'] {
+  font-weight: 700;
+}
+.lcq-nav-toggle {
+  position: absolute;
+  left: 12px;
+  bottom: 40px;
+}
+.lcq-tag {
+  position: absolute;
+  transform: translate(-50%, 0);
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: var(--lcq-panel);
+  font: 600 14px var(--lcq-display);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--lcq-shadow);
+}
+
+@media (max-width: 560px) {
+  .lcq-goal {
+    font-size: 16px;
+  }
+  .lcq-top {
+    max-width: calc(100% - 24px);
+    top: 64px;
+  }
+  .lcq-tool {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .lcq-nav-toggle,
+  .lcq-nav {
+    bottom: auto;
+    top: 140px;
+  }
+}
