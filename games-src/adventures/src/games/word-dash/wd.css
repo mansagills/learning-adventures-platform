@@ -1,0 +1,604 @@
+/* Word Dash. The low-poly skin of Kingdom Builders: Africa and Rock Cycle
+   Racing, in Bounce Bay colors: cream panels, ink text, candy pink and sky
+   blue accents. Fredoka for titles, Atkinson Hyperlegible for reading. */
+:root {
+  --wd-ink: #1b1530;
+  --wd-ink-soft: #4d4668;
+  --wd-panel: rgba(255, 251, 242, 0.95);
+  --wd-edge: rgba(47, 42, 90, 0.18);
+  --wd-pink: #e0307e;
+  --wd-blue: #2f6fd6;
+  --wd-yellow: #ffd23f;
+  --wd-green: #1f8a4c;
+  --wd-shadow: 0 10px 30px rgba(20, 20, 60, 0.25), 0 2px 6px rgba(20, 20, 60, 0.14);
+  --wd-radius: 18px;
+  --wd-display: 'Fredoka', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --wd-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #9fd8f5;
+  color: var(--wd-ink);
+  font-family: var(--wd-body);
+  overflow: hidden;
+}
+
+.wd-stage {
+  position: fixed;
+  inset: 0;
+}
+.wd-stage .lp-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+.wd-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.wd-ui > * {
+  pointer-events: auto;
+}
+.wd-panel {
+  background: var(--wd-panel);
+  border: 1px solid var(--wd-edge);
+  border-radius: var(--wd-radius);
+  box-shadow: var(--wd-shadow);
+}
+.hide {
+  display: none !important;
+}
+
+/* ── Top bar ── */
+.wd-top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.wd-top > * {
+  pointer-events: auto;
+}
+.wd-place {
+  padding: 6px 14px;
+  display: grid;
+  line-height: 1.05;
+  text-align: center;
+  min-width: 64px;
+}
+.wd-place small,
+.wd-place span {
+  font-size: 13px;
+  color: var(--wd-ink-soft);
+}
+.wd-place b {
+  font: 600 30px var(--wd-display);
+}
+.wd-top-mid {
+  flex: 1;
+  padding-top: 18px;
+  pointer-events: none;
+}
+.wd-top-right {
+  display: flex;
+  gap: 6px;
+}
+.wd-chip {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  font: 600 18px var(--wd-display);
+  color: var(--wd-ink);
+}
+.wd-pause-btn {
+  cursor: pointer;
+}
+.wd-strip {
+  position: relative;
+  height: 14px;
+  margin: 0 12px;
+}
+.wd-strip-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+.wd-strip-gate,
+.wd-strip-end {
+  position: absolute;
+  top: 0;
+  width: 4px;
+  height: 15px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--wd-ink);
+}
+.wd-strip-end {
+  width: 8px;
+  margin-left: -4px;
+  background: repeating-linear-gradient(0deg, #fff 0 4px, #1b1530 4px 8px);
+}
+.wd-dot {
+  position: absolute;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+.wd-dot.me {
+  top: -4px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-color: var(--wd-yellow);
+  z-index: 2;
+}
+
+/* ── The gate sign ── */
+.wd-sign {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(680px, calc(100% - 20px));
+  box-sizing: border-box;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 3px solid var(--wd-blue);
+}
+.wd-sign-echo {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #d8f3ff;
+  flex: none;
+}
+.wd-sign-body {
+  flex: 1;
+  min-width: 0;
+}
+.wd-sign-body small {
+  font-weight: 700;
+  color: var(--wd-blue);
+  font-size: 14px;
+}
+.wd-sign-text {
+  margin: 2px 0 8px;
+  font: 600 clamp(20px, 3.6vw, 28px) var(--wd-display);
+  line-height: 1.2;
+}
+.wd-sign-doors {
+  display: grid;
+  gap: 8px;
+}
+.wd-sign-doors.n2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+.wd-sign-doors.n3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.wd-sign-doors.n4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+.wd-door {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 10px 6px 8px;
+  border-radius: 12px;
+  border: 2px solid var(--wd-blue);
+  background: #fff;
+  color: var(--wd-ink);
+  cursor: pointer;
+  font: 600 20px var(--wd-display);
+  min-height: 52px;
+  word-break: break-word;
+}
+.wd-door.mark b {
+  font-size: 34px;
+  line-height: 1;
+}
+.wd-door small {
+  font: 400 12px var(--wd-body);
+  color: var(--wd-ink-soft);
+}
+.wd-door .wd-num {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  font: 700 11px var(--wd-body);
+  color: var(--wd-ink-soft);
+}
+.wd-door.picked {
+  background: #e8f0ff;
+  outline: 3px solid var(--wd-yellow);
+}
+.wd-door.shut {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.wd-door.glow {
+  border-color: var(--wd-green);
+  box-shadow: 0 0 0 4px rgba(31, 138, 76, 0.35);
+  animation: wd-glow 0.9s ease-in-out infinite alternate;
+}
+@keyframes wd-glow {
+  to {
+    box-shadow: 0 0 0 8px rgba(31, 138, 76, 0.15);
+  }
+}
+
+/* ── Buttons, cards and talk ── */
+.wd-btn {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font: 600 18px var(--wd-display);
+  cursor: pointer;
+  color: var(--wd-ink);
+  background: #fff;
+  border: 2px solid var(--wd-edge);
+}
+.wd-btn-main {
+  background: var(--wd-pink);
+  color: #fff;
+  border-color: transparent;
+  padding: 12px 22px;
+  font-size: 20px;
+}
+.wd-btn-quiet {
+  flex: none;
+  font-size: 15px;
+  padding: 8px 12px;
+}
+.wd-btn:focus-visible,
+.wd-door:focus-visible {
+  outline: 3px solid var(--wd-yellow);
+  outline-offset: 2px;
+}
+.wd-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 18px 20px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.wd-card h2 {
+  margin: 0;
+  font: 600 26px var(--wd-display);
+}
+.wd-card h3 {
+  margin: 4px 0 0;
+  font: 600 18px var(--wd-display);
+}
+.wd-talk {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.wd-talk img {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #ffe9d6;
+  flex: none;
+}
+.wd-talk b {
+  font-family: var(--wd-display);
+}
+.wd-talk p {
+  margin: 2px 0 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.wd-steps {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 4px;
+  font-size: 16px;
+}
+.wd-steps b {
+  margin-right: 6px;
+}
+.wd-help {
+  margin: 0;
+  font-size: 14px;
+  color: var(--wd-ink-soft);
+}
+.wd-stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wd-stars span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eee9f5;
+  color: var(--wd-ink-soft);
+  font-size: 15px;
+}
+.wd-stars span.on {
+  background: #fff3c4;
+  color: var(--wd-ink);
+}
+.wd-stars span.on svg {
+  fill: var(--wd-yellow);
+}
+.wd-review {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.wd-review li {
+  display: grid;
+  gap: 1px;
+}
+.wd-review small {
+  color: var(--wd-blue);
+  font-weight: 700;
+}
+.wd-review b {
+  font-family: var(--wd-display);
+  font-size: 18px;
+}
+.wd-review em {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--wd-ink-soft);
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.wd-review li.clean em {
+  color: var(--wd-green);
+}
+
+.wd-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 120px;
+  transform: translate(-50%, 20px);
+  max-width: min(560px, calc(100% - 24px));
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--wd-ink);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1.35;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+}
+.wd-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.wd-toast.why {
+  background: var(--wd-green);
+}
+.wd-count {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%) scale(0.6);
+  font: 600 110px var(--wd-display);
+  color: #fff;
+  text-shadow: 0 6px 0 var(--wd-pink), 0 10px 30px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  pointer-events: none;
+}
+.wd-count.pop {
+  animation: wd-pop 0.75s ease-out;
+}
+@keyframes wd-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* ── Touch ── */
+.wd-stick {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  border: 3px solid rgba(255, 255, 255, 0.8);
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+.wd-knob {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--wd-shadow);
+}
+.wd-touch-right {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+.wd-touch-btn {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: rgba(224, 48, 126, 0.88);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font: 600 14px var(--wd-display);
+  touch-action: none;
+}
+.wd-touch-jump {
+  width: 92px;
+  height: 92px;
+  background: rgba(47, 111, 214, 0.9);
+}
+.wd-touch-btn span {
+  margin-top: -10px;
+}
+
+/* ── The look preview's pieces ── */
+.wd-title {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: 360px;
+  padding: 12px 14px;
+}
+.wd-title h1 {
+  margin: 0;
+  font: 600 24px var(--wd-display);
+}
+.wd-title p {
+  margin: 4px 0 0;
+}
+.wd-nav {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+}
+.wd-nav a {
+  color: var(--wd-blue);
+}
+.wd-nav a[aria-current] {
+  font-weight: 700;
+  color: var(--wd-ink);
+}
+.wd-nav-fold {
+  position: absolute;
+  right: 10px;
+  bottom: 120px;
+  padding: 6px 10px;
+}
+.wd-nav-fold summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.wd-nav-fold .wd-nav {
+  position: static;
+  box-shadow: none;
+  border: 0;
+  background: none;
+  padding: 6px 0 0;
+}
+.wd-tag {
+  position: absolute;
+  transform: translate(-50%, 0);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--wd-ink);
+  color: #fff;
+  font: 600 14px var(--wd-display);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.wd-cast-cards {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wd-cast-cards > div {
+  padding: 8px 12px;
+  max-width: 260px;
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .wd-sign {
+    top: 70px;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .wd-sign-echo {
+    width: 40px;
+    height: 40px;
+  }
+  .wd-btn-quiet span,
+  .wd-btn-quiet {
+    font-size: 0;
+    padding: 8px;
+  }
+  .wd-door {
+    font-size: 16px;
+    padding: 8px 4px 6px;
+  }
+  .wd-chip {
+    padding: 6px 8px;
+    font-size: 15px;
+  }
+  .wd-place b {
+    font-size: 24px;
+  }
+  .wd-toast {
+    bottom: 160px;
+    font-size: 16px;
+  }
+}
