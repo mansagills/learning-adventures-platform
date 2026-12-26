@@ -2601,6 +2601,33 @@ Unit tests for every trip and level, the Rescue Center's rules and the animal li
 
 **Next:** the owner plays half 2 on the preview page; then the Word Tower once PR #276 merges.
 
+#### E2 Word Dash (working title): PLAN APPROVED (2026-12-26, "Build with your picks"); step 1 BUILT (2026-12-26): the look preview and the Splash Start test course
+
+> A new English game (slug to come, `word-dash` for now), grades 2 to 5. The owner asked for more engaging games inspired by popular games (2026-12-26) and picked all four ideas; Word Dash is the party obstacle racer. All characters, courses and art are original. The full plan is the owner's Claude Doc "Word Dash: game plan". It is the third game in the low-poly 3D style of Kingdom Builders: Africa and Rock Cycle Racing.
+
+##### The game in short
+Kids race eight other foam-suited runners across a floating toy-fair stadium, Bounce Bay. Stretches of pure play (bounce pads, a spinning foam sweeper, a wobble bridge, rolling letter blocks, conveyor belts) are broken up by word gates. Before each gate a sign shows the question (about four seconds ahead) and Echo the parrot reads it aloud. Only the door with the right answer opens: it gives a speed boost; a wrong door is a soft foam wall that bounces the runner back about a second and a half, lights the right door and Echo says why. Nobody is knocked out. Coach Rosa Ibarra hosts; Zip is the friendly rival who guesses at gates.
+
+##### Owner answers (2026-12-26: all of Claude's picks)
+- **Name:** pick a new one before launch (several app store games already use "Word Dash"); Word Dash stays the working title.
+- **Grades:** 2 to 5 with three levels (2, 3 or 4 doors a gate).
+- **Show format:** points by place, nobody knocked out.
+- **Wrong door:** a soft bounce back and a why line.
+- **Setting:** a new world, Bounce Bay.
+- **Names:** keep Coach Rosa Ibarra, Echo and Zip.
+- **Leaderboard:** a Weekly Dash board once PR #276 is tested and merged.
+
+##### Step 1 built (2026-12-26): the look preview and the test course
+- **New kit code:** `src/kit/runner/runner.ts`, the running physics (run, stop, jump, dive, bumpers, open edges and gaps you fall through, conveyor push, a tipping floor). It sits beside the race kit and uses its `TrackPath` for the course's shape.
+- **Game code** in `src/games/word-dash/`: `content.ts` (the cast, the lines, 60 gate questions: spelling, end marks and fill the gap, 6 or more per level each, every one with a why line), `course.ts` (the Splash Start course as data and pure rules: stretches, pads, the sweeper, the blocks, gates, checkpoints), `sim.ts` (a whole race as plain state: every runner on the same physics, computer racers that read the sign and sometimes guess, gates, bumps, splashes, places), `controls.ts` (keys, the touch stick, tap a door to run to it), `models.ts` (the runners in foam suits with letter and punctuation crests, Coach Rosa, Echo), `scene.ts` (Bounce Bay: docks, sea, bumpers, bridge, sweeper, blocks, belt, gates with their words on the doors, start and finish arches, podium, stands, balloons, a lighthouse), `race.ts` (the race screen: start card, countdown, the gate sign with a button per door, the why toast, pause, the finish card with stars and the gate review) and `wd.css`.
+- **Pages** (dev server only, at `/lookdev/dash/`): `#play` (the test race, two doors a gate), `#play-level2`, `#play-level3`, `#play-easy` (slower near gates and runs by itself), `#cast`, `#course`; flags `-low`, `-steady`, `-evening`.
+- **Keys:** arrows or WASD to run, Space to jump, Shift to dive, 1 to 4 to run to a door, R to hear the sign again, Escape to pause. Touch: a stick on the left, Jump and Dive on the right, tap a door on the sign.
+- **The test course** runs about 45 to 60 seconds: start, a bounce pad over a gap, the spelling door, the sweeper, the wobble bridge, the end mark door, the block ramp, the conveyor belt, fill the gap, a fun pad, the finish and the podium. Five computer racers (Zip, Mila, Theo, Ana, Kai).
+- **Checks:** `tests/wd.test.ts` (the physics, the course, the words, whole races at every level where every racer finishes, a careful reader beats a guesser of the same speed, the controls, the models and the scene build). The first real play in a browser is the owner's (no browser on the cloud computer).
+- Not listed on the site yet, and not behind its flag yet: the test course is only on the look preview. The flag `game-word-dash` comes with half 1.
+
+**Next:** the owner plays the test course on the preview page; then half 1 (the first three courses of the show, show points, the wardrobe, saving, the grown-ups page).
+
 ### Phase 4: Wrap-up: NOT STARTED
 
 Final pass over all 27: new card pictures, homepage featured games, the player guide, the speed and size report, and the cleanup of the old HTML files and the old Google Fonts links.
@@ -2723,3 +2750,4 @@ Final pass over all 27: new card pictures, homepage featured games, the player g
 - **2026-12-10:** The owner asked for a better fix: more varied words and more ways to learn. After a brainstorm the owner picked a dealt hand of word cards with four moves (option 1) and growing words for rare creatures (option 4). Built on draft PR #277 ("Word cards and growing words" in the E1 section); 8 new words. Waiting for the owner to play it.
 
 - **2026-12-24:** The owner asked to keep building Word Battler. **Half 2 is built** on draft PR #277 ("Half 2 built" in the E1 section): the far pages (Inkwell Lake, the Crystal Library, Lexicon Summit), Joaquín, Dr. Sela and two more Rook battles, the Word Festival and Thesaurex's five bond words, 5 new creatures (18 in all) and 33 new words (93 in all). The Word Tower waits for PR #276. Waiting for the owner to play it.
+- **2026-12-26:** The owner asked for more engaging games inspired by popular games and chose all four ideas (Word Dash, Lost City Quest, Time Thief Mystery, Story Island). **Word Dash's plan is approved** with all of Claude's picks (the E2 section above), and **step 1 is built**: the runner physics in the kit, the Splash Start test course with three word gates and five computer racers, and the look preview at `/lookdev/dash/`. Waiting for the owner to play it.
