@@ -234,6 +234,18 @@ describe('Word Battler: playing the game (no WebGL)', () => {
 
     const layer = await winBattle();
     (layer.querySelector('[data-continue]') as HTMLButtonElement).click();
+    // The win and Ravi's Story Book page are saved together, before Ravi talks,
+    // so closing the game mid-talk can't lose the page.
+    // Read the browser save the moment the win is recorded (Ravi's thank-you is on screen).
+    const read = () => JSON.parse(localStorage.getItem('wordBattler.save') ?? '{}') as { beaten?: string[]; pages?: number[] };
+    for (let i = 0; i < 300 && !hook().state().beaten.includes('ravi'); i++) {
+      await wait(10);
+      const text = $('.dialogue .text') as HTMLElement | null;
+      if (text && !hook().state().beaten.includes('ravi')) text.click();
+    }
+    const stored = read();
+    expect(stored.beaten).toEqual(['ravi']);
+    expect(stored.pages).toEqual([1]);
     await talkThrough([], 40);
     const s = hook().state();
     expect(s.battle).toBe(false);

@@ -42,8 +42,8 @@ describe('Word Battler: the map', () => {
     const g = inkGrid(St);
     const spots = { amara: S.host, ravi: S.ravi, mei: S.mei, joaquin: S.joaquin, sela: S.sela, rook: ROOK[rook] };
     for (const [id, p] of Object.entries(spots)) g.setDynamic(id, [[Math.floor(p.x), Math.floor(p.y)]]);
-    if (!open.page) g.setDynamic('page', Array.from({ length: 16 }, (_, k) => [PAGE_GATE.tileX, 4 + k] as [number, number]));
-    if (!open.arch) g.setDynamic('arch', [[Math.floor(ARCH.x), 9], [Math.floor(ARCH.x), 10], [Math.floor(ARCH.x), 11]]);
+    if (!open.page) g.closeGate('page', Array.from({ length: 16 }, (_, k) => [PAGE_GATE.tileX, 4 + k] as [number, number]));
+    if (!open.arch) g.closeGate('arch', [[Math.floor(ARCH.x), 9], [Math.floor(ARCH.x), 10], [Math.floor(ARCH.x), 11]]);
     return g;
   };
 
@@ -51,6 +51,22 @@ describe('Word Battler: the map', () => {
     const g = people('gate');
     for (const t of [S.host, S.book, S.ravi, S.rookGate]) expect(findPath(g, S.player, t), JSON.stringify(t)).not.toBeNull();
     expect(findPath(g, S.player, S.mei)).toBeNull();
+  });
+
+  it('closed gates stop walking with the keys or the touch pad too, not only taps', () => {
+    const walkInto = (g: ReturnType<typeof people>, x: number, y: number, dx: number) => {
+      let p = { x, y };
+      for (let i = 0; i < 60; i++) p = g.move(p.x, p.y, dx, 0, 0.3);
+      return p;
+    };
+    const closed = people('end', { page: false, arch: false });
+    const y = 10.5; // a row the path crosses the woods edge on
+    expect(walkInto(closed, PAGE_GATE.tileX - 2, y, 0.1).x).toBeLessThan(PAGE_GATE.tileX);
+    const ay = (ARCH.gapY0 + ARCH.gapY1) / 2;
+    expect(walkInto(closed, Math.floor(ARCH.x) - 2, ay, 0.1).x).toBeLessThan(Math.floor(ARCH.x));
+    const open = people('summit', { page: true, arch: true });
+    expect(walkInto(open, Math.floor(ARCH.x) - 2, ay, 0.1).x).toBeGreaterThan(Math.floor(ARCH.x) + 1);
+    expect(walkInto(open, PAGE_GATE.tileX - 2, y, 0.1).x).toBeGreaterThan(PAGE_GATE.tileX + 1);
   });
 
   it('once Rook moves on, every person in the woods can be reached', () => {
