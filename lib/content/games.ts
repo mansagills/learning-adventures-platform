@@ -593,6 +593,25 @@ export const allGames: PlayableGame[] = [
     flag: 'game-african-kingdoms-builder',
   },
   {
+    slug: 'time-thief-mystery',
+    title: 'Time Thief Mystery',
+    subject: 'history',
+    kind: 'game',
+    grades: '3–5',
+    difficulty: 'medium',
+    description:
+      'A 3D history detective game: walk a snowy Harlem street in February 1926, the month of the first Negro History Week, question the people there and check what they say against real sources to find the one fact that was changed.',
+    skills: ['Black History', 'Using Sources', 'Evidence', 'How We Know the Past'],
+    estimatedTime: '15–25 min',
+    htmlPath: '/games/play/time-thief-mystery/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only time-thief-mystery`.
+    thumbnail: '/games/thumbnails/time-thief-mystery.jpg',
+    // In development (the Harlem test slice): hidden until this Vercel Flag
+    // is on. Delete this line to publish. See docs/GAME_FLAGS.md.
+    flag: 'game-time-thief-mystery',
+  },
+  {
     slug: 'seeds-of-genius',
     title: 'Seeds of Genius: George Washington Carver',
     subject: 'history',
