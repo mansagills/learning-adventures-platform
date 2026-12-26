@@ -138,6 +138,7 @@ export class Game {
   // ── Title and opening ────────────────────────────────────────────────────
 
   private showTitleScreen(): void {
+    this.titleEl?.remove();
     this.setMode('title');
     this.ui.classList.add('hide');
     audio.play('title');
@@ -149,14 +150,24 @@ export class Game {
       hasSave,
       continueGame: () => this.begin(false),
       newGame: () => this.begin(true),
-      settings: () => openSettings(this.host, { grownups: () => this.openGrownupsPage(), resetSave: () => this.resetSave() }),
+      settings: () =>
+        openSettings(this.host, {
+          grownups: () => this.openGrownupsPage(),
+          resetSave: () => {
+            this.resetSave();
+            this.wasReset = false;
+          },
+        }),
       grownups: () => this.openGrownupsPage(),
     });
   }
 
+  private wasReset = false;
+
   private resetSave(): void {
     this.save = store.reset();
     this.setup = { glint: '', change: '' };
+    this.wasReset = true;
     toast('Progress erased.');
   }
 
@@ -263,7 +274,13 @@ export class Game {
 
   private openSettingsPanel(): void {
     this.setMode('busy');
-    openSettings(this.host, { grownups: () => this.openGrownupsPage(), resetSave: () => this.resetSave() }, () => this.setMode('play'));
+    openSettings(this.host, { grownups: () => this.openGrownupsPage(), resetSave: () => this.resetSave() }, () => {
+      if (this.wasReset) {
+        this.wasReset = false;
+        this.resetStreet();
+        this.showTitleScreen();
+      } else this.setMode('play');
+    });
   }
 
   private openGrownupsPage(): void {
@@ -290,7 +307,7 @@ export class Game {
       }
     } finally {
       this.talk.end();
-      if (this.mode === 'busy') this.setMode('play');
+      if ((this.mode as Mode) === 'busy') this.setMode('play');
     }
   }
 
