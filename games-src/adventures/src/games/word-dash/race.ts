@@ -133,7 +133,7 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
   const sign = h(
     'div',
     { class: 'wd-sign wd-panel hide', role: 'region', 'aria-live': 'polite', 'aria-label': 'Gate sign' },
-    h('img', { class: 'wd-sign-echo', src: echoPic, alt: 'Echo the parrot' }),
+    h('img', { class: 'wd-sign-echo', src: echoPic ?? '', alt: 'Echo the parrot' }),
     h('div', { class: 'wd-sign-body' }, signAsk, signText, signDoors),
     hearBtn,
   );
@@ -268,7 +268,7 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
   const intro = h(
     'div',
     { class: 'wd-card wd-panel wd-intro', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'wd-intro-title' },
-    h('div', { class: 'wd-talk' }, h('img', { src: rosaPic, alt: '' }), h('div', {}, h('b', {}, CAST.rosa.name), h('p', {}, LINES.intro), h('p', {}, LINES.introTwo))),
+    h('div', { class: 'wd-talk' }, h('img', { src: rosaPic ?? '', alt: '' }), h('div', {}, h('b', {}, CAST.rosa.name), h('p', {}, LINES.intro), h('p', {}, LINES.introTwo))),
     h('h2', { id: 'wd-intro-title' }, `${course.title}: the test course`),
     h('ol', { class: 'wd-steps' }, ...LINES.steps.map((st) => h('li', {}, h('b', {}, st.title), h('span', {}, st.text)))),
     h('p', { class: 'wd-help' }, touchControlsVisible() ? LINES.controlsTouch : LINES.controlsKeys),
@@ -316,7 +316,7 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
     const card = h(
       'div',
       { class: 'wd-card wd-panel wd-finish', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'wd-finish-title' },
-      h('div', { class: 'wd-talk' }, h('img', { src: rosaPic, alt: '' }), h('div', {}, h('b', {}, CAST.rosa.name), h('p', {}, me.place! <= 3 ? LINES.finishTop : LINES.finishGood), stars.gates ? h('p', {}, LINES.allRight) : null)),
+      h('div', { class: 'wd-talk' }, h('img', { src: rosaPic ?? '', alt: '' }), h('div', {}, h('b', {}, CAST.rosa.name), h('p', {}, me.place! <= 3 ? LINES.finishTop : LINES.finishGood), stars.gates ? h('p', {}, LINES.allRight) : null)),
       h('h2', { id: 'wd-finish-title' }, `${ordinal(me.place!)} place, ${me.finished!.toFixed(1)} seconds`),
       h(
         'div',
@@ -349,7 +349,7 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
   let fpsT = 0;
   const debug = {
     ready: false,
-    phase,
+    phase: phase as Phase,
     s: 0,
     x: 0,
     place: 1,

@@ -109,7 +109,7 @@ function showCast(): void {
   items.push({ label: CAST.echo.name, at: () => echo.group.position.clone().add(new THREE.Vector3(0, -0.4, 0.5)) });
   // Zip, the other racers, and the child's runner in each suit.
   const looks = [
-    { name: 'You (question mark)', ...PLAYER_LOOK },
+    { ...PLAYER_LOOK, name: 'You (question mark)' },
     ...RACERS.map((r) => ({ name: r.id === 'zip' ? `${r.name} (the rival)` : r.name, suit: r.suit, trim: r.trim, crest: r.crest, skin: r.skin })),
     { name: 'T suit', suit: 0x22b8a8, trim: 0xffffff, crest: 't' as Crest, skin: 0x8a5a3a },
   ];
@@ -123,7 +123,7 @@ function showCast(): void {
     items.push({ label: look.name, at: () => m.group.position.clone().add(new THREE.Vector3(0, -0.1, 0.5)) });
     return m;
   });
-  lp.onFrame((dt, t) => {
+  lp.onFrame((_dt, t) => {
     runners.forEach((m, i) => poseRunner(m, { stride: t * 3 + i, speed: i % 2 ? 6 : 0, air: false, dive: false, stun: false, t }));
     echo.wings[0].rotation.z = -0.3 - Math.abs(Math.sin(t * 10)) * 0.8;
     echo.wings[1].rotation.z = 0.3 + Math.abs(Math.sin(t * 10)) * 0.8;

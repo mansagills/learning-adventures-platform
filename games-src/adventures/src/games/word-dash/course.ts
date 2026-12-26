@@ -152,6 +152,7 @@ export interface BlockPos {
   rise: number;
   /** Which letter is on it (stays the same for one block). */
   letter: number;
+  size: number;
 }
 
 /** Every rolling block at time `t`. They come down the ramp toward the runners. */
@@ -169,7 +170,7 @@ export function blocksAt(c: CourseSpec, t: number): BlockPos[] {
         const age = t - born;
         if (age < 0 || age > life) continue;
         const s = b.top - age * b.speed;
-        out.push({ run, lane, s, x, roll: (age * b.speed) / (b.size / 2), rise: Math.min(1, age / 0.5, (life - age) / 0.5), letter: ((k % 26) + 26) % 26 });
+        out.push({ run, lane, s, x, roll: (age * b.speed) / (b.size / 2), rise: Math.min(1, age / 0.5, (life - age) / 0.5), letter: ((k % 26) + 26) % 26, size: b.size });
       }
     });
   });

@@ -99,6 +99,8 @@ describe('the Splash Start course', () => {
     for (let t = 0; t < 30; t += 0.25) {
       const blocks = blocksAt(c, t);
       for (const b of blocks) expect(b.s).toBeLessThanOrEqual(c.blocks[0].top + 0.01);
+      // Somewhere in the middle lane a block is rolling.
+      if (t > 3) expect(blocks.some((b) => b.lane === 1 && hitAt(c, b.s, 0, 0, t)?.what === 'block')).toBe(true);
       // The stripes between the lanes are never hit.
       for (let s = 210; s < 282; s += 1) {
         expect(hitAt(c, s, 2.3, 0, t)).toBeNull();

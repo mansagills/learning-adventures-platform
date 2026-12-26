@@ -238,7 +238,6 @@ function paceFor(sim: Sim, r: Runner): number {
  */
 export function stepSim(sim: Sim, dt: number, input: RunInput): void {
   sim.events = [];
-  const c = sim.course;
   const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
   const h = dt / steps;
   for (let k = 0; k < steps; k++) {
@@ -262,7 +261,6 @@ export function stepSim(sim: Sim, dt: number, input: RunInput): void {
         }
       }
   }
-  void c;
 }
 
 function stepRunner(sim: Sim, r: Runner, inp: RunInput, dt: number): void {
@@ -361,7 +359,7 @@ export function standings(sim: Sim): Runner[] {
 }
 
 /** The child's stars: top three, and every gate right the first time. */
-export function starsFor(sim: Sim, r: Runner): { top: boolean; gates: boolean } {
+export function starsFor(_sim: Sim, r: Runner): { top: boolean; gates: boolean } {
   return { top: r.place !== null && r.place <= 3, gates: r.passed.every(Boolean) && r.tries.every((t) => t === 0) };
 }
 
