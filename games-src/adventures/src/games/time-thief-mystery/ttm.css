@@ -1,0 +1,433 @@
+/* Time Thief Mystery. The modern low-poly skin of Kingdom Builders and Rock
+   Cycle Racing in winter colors: night navy, lamp gold and old paper,
+   Fredoka for titles and Atkinson Hyperlegible for reading. */
+:root {
+  --paper: #fbf6ea;
+  --paper-2: #f2ead6;
+  --paper-3: #e4d8bc;
+  --ink: #1c2233;
+  --ink-soft: #4a5068;
+  --wood: #2f4a7a;
+  --wood-dark: #24365c;
+  --gold: #f0c45a;
+  --gold-dark: #7a5a10;
+  --focus: #c08a10;
+  --font-pixel: 'Fredoka', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --ttm-shadow: 0 10px 30px rgba(15, 20, 40, 0.28), 0 2px 6px rgba(15, 20, 40, 0.16);
+  --ttm-match: #2e7d4f;
+  --ttm-mismatch: #b3261e;
+  --ttm-silent: #6b7180;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #18202e;
+  overflow: hidden;
+}
+.panel {
+  border-radius: 16px;
+  border-width: 2px;
+  box-shadow: var(--ttm-shadow);
+}
+.btn {
+  border-radius: 12px;
+  border-width: 2px;
+}
+.title-card .logo {
+  color: var(--wood-dark);
+  font-weight: 600;
+}
+
+.ttm-stage {
+  position: fixed;
+  inset: 0;
+}
+.ttm-stage .lp-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+.ttm-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ttm-chip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(251, 246, 234, 0.92);
+  color: var(--ink);
+  font: 700 13px var(--font-body);
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 20, 40, 0.25);
+}
+.ttm-chip.fresh {
+  background: var(--gold);
+}
+.ttm-chip.fresh::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--wood-dark);
+  vertical-align: middle;
+}
+.ttm-chip-source:not(.fresh) {
+  opacity: 0.8;
+  font-weight: 400;
+}
+
+.ttm-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.ttm-ui > * {
+  pointer-events: auto;
+}
+.ttm-ui.hide {
+  display: none;
+}
+.ttm-panel {
+  background: rgba(251, 246, 234, 0.94);
+  border: 1px solid rgba(36, 54, 92, 0.2);
+  border-radius: 16px;
+  box-shadow: var(--ttm-shadow);
+}
+.ttm-date {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: calc(100% - 24px);
+}
+.ttm-date b {
+  font: 600 18px var(--font-pixel);
+  color: var(--wood-dark);
+}
+.ttm-date span,
+.ttm-count {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.ttm-bar {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100% - 24px);
+}
+.ttm-tool kbd {
+  font: 700 12px var(--font-body);
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(36, 54, 92, 0.12);
+}
+.ttm-huddle-btn {
+  background: var(--gold);
+}
+.ttm-act {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ttm-act[hidden] {
+  display: none;
+}
+.ttm-scene-card {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: rgba(24, 32, 46, 0.86);
+  color: #fbf6ea;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  z-index: 5;
+  text-align: center;
+  max-width: calc(100% - 24px);
+}
+.ttm-scene-card b {
+  font: 600 20px var(--font-pixel);
+  color: var(--gold);
+}
+
+/* Dialogs */
+.ttm-modal {
+  width: min(640px, 100%);
+}
+.ttm-place,
+.ttm-by {
+  margin: 0 0 10px;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+.ttm-paper {
+  background: #fffaf0;
+  border: 1px solid #d8ccb0;
+  border-radius: 6px;
+  padding: 16px 18px;
+  font-family: Georgia, 'Times New Roman', serif;
+  box-shadow: 0 2px 0 #e4d8bc;
+  margin-bottom: 12px;
+}
+.ttm-paper p {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+.ttm-paper-poster {
+  background: #fbe7ae;
+  text-align: center;
+}
+.ttm-paper-poster p:first-child {
+  font-size: 1.3em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.ttm-paper-book {
+  text-align: center;
+  background: #f4efe2;
+}
+.ttm-paper-book p:first-child {
+  font-size: 1.3em;
+  font-weight: 700;
+}
+.ttm-paper-small {
+  padding: 10px 12px;
+  font-size: var(--text-small);
+}
+.ttm-tag {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0 0 14px;
+  font-size: var(--text-small);
+}
+.ttm-tag dt {
+  font-weight: 700;
+  color: var(--wood-dark);
+}
+.ttm-tag dd {
+  margin: 0;
+}
+.ttm-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ttm-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ttm-choice {
+  justify-content: flex-start;
+  text-align: left;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  white-space: normal;
+}
+.ttm-choice small {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.ttm-choice.ttm-glow {
+  border-color: var(--gold-dark);
+  box-shadow: 0 0 0 3px rgba(240, 196, 90, 0.55);
+}
+.ttm-quote {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.05em;
+  margin: 0 0 8px;
+}
+.ttm-strike {
+  text-decoration: line-through;
+  text-decoration-color: var(--ttm-mismatch);
+}
+.ttm-card {
+  border: 1px solid var(--paper-3);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: #fffdf6;
+}
+.ttm-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ttm-result {
+  font-size: var(--text-small);
+}
+.ttm-v {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+}
+.ttm-v-match {
+  background: var(--ttm-match);
+}
+.ttm-v-mismatch {
+  background: var(--ttm-mismatch);
+}
+.ttm-v-silent {
+  background: var(--ttm-silent);
+}
+
+/* The Truth Lens result */
+.ttm-lens .content {
+  text-align: center;
+}
+.ttm-lens-ring {
+  width: 86px;
+  height: 86px;
+  margin: 4px auto 12px;
+  border-radius: 50%;
+  border: 8px solid #c9a03a;
+  box-shadow: inset 0 0 0 999px rgba(191, 232, 255, 0.5);
+  position: relative;
+}
+.ttm-lens-ring::after {
+  content: '';
+  position: absolute;
+  width: 34px;
+  height: 10px;
+  background: #3c8d4a;
+  right: -34px;
+  bottom: -8px;
+  transform: rotate(45deg);
+  border-radius: 4px;
+}
+.ttm-lens-match .ttm-lens-ring {
+  box-shadow: inset 0 0 0 999px rgba(46, 125, 79, 0.45);
+}
+.ttm-lens-mismatch .ttm-lens-ring {
+  box-shadow: inset 0 0 0 999px rgba(179, 38, 30, 0.5);
+}
+.ttm-lens-silent .ttm-lens-ring {
+  box-shadow: inset 0 0 0 999px rgba(107, 113, 128, 0.4);
+}
+.ttm-lens-match header h2 {
+  color: var(--ttm-match);
+}
+.ttm-lens-mismatch header h2 {
+  color: var(--ttm-mismatch);
+}
+.ttm-lens-text {
+  font-weight: 700;
+}
+
+/* The Town Huddle */
+.ttm-steps {
+  display: flex;
+  gap: 6px;
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+  flex-wrap: wrap;
+}
+.ttm-steps li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+.ttm-steps li.now {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+.ttm-steps li.done {
+  background: #d8e8dc;
+}
+
+/* The end card */
+.ttm-stars-line {
+  font: 600 22px var(--font-pixel);
+  color: var(--wood-dark);
+  margin: 0 0 6px;
+}
+.ttm-stars {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+.ttm-stars li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--ink-soft);
+}
+.ttm-stars li.on {
+  color: var(--ink);
+  font-weight: 700;
+}
+.ttm-star {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background: #cfc6b0;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.ttm-stars li.on .ttm-star {
+  background: var(--gold);
+}
+.ttm-end h3 {
+  margin: 14px 0 6px;
+  color: var(--wood-dark);
+}
+
+@media (max-width: 560px) {
+  .ttm-tool kbd {
+    display: none;
+  }
+  .ttm-tool {
+    padding: 6px 10px;
+    font-size: 15px;
+  }
+  .ttm-bar {
+    left: 12px;
+    right: 12px;
+    justify-content: center;
+  }
+  .ttm-act {
+    bottom: 126px;
+  }
+  .ttm-date {
+    padding: 8px 12px;
+  }
+  .ttm-date b {
+    font-size: 16px;
+  }
+}
