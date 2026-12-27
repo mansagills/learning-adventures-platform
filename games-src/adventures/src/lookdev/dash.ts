@@ -158,7 +158,7 @@ function showCourse(): void {
   const level: Level = 2;
   const gates = c.gates.map((g) => {
     const item = pickItem(g.kind, level, r);
-    return { kind: item.kind, doors: layOutGate(item, level, r).doors };
+    return { kind: item.kind, doors: layOutGate(item, r).doors };
   });
   const world = buildCourse(lp, c, gates, { low });
   lp.onFrame((dt, t) => world.update(dt, t, c.gates.map(() => [])));

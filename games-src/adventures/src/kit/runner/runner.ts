@@ -85,6 +85,8 @@ export interface RunEnv {
   push: number;
   /** A tipping floor: sideways pull (units a second, each second). */
   drift: number;
+  /** A sticky floor: the share of top speed it takes away (0 to 1). */
+  slow?: number;
 }
 
 export const OPEN_FLOOR: RunEnv = { halfWidth: 7, walls: true, ground: true, push: 0, drift: 0 };
@@ -130,7 +132,8 @@ export function stepRun(r: RunState, inp: RunInput, env: RunEnv, tune: RunTuning
   }
 
   // Running: the speed follows the stick (slower to change in the air).
-  const top = tune.runSpeed + (r.boost > 0 ? tune.boostSpeed : 0);
+  const sticky = !r.air && !r.falling ? (env.slow ?? 0) : 0;
+  const top = (tune.runSpeed + (r.boost > 0 ? tune.boostSpeed : 0)) * (1 - sticky);
   if (r.dive > 0) {
     r.dive = Math.max(0, r.dive - dt);
     r.v = toward(r.v, top * 0.9, 1.5, dt);

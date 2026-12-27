@@ -2601,7 +2601,7 @@ Unit tests for every trip and level, the Rescue Center's rules and the animal li
 
 **Next:** the owner plays half 2 on the preview page; then the Word Tower once PR #276 merges.
 
-#### E2 Word Dash (working title): PLAN APPROVED (2026-12-26, "Build with your picks"); step 1 BUILT (2026-12-26): the look preview and the Splash Start test course
+#### E2 Word Dash (working title): PLAN APPROVED (2026-12-26, "Build with your picks"); step 1 BUILT (2026-12-26); HALF 1 BUILT (2026-12-27): three courses, the show, the wardrobe
 
 > A new English game (slug to come, `word-dash` for now), grades 2 to 5. The owner asked for more engaging games inspired by popular games (2026-12-26) and picked all four ideas; Word Dash is the party obstacle racer. All characters, courses and art are original. The full plan is the owner's Claude Doc "Word Dash: game plan". It is the third game in the low-poly 3D style of Kingdom Builders: Africa and Rock Cycle Racing.
 
@@ -2626,7 +2626,20 @@ Kids race eight other foam-suited runners across a floating toy-fair stadium, Bo
 - **Checks:** `tests/wd.test.ts` (the physics, the course, the words, whole races at every level where every racer finishes, a careful reader beats a guesser of the same speed, the controls, the models and the scene build) and `tests/wd-race.test.ts` (the race screen from the start card through the three gates, a wrong door's why line, to the finish card and its gate review, with the 3D stubbed). 762 game tests pass and the type check is clean. The first real play in a browser is the owner's, on a private preview page (no browser on the cloud computer).
 - Not listed on the site yet, and not behind its flag yet: the test course is only on the look preview. The flag `game-word-dash` comes with half 1.
 
-**Next:** the owner plays the test course on the preview page; then half 1 (the first three courses of the show, show points, the wardrobe, saving, the grown-ups page).
+##### Half 1 built (2026-12-27, the owner: "I approve of building the first half")
+- **The game** opens at `/games/play/word-dash/index.html` (entry `word-dash/index.html`, code `src/games/word-dash/main.ts` and `game.ts`). It is listed on the site behind the Vercel Flag `game-word-dash` (English, grades 2 to 5, a placeholder card picture until `npm run thumbnails -- --only word-dash`).
+- **Bounce Bay** (`game.ts`): the hub over the start docks, with the child's runner dancing, Coach Rosa and Echo. Coach Rosa's opening asks the child's grade (grade 2, 3, or 4 and 5), which sets the starting level of every gate type; after that each gate type moves on its own with the kit's mastery rules (`skillId` is `wd-<kind>`). Buttons: Race (the course menu), Play a show, Practice lap, Wardrobe, a tip from Coach Rosa, race settings (Easy mode, Simpler graphics, Steady camera), Settings and For grown-ups.
+- **Three courses** (`course.ts`, drawn by `scene.ts` with a look per course): Splash Start (spelling and end marks, 3 gates), Page Turner (a giant book: flip-page floors that toss you back if a page lifts under you, ink puddles that slow you, two sweepers, a gap with a pad; meaning and word type gates, 4 gates) and Homophone Hills (green slopes with two runs of rolling letter blocks, a wobble bridge, two sweepers, a belt; fill the gap, 4 gates). Courses open in order. Races take about 45 to 90 seconds.
+- **Gates** (`content.ts`): 126 questions. New gate types: meaning doors (a short meaning on the sign, words on the doors) and word type doors (a sentence with one word lit up; noun or verb at level 1, adjective at level 2, adverb at level 3). Every gate has a why line.
+- **Racers:** the child plus eight computer racers (five with simpler graphics). Zip guesses less on each course (`ZIP_AIM`), as the plan says.
+- **The show** (`show.ts`): the three courses in a row; points by place (10, 8, 6, 5, 4, 3, 2, 1, 1) plus 2 for every gate right the first time; a points table after each race and the show result at the end (a show podium adds 5 or 10 show points). It opens once all three courses are open.
+- **Stars and show points:** two stars per course (top three, every gate right the first time), 6 in half 1. Every race adds its points to the child's show points, which are never spent.
+- **Practice lap:** gates the child got wrong are saved (up to 12). A practice lap on Splash Start, with no racers, brings back up to four of them; passing a gate (or getting it right the first time in a race) clears it.
+- **Wardrobe** (`wardrobe.ts`): 44 pieces opened by stars or show points: suit and trim colors, crests (letters and marks), skin tones, hats (cap, bow, bucket hat, party hat, foam crown), trails (bubbles, stars, confetti, sparkles) and finish dances (hop, wave, spin, wiggle, flip).
+- **Saving** (`save.ts`, key `wordDash.save`, checked on the way in) and the **grown-ups page** (`grownups.ts`: what each level teaches, the standards, talk ideas, help, what it simplifies, and a progress report with the gates to talk about).
+- **Checks:** `tests/wd.test.ts` (every course, the flip pages and ink, every gate type and level, whole races on every course where every racer finishes in under 150 seconds), `tests/wd-race.test.ts` and `tests/wd-game.test.ts` (the save, points, the show table, the wardrobe, levels, practice, and the whole game in a fake browser: title, Bounce Bay, a race, Next to Page Turner, and a whole three-race show). 785 game tests pass. Not yet played in a real browser here; the owner plays it on the private preview page.
+
+**Next:** the owner plays half 1 on the preview page; then half 2 (Punctuation Peak, Capital Castle and the Big Show finale at night, 13 stars in all). Pick a new name before launch.
 
 ### Phase 4: Wrap-up: NOT STARTED
 

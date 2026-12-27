@@ -3,7 +3,7 @@ import type { LowpolyRenderer } from '../../kit/render/lowpolyRenderer';
 import type { Vec3 } from '../../kit/race/track';
 import { ModelBuilder, mat, rand } from '../../kit/world/lowpoly/shapes';
 import { GATE_TITLE, MARK_NAMES, type GateKind } from './content';
-import { BRIDGE_HALF, HALF_WIDTH, blocksAt, bridgeTilt, doorCenter, sweeperAngle, type CourseSpec } from './course';
+import { BRIDGE_HALF, HALF_WIDTH, PAGE, blocksAt, bridgeTilt, doorCenter, pageLift, sweeperAngle, type CourseSpec, type Theme } from './course';
 import { C } from './models';
 
 /**
@@ -32,6 +32,15 @@ export const COLORS = {
   doorEdge: 0x3f8cff,
   plank: 0xd9a066,
   plaza: 0xbdeaff,
+};
+
+/** The floor colors of each course's look. */
+export const THEMES: Record<Theme, { deckA: number; deckB: number; side: number; plaza: number; post: number }> = {
+  docks: { deckA: COLORS.deckA, deckB: COLORS.deckB, side: COLORS.side, plaza: COLORS.plaza, post: COLORS.post },
+  // Page Turner: white paper with blue lines, red book covers for the sides, pencils for posts.
+  book: { deckA: 0xfffdf3, deckB: 0xf6efdc, side: 0xc8423a, plaza: 0xe6eeff, post: 0xffc93a },
+  // Homophone Hills: green foam turf in two shades, with brown earth sides.
+  hills: { deckA: 0x86dc5c, deckB: 0x72cc4c, side: 0x9a6a42, plaza: 0xdaf6c4, post: 0x7a5236 },
 };
 
 /** A world position on the course: `x` across, `h` above the floor. */
@@ -140,6 +149,8 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
     return Math.atan2(t.x, t.z);
   };
   const seaY = c.sea;
+  const theme = THEMES[c.theme];
+  const len = path.length;
 
   // ── The sea ──
   const seaGeo = new THREE.PlaneGeometry(900, 900, opts.low ? 20 : 60, opts.low ? 20 : 60);
@@ -157,21 +168,35 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
   const bumpers = new ModelBuilder();
   const step = 2;
   for (const st of c.stretches) {
-    if (st.kind === 'gap' || st.kind === 'bridge') continue;
+    if (st.kind === 'gap' || st.kind === 'bridge' || st.kind === 'flip') continue;
     const hw = HALF_WIDTH;
     for (let s = st.from; s < st.to - 0.01; s += step) {
       const s2 = Math.min(st.to, s + step);
       const stripe = Math.floor(s / 4) % 2 === 0;
-      const top = st.kind === 'belt' ? COLORS.belt : st.kind === 'plaza' ? COLORS.plaza : stripe ? COLORS.deckA : COLORS.deckB;
+      const top = st.kind === 'belt' ? COLORS.belt : st.kind === 'plaza' ? theme.plaza : stripe ? theme.deckA : theme.deckB;
       const a = point(s, -hw);
       const b = point(s, hw);
       const cc = point(s2, hw);
       const d = point(s2, -hw);
       quad(deck, top, a, d, cc, b);
+      // A book's page has blue lines and a red margin.
+      if (c.theme === 'book' && st.kind !== 'belt' && st.kind !== 'plaza') {
+        const lift = new THREE.Vector3(0, 0.015, 0);
+        const l1 = point(s + 0.9, -hw).add(lift);
+        const l2 = point(s + 0.9, hw).add(lift);
+        const l3 = point(s + 1.05, hw).add(lift);
+        const l4 = point(s + 1.05, -hw).add(lift);
+        quad(deck, 0x9cc2f0, l1, l4, l3, l2);
+        const m1 = point(s, -hw + 1.6).add(lift);
+        const m2 = point(s, -hw + 1.75).add(lift);
+        const m3 = point(s2, -hw + 1.75).add(lift);
+        const m4 = point(s2, -hw + 1.6).add(lift);
+        quad(deck, 0xf07a7a, m1, m4, m3, m2);
+      }
       // The sides of the deck.
       const down = new THREE.Vector3(0, -0.7, 0);
-      quad(deck, COLORS.side, a.clone().add(down), a, d, d.clone().add(down));
-      quad(deck, COLORS.side, b, b.clone().add(down), cc.clone().add(down), cc);
+      quad(deck, theme.side, a.clone().add(down), a, d, d.clone().add(down));
+      quad(deck, theme.side, b, b.clone().add(down), cc.clone().add(down), cc);
       // Bumpers along both edges, in candy colors.
       const col = COLORS.bumpers[Math.floor(s / step) % COLORS.bumpers.length];
       for (const side of [-1, 1]) {
@@ -183,12 +208,12 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
         for (const side of [-1, 1]) {
           const p = point(s, side * (hw - 0.6), 0);
           const hgt = p.y - seaY + 1.5;
-          posts.cyl(COLORS.post, 0.3, 0.35, hgt, 7, { x: p.x, y: seaY - 1.5, z: p.z });
+          posts.cyl(theme.post, 0.3, 0.35, hgt, 7, { x: p.x, y: seaY - 1.5, z: p.z });
         }
       }
     }
-    // The end of a dock before a gap gets a striped edge.
-    if (c.stretches.some((o) => o.kind === 'gap' && Math.abs(o.from - st.to) < 0.01)) {
+    // The end of a dock before a gap or a flip floor gets a striped edge.
+    if (c.stretches.some((o) => (o.kind === 'gap' || o.kind === 'flip') && Math.abs(o.from - st.to) < 0.01)) {
       for (let i = 0; i < 7; i++) {
         const p = point(st.to - 0.3, -hw + 1 + i * 2, 0);
         deck.box(i % 2 ? C.white : C.red, 2, 0.08, 0.6, { x: p.x, y: p.y, z: p.z, ry: yaw(st.to) });
@@ -221,6 +246,49 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
   }
   const bridgeQ = new THREE.Quaternion();
   const axisZ = new THREE.Vector3(0, 0, 1);
+
+  // ── Flip-page floors: each page lifts from its back edge and drops again ──
+  const pages: Array<{ hinge: THREE.Group; k: number; s: number }> = [];
+  for (const st of c.stretches.filter((x) => x.kind === 'flip')) {
+    const n = Math.round((st.to - st.from) / PAGE);
+    for (let k = 0; k < n; k++) {
+      const s0 = st.from + k * PAGE;
+      const hinge = new THREE.Group();
+      hinge.position.copy(point(s0));
+      hinge.quaternion.copy(basis(s0));
+      const pg = new ModelBuilder().box(k % 2 ? 0xfffdf3 : 0xf6efdc, HALF_WIDTH * 2, 0.16, PAGE - 0.12, { y: -0.08, z: PAGE / 2 });
+      for (let line = 0; line < 3; line++) pg.box(0x9cc2f0, HALF_WIDTH * 2 - 0.6, 0.02, 0.08, { y: 0.01, z: 0.8 + line * 1.1 });
+      pg.box(0xf07a7a, 0.08, 0.02, PAGE - 0.3, { x: HALF_WIDTH - 1.7, y: 0.01, z: PAGE / 2 });
+      hinge.add(pg.build());
+      scene.add(hinge);
+      pages.push({ hinge, k, s: s0 });
+    }
+    // The book's spine under the pages, sunk in the water.
+    const sp = new ModelBuilder().box(0xc8423a, HALF_WIDTH * 2 + 1, 1, st.to - st.from, { y: -1.4, z: (st.to - st.from) / 2 }).build();
+    sp.position.copy(point(st.from, 0, seaY - point(st.from).y + 0.2));
+    sp.quaternion.copy(basis(st.from));
+    scene.add(sp);
+  }
+  const pageQ = new THREE.Quaternion();
+  const axisX = new THREE.Vector3(1, 0, 0);
+
+  // ── Ink puddles ──
+  for (const ink of c.inks) {
+    const blob = new ModelBuilder();
+    const g = new THREE.CircleGeometry(ink.r, 14);
+    g.rotateX(-Math.PI / 2);
+    blob.add(0x1d2050, g, { y: 0.03 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const sg = new THREE.CircleGeometry(ink.r * 0.28, 8);
+      sg.rotateX(-Math.PI / 2);
+      blob.add(0x1d2050, sg, { x: Math.cos(a) * ink.r * 1.05, y: 0.03, z: Math.sin(a) * ink.r * 1.05 });
+    }
+    const m = blob.build({ shadows: false, emissive: { [0x1d2050]: 0x0c0e2a } });
+    m.position.copy(point(ink.s, ink.x, 0));
+    m.quaternion.copy(basis(ink.s));
+    scene.add(m);
+  }
 
   // ── Bounce pads ──
   const padMeshes = c.pads.map((p) => {
@@ -392,10 +460,10 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
 
   // ── The stands, fans, balloons and buoys ──
   const fans: Array<{ m: THREE.Group; phase: number }> = [];
-  const standAt = [60, 150, 240, 330, 395];
+  const standAt = [60, 150, 240, 330, c.finish - 5].filter((s) => s < c.finish);
   for (const s of standAt) {
     for (const side of [-1, 1]) {
-      if (s === 150 && side === 1) continue;
+      if (s === 150 && side === 1 && c.theme === 'docks') continue;
       const p = point(s, side * (HALF_WIDTH + 7), 0);
       const g = new THREE.Group();
       g.position.set(p.x, seaY, p.z);
@@ -421,7 +489,7 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
   }
   const balloons: Array<{ m: THREE.Group; base: THREE.Vector3; phase: number }> = [];
   for (let i = 0; i < (opts.low ? 8 : 20); i++) {
-    const s = 10 + r() * 400;
+    const s = 10 + r() * (c.finish - 10);
     const side = r() < 0.5 ? -1 : 1;
     const p = point(s, side * (HALF_WIDTH + 4 + r() * 18), 6 + r() * 10);
     const col = COLORS.bumpers[i % COLORS.bumpers.length];
@@ -432,12 +500,13 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
   }
   const buoys = new ModelBuilder();
   for (let i = 0; i < 16; i++) {
-    const s = r() * 420;
+    const s = r() * len;
     const side = r() < 0.5 ? -1 : 1;
     const p = point(s, side * (HALF_WIDTH + 3 + r() * 30));
     buoys.cyl(i % 2 ? C.red : C.white, 0.5, 0.7, 1.2, 8, { x: p.x, y: seaY - 0.3, z: p.z });
   }
   scene.add(buoys.build());
+  addScenery(scene, c, point, seaY, r, !!opts.low);
   // A toy lighthouse on a little island near the finish.
   const lhP = point(c.finish - 10, HALF_WIDTH + 26);
   const lh = new ModelBuilder()
@@ -449,7 +518,7 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
     .cyl(C.red, 0, 1.6, 1.6, 8, { y: seaY + 12.4 })
     .build({ emissive: { [C.yellow]: 0x6a5000 } });
   lh.position.set(lhP.x, 0, lhP.z);
-  scene.add(lh);
+  if (c.theme === 'docks') scene.add(lh);
 
   const tiltLift = (s: number, x: number, t: number) => (bridge && s > bridge.from && s < bridge.to ? -x * Math.sin(bridgeTilt(t)) : 0);
   const glow: Array<number | null> = c.gates.map(() => null);
@@ -484,6 +553,13 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
         bridgeQ.setFromAxisAngle(axisZ, tilt);
         p.mesh.quaternion.copy(basis(p.s)).multiply(bridgeQ);
       }
+      for (const p of pages) {
+        const { angle } = pageLift(p.k, t);
+        // A small shiver just before a page lifts, so you can see it coming.
+        const soon = pageLift(p.k, t + 0.35).angle > 0 && angle === 0 ? Math.sin(t * 40) * 0.03 : 0;
+        pageQ.setFromAxisAngle(axisX, -(angle + soon));
+        p.hinge.quaternion.copy(basis(p.s)).multiply(pageQ);
+      }
       for (const p of padMeshes) {
         p.squish = Math.max(0, p.squish - dt * 3);
         p.g.scale.y = 1 - p.squish * 0.5;
@@ -495,8 +571,8 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
         const m = blockMesh(k);
         m.visible = true;
         m.material = letterMat(b.letter);
-        const sink = (1 - b.rise) * size;
-        m.position.copy(point(b.s, b.x, size / 2 - sink));
+        const sink = (1 - b.rise) * b.size;
+        m.position.copy(point(b.s, b.x, b.size / 2 - sink));
         m.quaternion.copy(basis(b.s));
         m.rotateX(-b.roll);
       });
@@ -525,4 +601,51 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
       for (const b of balloons) b.m.position.y = b.base.y + Math.sin(t * 0.8 + b.phase) * 0.6;
     },
   };
+}
+
+/** Extra scenery for each look: pencils and books for Page Turner, round green islands for Homophone Hills. */
+function addScenery(scene: THREE.Scene, c: CourseSpec, point: CoursePoint, seaY: number, r: () => number, low: boolean): void {
+  const len = c.graph.path(c.path).length;
+  const b = new ModelBuilder();
+  const count = low ? 7 : 16;
+  for (let i = 0; i < count; i++) {
+    const s = (i + 0.5) * (len / count);
+    const side = i % 2 ? 1 : -1;
+    const p = point(s, side * (HALF_WIDTH + 12 + r() * 22));
+    const y = seaY;
+    if (c.theme === 'book') {
+      if (i % 3 === 0) {
+        // A giant pencil standing in the water.
+        const hgt = 9 + r() * 6;
+        b.cyl(0xffc93a, 0.9, 0.9, hgt, 6, { x: p.x, y: y + hgt / 2 - 1, z: p.z });
+        b.cyl(0xf2d2a2, 0, 0.9, 1.8, 6, { x: p.x, y: y + hgt + 0.1 - 1, z: p.z });
+        b.cyl(0x2a2a3a, 0, 0.3, 0.6, 6, { x: p.x, y: y + hgt + 0.75 - 1, z: p.z });
+        b.cyl(0xff9aa8, 0.9, 0.9, 1.2, 6, { x: p.x, y: y - 1.2, z: p.z });
+      } else {
+        // A stack of giant books.
+        const cols = [0x3f8cff, 0xff5fa2, 0x31c48d, 0xffc21a, 0x9b6bff];
+        let top = y - 0.4;
+        const n = 2 + Math.floor(r() * 3);
+        for (let k = 0; k < n; k++) {
+          const t = 1.2 + r() * 0.6;
+          b.box(cols[(i + k) % cols.length], 7 + r() * 2, t, 5 + r() * 1.5, { x: p.x, y: top + t / 2, z: p.z, ry: r() * 0.6 - 0.3 });
+          b.box(0xfffaf0, 6.4, t * 0.7, 0.2, { x: p.x, y: top + t / 2, z: p.z + 2.6, ry: 0 });
+          top += t;
+        }
+      }
+    } else if (c.theme === 'hills') {
+      // A round green island with a tree or two and some flowers.
+      const rad = 4 + r() * 5;
+      b.add(i % 2 ? 0x7ed957 : 0x6cc84a, new THREE.SphereGeometry(rad, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), { x: p.x, y: y - 0.6, z: p.z, sy: 0.55 });
+      if (r() < 0.7) {
+        b.cyl(0x8a5a3a, 0.35, 0.45, 2.4, 6, { x: p.x, y: y + rad * 0.5 + 0.8, z: p.z });
+        b.ball(0x3fa84a, 1.6, 1, { x: p.x, y: y + rad * 0.5 + 2.8, z: p.z });
+      }
+      for (let k = 0; k < 4; k++) {
+        const a = r() * Math.PI * 2;
+        b.ball([0xff5fa2, 0xffd23f, 0xffffff, 0x9b6bff][k], 0.35, 0, { x: p.x + Math.cos(a) * rad * 0.6, y: y + rad * 0.3, z: p.z + Math.sin(a) * rad * 0.6 });
+      }
+    }
+  }
+  if (c.theme !== 'docks') scene.add(b.build());
 }

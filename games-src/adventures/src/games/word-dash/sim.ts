@@ -1,6 +1,6 @@
 import { DEFAULT_RUN, newRun, respawn, stepRun, type RunInput, type RunState, type RunTuning } from '../../kit/runner/runner';
-import { DOORS, GATE_ITEMS, type GateItem, type Level, type RacerSpec } from './content';
-import { checkpointFor, doorAt, doorCenter, envAt, hitAt, padAt, type CourseSpec } from './course';
+import { DOORS, GATE_ITEMS, type GateItem, type GateKind, type Level, type RacerSpec } from './content';
+import { checkpointFor, doorAt, doorCenter, envAt, flipAt, hitAt, inkAt, padAt, type CourseSpec } from './course';
 
 /**
  * One race, as plain state and a step function (no drawing), so the race
@@ -46,6 +46,8 @@ export interface Runner {
   /** For the computer racers: seconds until they look at the course again. */
   think: number;
   jumpFor: number;
+  /** For the computer racers: seconds to slow down and wait (for a page to come back down). */
+  holdFor: number;
 }
 
 export type SimEvent =
@@ -60,7 +62,8 @@ export type SimEvent =
 
 export interface Sim {
   course: CourseSpec;
-  level: Level;
+  /** The level for each gate type in this race. */
+  levelFor: (kind: GateKind) => Level;
   /** Seconds since the race began (the clock runs from Go). */
   t: number;
   runners: Runner[];
@@ -72,8 +75,13 @@ export interface Sim {
 }
 
 export interface SimOptions {
-  level: Level;
+  /** One level for every gate, or a level per gate type (the game picks it per skill). */
+  level: Level | ((kind: GateKind) => Level);
   racers: RacerSpec[];
+  /** A practice lap: these questions on the first gates of the course, in order (no racers needed). */
+  items?: GateItem[];
+  /** How often Zip picks the right door on this course (Zip learns to read as the show goes on). */
+  zipAim?: number;
   /** Leave the child out (for tests that only race the computer racers). */
   noPlayer?: boolean;
   rng: () => number;
@@ -104,9 +112,9 @@ export function pickItem(kind: GateItem['kind'], level: Level, rng: () => number
   return from[Math.floor(rng() * from.length)];
 }
 
-/** Lay out one gate: the right answer and the most tempting wrong ones, in a shuffled row. */
-export function layOutGate(item: GateItem, level: Level, rng: () => number): { doors: string[]; right: number } {
-  const n = DOORS[level];
+/** Lay out one gate: the right answer and the most tempting wrong ones, in a shuffled row (two doors at level 1, three at 2, four at 3). */
+export function layOutGate(item: GateItem, rng: () => number): { doors: string[]; right: number } {
+  const n = DOORS[item.level];
   const shown = item.options.slice(0, n);
   const doors = shuffle(shown, rng);
   return { doors, right: doors.indexOf(item.options[0]) };
@@ -132,29 +140,35 @@ function makeRunner(id: string, name: string, player: boolean, x: number, start:
     aimGate: -1,
     think: 0,
     jumpFor: 0,
+    holdFor: 0,
   };
 }
 
 export function newSim(course: CourseSpec, opts: SimOptions): Sim {
   const avoid = [...(opts.recent ?? [])];
-  const gates = course.gates.map((g, i) => {
-    const item = opts.pick ? opts.pick(g.kind, opts.level, i) : pickItem(g.kind, opts.level, opts.rng, avoid);
+  const levelFor = typeof opts.level === 'function' ? opts.level : ((l: Level) => () => l)(opts.level);
+  const specs = opts.items ? course.gates.slice(0, opts.items.length) : course.gates;
+  const gates = specs.map((g, i) => {
+    const item = opts.items ? opts.items[i] : opts.pick ? opts.pick(g.kind, levelFor(g.kind), i) : pickItem(g.kind, levelFor(g.kind), opts.rng, avoid);
     avoid.push(item.id);
-    const { doors, right } = layOutGate(item, opts.level, opts.rng);
+    const { doors, right } = layOutGate(item, opts.rng);
     return { s: g.s, item, doors, right, opened: doors.map(() => -99) };
   });
-  // The start line: the child in the middle, the racers spread out on both sides.
+  // The start line: the child in the middle, the racers in two rows on both sides.
   const runners: Runner[] = [];
-  const slots = [0, -2.4, 2.4, -4.8, 4.8, -1.2, 1.2];
+  const slots = [0, -2.4, 2.4, -4.8, 4.8, -1.2, 1.2, -3.6, 3.6];
   let slot = 0;
   if (!opts.noPlayer) runners.push(makeRunner('you', 'You', true, slots[slot++], course.start));
-  for (const r of opts.racers) runners.push(makeRunner(r.id, r.name, false, slots[slot++ % slots.length], course.start - (slot % 2) * 1.2, r));
+  for (const r of opts.racers) {
+    const spec = r.id === 'zip' && opts.zipAim !== undefined ? { ...r, aim: opts.zipAim } : r;
+    runners.push(makeRunner(r.id, r.name, false, slots[slot++ % slots.length], course.start - (slot % 2) * 1.2, spec));
+  }
   for (const r of runners) {
     r.tries = gates.map(() => 0);
     r.passed = gates.map(() => false);
     r.picked = gates.map(() => []);
   }
-  return { course, level: opts.level, t: 0, runners, gates, events: [], rng: opts.rng, easy: !!opts.easy };
+  return { course, levelFor, t: 0, runners, gates, events: [], rng: opts.rng, easy: !!opts.easy };
 }
 
 export const player = (sim: Sim): Runner | undefined => sim.runners.find((r) => r.player);
@@ -191,9 +205,10 @@ function botInput(sim: Sim, r: Runner): RunInput {
     target = doorCenter(r.aimDoor ?? ng.gate.right, ng.gate.doors.length);
   }
   // The bridge: stay in the middle, leaning against the tip.
-  const env = envAt(c, run.s, sim.t);
+  const env = envAt(c, run.s, sim.t, run.x);
   if (!env.walls) target = -env.drift * 0.06;
   let jump = false;
+  let fwd = 1;
   // Look ahead for the sweeper and the blocks a few times a second.
   r.think -= 1 / 120;
   if (r.think <= 0) {
@@ -203,23 +218,41 @@ function botInput(sim: Sim, r: Runner): RunInput {
     const hit = hitAt(c, ahead, run.x, 0, soon);
     if (hit && hit.what !== 'post') {
       if (hit.what === 'block') {
-        // Step into a free lane if there is time, otherwise jump.
-        const lanes = c.blocks[0]?.lanes ?? [];
+        // Step into a free stripe between the lanes if there is time, otherwise jump.
         const gapX = [-2.3, 2.3].sort((a, b) => Math.abs(a - run.x) - Math.abs(b - run.x))[0];
         if (Math.abs(gapX - run.x) < 1.4 || rng() < 0.5) target = gapX;
         else jump = true;
-        void lanes;
       } else jump = rng() < 0.9;
     }
     for (const sw of c.sweepers) if (Math.abs(run.s - sw.s) < 2 && Math.abs(run.x) < 1.4) target = run.x >= 0 ? 2.2 : -2.2;
+    // Flip-page floors: jump a page that will be up when they get there, or wait a moment.
+    if (!run.air) {
+      const v = Math.max(3, run.v);
+      for (const ahead of [1.2, 2.4]) {
+        const f = flipAt(c, run.s + ahead, sim.t + ahead / v);
+        if (f?.open) {
+          const land = flipAt(c, run.s + ahead + 5, sim.t + (ahead + 5) / v);
+          if (land?.open && rng() < 0.7) r.holdFor = 0.35;
+          else jump = true;
+          break;
+        }
+      }
+    }
   }
+  // Ink puddles: steer round the one ahead.
+  const ink = inkAt(c, run.s + 4, run.x) ?? inkAt(c, run.s + 2, run.x);
+  if (ink && !(ng && ng.gate.s - run.s < SIGN_AHEAD * 0.5)) target = ink.x + (run.x >= ink.x ? 1 : -1) * (ink.r + 1.2);
   if (jump) r.jumpFor = 0.12;
   // On the block ramp, prefer the free stripes between the lanes.
   const onRamp = c.blocks.some((b) => run.s > b.bottom - 6 && run.s < b.top);
+  if (r.holdFor > 0) {
+    fwd = 0.2;
+    r.holdFor -= 1 / 120;
+  }
   if (onRamp && !(ng && ng.gate.s - run.s < SIGN_AHEAD)) target = run.x >= 0 ? 2.3 : -2.3;
   const wantJump = r.jumpFor > 0;
   r.jumpFor = Math.max(0, r.jumpFor - 1 / 120);
-  return { fwd: 1, side: steerTo(run.x, target), jump: wantJump, dive: false };
+  return { fwd, side: steerTo(run.x, target), jump: wantJump, dive: false };
 }
 
 /** Rubber band: the computer racers ease off far ahead of the child and push a bit far behind. */
@@ -268,7 +301,7 @@ function stepRunner(sim: Sim, r: Runner, inp: RunInput, dt: number): void {
   const run = r.run;
   if (r.finished !== null) {
     // After the finish: jog to a stop on the plaza.
-    stepRun(run, { fwd: run.s < c.finish + 8 ? 0.5 : 0, side: 0, jump: false, dive: false }, envAt(c, run.s, sim.t), r.tune, dt);
+    stepRun(run, { fwd: run.s < c.finish + 8 ? 0.5 : 0, side: 0, jump: false, dive: false }, envAt(c, run.s, sim.t, run.x), r.tune, dt);
     return;
   }
   const before = run.s;
@@ -277,7 +310,7 @@ function stepRunner(sim: Sim, r: Runner, inp: RunInput, dt: number): void {
   const ng = nextGate(sim, r);
   const nearGate = ng && ng.gate.s - run.s < SIGN_AHEAD && ng.gate.s - run.s > 0;
   if (pace !== 1 || (sim.easy && r.player && nearGate)) tune = { ...tune, runSpeed: tune.runSpeed * pace * (sim.easy && r.player && nearGate ? 0.6 : 1) };
-  const env = envAt(c, run.s, sim.t);
+  const env = envAt(c, run.s, sim.t, run.x);
   const ev = stepRun(run, inp, env, tune, dt);
   if (ev.jumped) sim.events.push({ kind: 'jump', runner: r.id });
   if (ev.landed) sim.events.push({ kind: 'land', runner: r.id });

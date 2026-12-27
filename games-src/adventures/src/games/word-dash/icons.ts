@@ -17,6 +17,9 @@ export const ICONS: Record<string, string> = {
   play: svg('<path d="M8 5l11 7-11 7z"/>'),
   door: svg('<rect x="6" y="3.5" width="12" height="17" rx="1.5"/><circle cx="14.5" cy="12.5" r="1"/>'),
   clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'),
+  home: svg('<path d="M4 11.5L12 4l8 7.5"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/>'),
+  suit: svg('<path d="M8 4l4 3 4-3 4 3-2 4h-2v9H8v-9H6L4 7z"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'),
 };
 
 export function iconEl(name: string): Element {

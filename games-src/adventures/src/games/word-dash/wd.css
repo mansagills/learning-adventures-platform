@@ -602,3 +602,336 @@ body {
     font-size: 16px;
   }
 }
+
+/* ── The full game (half 1): the Bounce Bay hub, the course menu, the show
+   table, the wardrobe and the race settings ── */
+.wd-hub {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  bottom: 12px;
+  width: min(330px, calc(100% - 24px));
+  box-sizing: border-box;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+.wd-hub h1 {
+  font: 600 28px var(--wd-display);
+  color: var(--wd-pink);
+  margin: 0;
+}
+.wd-hub-score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.wd-hub-score span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.wd-hub-score b {
+  font: 600 20px var(--wd-display);
+}
+.wd-hub-score svg {
+  width: 20px;
+  height: 20px;
+  color: #d9a400;
+}
+.wd-hub-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 2px solid var(--wd-edge);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--wd-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.wd-hub-btn b {
+  display: block;
+  font: 600 18px var(--wd-display);
+}
+.wd-hub-btn small {
+  display: block;
+  font-size: 14px;
+  color: var(--wd-ink-soft);
+}
+.wd-hub-btn svg {
+  flex: none;
+}
+.wd-hub-btn.main {
+  background: var(--wd-pink);
+  border-color: var(--wd-pink);
+  color: #fff;
+}
+.wd-hub-btn.main small {
+  color: #fff;
+}
+.wd-hub-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.wd-hub-btn:focus-visible,
+.wd-piece:focus-visible,
+.wd-toggle:focus-visible,
+.wd-tabs button:focus-visible {
+  outline: 3px solid var(--wd-blue);
+  outline-offset: 2px;
+}
+.wd-hub-row {
+  display: flex;
+  gap: 8px;
+}
+.wd-hub-row > * {
+  flex: 1;
+}
+.wd-hub-row .wd-hub-btn {
+  padding: 8px 10px;
+}
+@media (max-width: 720px) {
+  .wd-hub {
+    top: auto;
+    max-height: 62vh;
+  }
+}
+
+.wd-courses {
+  width: min(820px, calc(100vw - 24px));
+}
+.wd-course-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.wd-course {
+  border: 2px solid var(--wd-edge);
+  border-radius: 14px;
+  padding: 12px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wd-course h3 {
+  margin: 0;
+  font: 600 20px var(--wd-display);
+  color: var(--wd-blue);
+}
+.wd-course p {
+  margin: 0;
+}
+.wd-course-focus {
+  font-weight: 700;
+}
+.wd-course-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--wd-ink-soft);
+  font-size: 14px;
+}
+.wd-course .wd-btn {
+  margin-top: auto;
+}
+.wd-course.locked {
+  opacity: 0.65;
+}
+.wd-coming {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--wd-ink-soft);
+}
+.wd-mini-stars {
+  display: inline-flex;
+}
+.wd-mini-stars i svg {
+  width: 18px;
+  height: 18px;
+  color: #c8c3d8;
+}
+.wd-mini-stars i.on svg {
+  color: #e0a800;
+  fill: #ffd23f;
+}
+
+.wd-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.wd-zip-line {
+  margin: 0;
+  font-size: 15px;
+  color: var(--wd-ink-soft);
+}
+.wd-lit {
+  background: var(--wd-yellow);
+  color: var(--wd-ink);
+  border-radius: 6px;
+  padding: 0 4px;
+  font-weight: 700;
+}
+.wd-quit svg {
+  width: 20px;
+  height: 20px;
+}
+
+.wd-show-table {
+  width: min(520px, calc(100vw - 24px));
+}
+.wd-show-table .content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.wd-table th,
+.wd-table td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--wd-edge);
+}
+.wd-table tr.me td {
+  background: #fff3c4;
+  font-weight: 700;
+}
+
+.wd-wardrobe {
+  width: min(700px, calc(100vw - 24px));
+}
+.wd-wardrobe .content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wd-wardrobe-top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.wd-wardrobe-top p {
+  margin: 0;
+}
+.wd-wardrobe-pic {
+  width: 150px;
+  height: 150px;
+  flex: none;
+  border-radius: 14px;
+  background: linear-gradient(#bfe9ff, #eaf7ff);
+}
+.wd-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wd-tabs button {
+  appearance: none;
+  border: 2px solid var(--wd-edge);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: 600 15px var(--wd-display);
+  color: var(--wd-ink);
+  cursor: pointer;
+}
+.wd-tabs button.on {
+  background: var(--wd-blue);
+  border-color: var(--wd-blue);
+  color: #fff;
+}
+.wd-pieces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.wd-piece {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 2px solid var(--wd-edge);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--wd-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wd-piece.on {
+  border-color: var(--wd-pink);
+  box-shadow: 0 0 0 2px var(--wd-pink) inset;
+}
+.wd-piece.locked {
+  opacity: 0.6;
+  cursor: default;
+}
+.wd-piece small {
+  color: var(--wd-ink-soft);
+}
+.wd-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.15);
+}
+
+.wd-comfort {
+  width: min(520px, calc(100vw - 24px));
+}
+.wd-comfort .content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wd-toggle {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 2px solid var(--wd-edge);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--wd-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.wd-toggle b {
+  font: 600 18px var(--wd-display);
+}
+.wd-toggle small {
+  grid-column: 1;
+  color: var(--wd-ink-soft);
+}
+.wd-toggle-state {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font: 600 16px var(--wd-display);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #e7e4f2;
+}
+.wd-toggle[aria-pressed='true'] .wd-toggle-state {
+  background: var(--wd-green);
+  color: #fff;
+}

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ModelBuilder, mat, wobble } from '../../kit/world/lowpoly/shapes';
 import type { Crest } from './content';
+import type { Dance, Hat } from './wardrobe';
 
 /**
  * The 3D models of Word Dash, built in code from simple shapes in the
@@ -70,8 +71,46 @@ export interface RunnerLook {
   trim: number;
   crest: Crest;
   skin: number;
+  hat?: Hat;
   /** Shrink or grow (the cast page shows them side by side). */
   scale?: number;
+}
+
+/** How tall each hat is on the hood (the crest sits on top of it). */
+const HAT_HEIGHT: Record<Hat, number> = { none: 0, cap: 0.1, bucket: 0.15, bow: 0, party: 0.4, crown: 0.2 };
+
+function hatShape(b: ModelBuilder, hat: Hat, color: number, trim: number): void {
+  const y = 1.55;
+  switch (hat) {
+    case 'cap':
+      b.add(color, new THREE.SphereGeometry(0.3, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), { y: y - 0.05, sy: 0.6 });
+      b.box(trim, 0.34, 0.04, 0.26, { y: y - 0.04, z: 0.3 });
+      break;
+    case 'bucket':
+      b.cyl(color, 0.26, 0.3, 0.2, 10, { y: y + 0.03 });
+      b.cyl(color, 0.44, 0.44, 0.04, 12, { y: y - 0.06 });
+      b.cyl(trim, 0.305, 0.305, 0.05, 10, { y: y - 0.02 });
+      break;
+    case 'bow':
+      b.ball(color, 0.12, 0, { x: 0.22, y: y + 0.02, sx: 1.4 });
+      b.ball(color, 0.12, 0, { x: 0.46, y: y + 0.02, sx: 1.4 });
+      b.ball(trim, 0.07, 0, { x: 0.34, y: y + 0.02 });
+      break;
+    case 'party':
+      b.add(color, new THREE.ConeGeometry(0.2, 0.46, 9), { y: y + 0.16 });
+      b.ball(trim, 0.07, 0, { y: y + 0.42 });
+      break;
+    case 'crown':
+      b.cyl(0xffd23f, 0.24, 0.24, 0.14, 10, { y: y + 0.02 });
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        b.add(0xffd23f, new THREE.ConeGeometry(0.06, 0.16, 5), { x: Math.cos(a) * 0.2, y: y + 0.16, z: Math.sin(a) * 0.2 });
+      }
+      b.ball(0xff5fa2, 0.04, 0, { y: y + 0.03, z: 0.24 });
+      break;
+    case 'none':
+      break;
+  }
 }
 
 export interface RunnerModel {
@@ -108,10 +147,16 @@ export function runnerModel(look: RunnerLook, opts: { ring?: boolean } = {}): Ru
   // A number patch on the belly, in the trim color.
   b.add(look.trim, new THREE.CircleGeometry(0.15, 10), { y: 0.82, z: 0.44 });
   body.add(b.build());
+  const hat = look.hat ?? 'none';
+  if (hat !== 'none') {
+    const hb = new ModelBuilder();
+    hatShape(hb, hat, hat === 'crown' ? 0xffd23f : look.trim === C.white ? look.suit : look.trim, hat === 'party' || hat === 'bow' ? C.white : look.suit);
+    body.add(hb.build());
+  }
   const crest = new ModelBuilder();
   crestShape(crest, look.crest, look.trim, 0);
   const crestGroup = crest.build();
-  crestGroup.position.set(0, 1.56, -0.04);
+  crestGroup.position.set(0, 1.56 + HAT_HEIGHT[hat], -0.04);
   body.add(crestGroup);
   group.add(body);
 
@@ -168,6 +213,54 @@ export function poseRunner(m: RunnerModel, o: { stride: number; speed: number; a
   // Dizzy after a bump: the crest wobbles.
   m.crest.rotation.z = o.stun ? Math.sin(o.t * 18) * 0.35 : 0;
   m.body.rotation.z = o.stun ? Math.sin(o.t * 12) * 0.12 : 0;
+}
+
+/** A finish dance, `t` seconds in. Returns how high to lift the whole runner. */
+export function danceRunner(m: RunnerModel, dance: Dance, t: number): number {
+  m.body.position.set(0, 0, 0);
+  m.body.rotation.set(0, 0, 0);
+  m.legs[0].rotation.x = m.legs[1].rotation.x = 0;
+  m.crest.rotation.z = 0;
+  let up = 0;
+  const lift = (y: number) => (up = y);
+  switch (dance) {
+    case 'hop': {
+      const ph = (t * 2.2) % 1;
+      lift(Math.sin(ph * Math.PI) * 0.45);
+      m.arms[0].rotation.x = m.arms[1].rotation.x = -2.6;
+      break;
+    }
+    case 'spin':
+      m.body.rotation.y = t * 6;
+      m.arms[0].rotation.x = m.arms[1].rotation.x = -1.4;
+      lift(Math.abs(Math.sin(t * 3)) * 0.15);
+      break;
+    case 'wave':
+      m.arms[0].rotation.x = 0;
+      m.arms[1].rotation.x = -2.9 + Math.sin(t * 9) * 0.45;
+      m.body.rotation.z = Math.sin(t * 4.5) * 0.08;
+      break;
+    case 'flip': {
+      const ph = (t * 0.8) % 1;
+      if (ph < 0.5) {
+        const k = ph / 0.5;
+        lift(Math.sin(k * Math.PI) * 1.2);
+        m.body.rotation.x = -k * Math.PI * 2;
+        m.legs[0].rotation.x = m.legs[1].rotation.x = 0.8;
+      }
+      m.arms[0].rotation.x = m.arms[1].rotation.x = -2.6;
+      break;
+    }
+    case 'wiggle':
+      m.body.rotation.z = Math.sin(t * 10) * 0.25;
+      m.body.position.x = Math.sin(t * 5) * 0.12;
+      m.arms[0].rotation.x = Math.sin(t * 10) * 1.2;
+      m.arms[1].rotation.x = -Math.sin(t * 10) * 1.2;
+      m.legs[0].rotation.x = Math.sin(t * 10) * 0.4;
+      m.legs[1].rotation.x = -Math.sin(t * 10) * 0.4;
+      break;
+  }
+  return up;
 }
 
 // ── The cast ──

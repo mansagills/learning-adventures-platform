@@ -6,39 +6,80 @@ import { settings, touchControlsVisible } from '../../kit/systems/settings';
 import { speak, stopSpeaking } from '../../kit/systems/speech';
 import { h } from '../../kit/ui/dom';
 import { portrait } from '../../kit/world/lowpoly/portrait';
-import { CAST, GATE_ASK, GATE_TITLE, LINES, MARK_NAMES, PLAYER_LOOK, RACERS, UI, ordinal, type Level } from './content';
+import { CAST, COURSE_WORDS, GATE_ASK, GATE_TITLE, LINES, MARK_NAMES, PLAYER_LOOK, RACERS, UI, ordinal, type CourseId, type GateItem, type GateKind, type Level, type RacerSpec } from './content';
 import { newControls, readControls, stickFrom } from './controls';
-import { doorCenter, splashStart } from './course';
+import { COURSES, doorCenter } from './course';
 import { iconEl } from './icons';
-import { coachRosa, echoParrot, poseRunner, runnerModel, type RunnerModel } from './models';
+import { coachRosa, danceRunner, echoParrot, poseRunner, runnerModel, type RunnerModel } from './models';
 import { buildCourse } from './scene';
 import { SIGN_AHEAD, newSim, nextGate, player, standings, starsFor, stepSim, type Sim } from './sim';
+import type { Look } from './wardrobe';
 
 /**
- * One Word Dash race on the Splash Start course: Coach Rosa's start card, a
- * countdown, the run with its word gates (the sign shows about four seconds
- * ahead and Echo reads it out loud), and the finish card with the gate
- * review. The rules live in `sim.ts`; this file only draws and listens.
+ * One Word Dash race: Coach Rosa's start card, a countdown, the run with its
+ * word gates (the sign shows about four seconds ahead and Echo reads it out
+ * loud), and the finish card with the gate review. The rules live in
+ * `sim.ts`; this file only draws and listens.
  */
 
+export type FinishAction = 'again' | 'next' | 'hub' | 'practice';
+
 export interface DashOptions {
-  level: Level;
+  /** Which course (Splash Start if left out). */
+  course?: CourseId;
+  /** One level for every gate, or a level per gate type. */
+  level: Level | ((kind: GateKind) => Level);
   lighting: Lighting;
   low?: boolean;
   steady?: boolean;
   easy?: boolean;
   seed?: number;
+  /** The child's runner (the default blue suit if left out). */
+  look?: Look;
+  racers?: RacerSpec[];
+  /** Gate questions asked lately (they come up again only after the others). */
+  recent?: string[];
+  /** A practice lap: these questions on the first gates, with no other racers. */
+  items?: GateItem[];
+  zipAim?: number;
+  /** Race `n` of a show of `of`. */
+  show?: { n: number; of: number };
+  /** Coach Rosa's line on the start card. */
+  intro?: string;
+  /** Leave out the "how to play" steps on the start card (after the first race). */
+  hideSteps?: boolean;
+  /** The buttons on the finish card (Race again if left out). */
+  buttons?: Array<{ id: FinishAction; label: string; main?: boolean }>;
+  /** Called each time the child gets through a gate. */
+  onGate?(item: GateItem, firstTry: boolean): void;
   /** Called with the finish result when the child presses a finish button. */
   onDone?(r: DashResult): void;
 }
 
+/** Every runner's result, for show points. */
+export interface RunnerResult {
+  id: string;
+  name: string;
+  player: boolean;
+  place: number;
+  firstTry: number;
+  finished: boolean;
+}
+
 export interface DashResult {
+  course: CourseId;
   place: number;
   time: number;
   firstTry: number;
   gates: number;
   stars: { top: boolean; gates: boolean };
-  action: 'again';
+  /** Gate questions the child got wrong at least once. */
+  missed: GateItem[];
+  /** Gate questions the child passed (for a practice lap). */
+  passed: GateItem[];
+  all: RunnerResult[];
+  practice: boolean;
+  action: FinishAction;
 }
 
 export interface DashDebug {
@@ -76,8 +117,11 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return seed / 4294967296;
   };
-  const course = splashStart();
-  const sim = newSim(course, { level: opts.level, racers: RACERS, rng, easy: opts.easy });
+  const course = COURSES[opts.course ?? 'splash-start']();
+  const practice = !!opts.items;
+  const racers = practice ? [] : (opts.racers ?? RACERS);
+  const sim = newSim(course, { level: opts.level, racers, rng, easy: opts.easy, items: opts.items, zipAim: opts.zipAim, recent: opts.recent });
+  const look = opts.look ?? { ...PLAYER_LOOK, hat: 'none' as const, trail: 'none' as const, dance: 'hop' as const };
   const lp = new LowpolyRenderer(stage, { controls: 'none', lighting: opts.lighting, lowDetail: opts.low, fov: { wide: 58, tall: 74 }, shadowSize: 26 });
   lp.camera.far = 520;
   const world = buildCourse(lp, course, sim.gates.map((g) => ({ kind: g.item.kind, doors: g.doors })), { low: opts.low });
@@ -91,8 +135,7 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
   // ── The runners and the cast ──
   const models = new Map<string, RunnerModel>();
   for (const r of sim.runners) {
-    const look = r.player ? PLAYER_LOOK : r.spec!;
-    const m = runnerModel(look, { ring: r.player });
+    const m = runnerModel(r.player ? look : r.spec!, { ring: r.player });
     lp.scene.add(m.group);
     models.set(r.id, m);
   }
@@ -114,11 +157,11 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
   const pauseBtn = h('button', { class: 'wd-chip wd-panel wd-pause-btn', type: 'button', 'aria-label': 'Pause' }, iconEl('pause'));
   const dots = new Map<string, HTMLElement>();
   const strip = h('div', { class: 'wd-strip', 'aria-hidden': 'true' }, h('span', { class: 'wd-strip-line' }));
-  for (const g of course.gates) strip.append(h('em', { class: 'wd-strip-gate', style: `left:${(g.s / course.finish) * 100}%` }));
+  for (const g of sim.gates) strip.append(h('em', { class: 'wd-strip-gate', style: `left:${(g.s / course.finish) * 100}%` }));
   strip.append(h('em', { class: 'wd-strip-end', style: 'left:100%' }));
   for (const r of sim.runners) {
-    const look = r.player ? PLAYER_LOOK : r.spec!;
-    const d = h('i', { class: `wd-dot${r.player ? ' me' : ''}`, style: `background:#${look.suit.toString(16).padStart(6, '0')}`, title: r.name });
+    const lk = r.player ? look : r.spec!;
+    const d = h('i', { class: `wd-dot${r.player ? ' me' : ''}`, style: `background:#${lk.suit.toString(16).padStart(6, '0')}`, title: r.name });
     dots.set(r.id, d);
     strip.append(d);
   }
@@ -153,7 +196,7 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
     const g = sim.gates[gi];
     signGate = gi;
     signAsk.textContent = `${GATE_TITLE[g.item.kind]}: ${GATE_ASK[g.item.kind]}`;
-    signText.textContent = g.item.sign;
+    signText.replaceChildren(...signNodes(g.item.sign));
     doorBtns = g.doors.map((label, i) => {
       const b = h(
         'button',
@@ -265,18 +308,22 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
 
   // ── The start card and the countdown ──
   const go = h('button', { class: 'wd-btn wd-btn-main', type: 'button' }, iconEl('flag'), UI.start);
+  const rosaLine = opts.intro ?? (practice ? LINES.practice : LINES.intro);
+  const heading = practice ? `${UI.practiceTitle} (${sim.gates.length} ${sim.gates.length === 1 ? 'gate' : 'gates'})` : opts.show ? `${course.title}: race ${opts.show.n} of ${opts.show.of}` : course.title;
+  const zipHere = racers.some((r) => r.id === 'zip');
   const intro = h(
     'div',
     { class: 'wd-card wd-panel wd-intro', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'wd-intro-title' },
-    h('div', { class: 'wd-talk' }, h('img', { src: rosaPic ?? '', alt: '' }), h('div', {}, h('b', {}, CAST.rosa.name), h('p', {}, LINES.intro), h('p', {}, LINES.introTwo))),
-    h('h2', { id: 'wd-intro-title' }, `${course.title}: the test course`),
-    h('ol', { class: 'wd-steps' }, ...LINES.steps.map((st) => h('li', {}, h('b', {}, st.title), h('span', {}, st.text)))),
+    h('div', { class: 'wd-talk' }, h('img', { src: rosaPic ?? '', alt: '' }), h('div', {}, h('b', {}, CAST.rosa.name), h('p', {}, rosaLine), opts.hideSteps ? null : h('p', {}, LINES.introTwo))),
+    h('h2', { id: 'wd-intro-title' }, heading),
+    zipHere && !practice ? h('p', { class: 'wd-zip-line' }, h('b', {}, `${CAST.zip.name}: `), COURSE_WORDS[course.id].zipLine) : null,
+    opts.hideSteps ? null : h('ol', { class: 'wd-steps' }, ...LINES.steps.map((st) => h('li', {}, h('b', {}, st.title), h('span', {}, st.text)))),
     h('p', { class: 'wd-help' }, touchControlsVisible() ? LINES.controlsTouch : LINES.controlsKeys),
     go,
   );
   ui.append(intro);
   go.focus();
-  speak(`${LINES.intro} ${LINES.introTwo}`);
+  speak(opts.hideSteps ? rosaLine : `${rosaLine} ${LINES.introTwo}`);
   let countT = 0;
   const begin = () => {
     if (phase !== 'intro') return;
@@ -306,37 +353,64 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
           'li',
           { class: clean ? 'clean' : '' },
           h('small', {}, GATE_TITLE[g.item.kind]),
-          h('span', {}, g.item.sign),
+          h('span', {}, ...signNodes(g.item.sign)),
           h('b', {}, g.item.options[0]),
           clean ? h('em', {}, iconEl('check'), UI.firstTry) : h('em', {}, `${UI.youPicked} ${tried}. ${g.item.why}`),
         );
       }),
     );
-    const again = h('button', { class: 'wd-btn wd-btn-main', type: 'button' }, iconEl('again'), UI.again);
+    const buttons = (opts.buttons ?? [{ id: 'again' as const, label: UI.again, main: true }]).map((b) => {
+      const el = h('button', { class: `wd-btn${b.main ? ' wd-btn-main' : ''}`, type: 'button', 'data-action': b.id }, iconEl(b.id === 'again' ? 'again' : b.id === 'next' ? 'play' : b.id === 'practice' ? 'door' : 'flag'), b.label);
+      el.addEventListener('click', () => {
+        stopSpeaking();
+        const order = standings(sim);
+        const all: RunnerResult[] = order.map((r, i) => ({
+          id: r.id,
+          name: r.name,
+          player: r.player,
+          place: r.place ?? i + 1,
+          firstTry: r.tries.filter((t, k) => t === 0 && r.passed[k]).length,
+          finished: r.finished !== null,
+        }));
+        opts.onDone?.({
+          course: course.id,
+          place: me.place!,
+          time: me.finished!,
+          firstTry,
+          gates: sim.gates.length,
+          stars,
+          missed: sim.gates.filter((_g, i) => me.tries[i] > 0).map((g) => g.item),
+          passed: sim.gates.filter((_g, i) => me.passed[i]).map((g) => g.item),
+          all,
+          practice,
+          action: b.id,
+        });
+      });
+      return el;
+    });
+    const line = practice ? LINES.practiceDone : me.place! <= 3 ? LINES.finishTop : LINES.finishGood;
     const card = h(
       'div',
       { class: 'wd-card wd-panel wd-finish', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'wd-finish-title' },
-      h('div', { class: 'wd-talk' }, h('img', { src: rosaPic ?? '', alt: '' }), h('div', {}, h('b', {}, CAST.rosa.name), h('p', {}, me.place! <= 3 ? LINES.finishTop : LINES.finishGood), stars.gates ? h('p', {}, LINES.allRight) : null)),
-      h('h2', { id: 'wd-finish-title' }, `${ordinal(me.place!)} place, ${me.finished!.toFixed(1)} seconds`),
-      h(
-        'div',
-        { class: 'wd-stars' },
-        h('span', { class: stars.top ? 'on' : '' }, iconEl('star'), UI.starTop),
-        h('span', { class: stars.gates ? 'on' : '' }, iconEl('star'), UI.starGates),
-      ),
+      h('div', { class: 'wd-talk' }, h('img', { src: rosaPic ?? '', alt: '' }), h('div', {}, h('b', {}, CAST.rosa.name), h('p', {}, line), stars.gates && !practice ? h('p', {}, LINES.allRight) : null)),
+      h('h2', { id: 'wd-finish-title' }, practice ? `${UI.practiceTitle}: ${me.finished!.toFixed(1)} seconds` : `${ordinal(me.place!)} place, ${me.finished!.toFixed(1)} seconds`),
+      practice
+        ? null
+        : h(
+            'div',
+            { class: 'wd-stars' },
+            h('span', { class: stars.top ? 'on' : '' }, iconEl('star'), UI.starTop),
+            h('span', { class: stars.gates ? 'on' : '' }, iconEl('star'), UI.starGates),
+          ),
       h('h3', {}, UI.review),
       review,
-      again,
+      h('div', { class: 'wd-card-buttons' }, ...buttons),
     );
-    again.addEventListener('click', () => {
-      stopSpeaking();
-      opts.onDone?.({ place: me.place!, time: me.finished!, firstTry, gates: sim.gates.length, stars, action: 'again' });
-    });
     setTimeout(() => {
       if (listen.signal.aborted) return;
       ui.append(card);
-      again.focus();
-      speak(`${ordinal(me.place!)} place! ${me.place! <= 3 ? LINES.finishTop : LINES.finishGood}`);
+      buttons.find((b) => b.classList.contains('wd-btn-main'))?.focus();
+      speak(practice ? line : `${ordinal(me.place!)} place! ${line}`);
     }, 1400);
   };
 
@@ -421,6 +495,7 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
           continue;
         }
         if (ev.kind === 'right') {
+          opts.onGate?.(sim.gates[ev.gate].item, ev.firstTry);
           audio.correct();
           controls.target = null;
           say(LINES.right[Math.floor(rng() * LINES.right.length)], CAST.rosa.name, 1.6, false);
@@ -473,12 +548,22 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
       m.group.quaternion.copy(tmpQ).multiply(yawQ);
       poseRunner(m, { stride: run.stride, speed: run.v, air: run.air, dive: run.dive > 0, stun: run.stun > 0.2, t });
       if (m.ring) m.ring.visible = !run.air;
-      if (r.finished !== null && r.place !== null && r.place <= 3 && run.s > course.finish + 10) {
-        m.group.position.copy(world.podium[r.place - 1]);
+      const onPodium = r.finished !== null && r.place !== null && r.place <= 3 && run.s > course.finish + 10;
+      if (onPodium) {
+        m.group.position.copy(world.podium[r.place! - 1]);
         m.group.quaternion.copy(world.basis(course.finish + 18));
         m.group.rotateY(Math.PI);
-        poseRunner(m, { stride: 0, speed: 0, air: Math.sin(t * 5 + r.place) > 0.6, dive: false, stun: false, t });
+        poseRunner(m, { stride: 0, speed: 0, air: Math.sin(t * 5 + r.place!) > 0.6, dive: false, stun: false, t });
       }
+      // The child's finish dance, once stopped on the plaza or the podium.
+      if (r.player && r.finished !== null && (onPodium || Math.abs(run.v) < 0.6)) {
+        if (!onPodium) {
+          m.group.quaternion.copy(world.basis(Math.min(run.s, course.graph.path(course.path).length - 0.1)));
+          m.group.rotateY(Math.PI);
+        }
+        m.group.position.y += danceRunner(m, look.dance, sim.t - r.finished);
+      }
+      if (r.player) trail(m.group.position, run, dt);
       const d = dots.get(r.id)!;
       d.style.left = `${Math.min(100, (run.s / course.finish) * 100)}%`;
     }
@@ -528,6 +613,43 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
     });
     if (finishShown) debug.phase = 'finish';
   });
+  // ── The child's trail: little bubbles, stars, confetti or sparkles left behind ──
+  const trailBits: Array<{ m: THREE.Mesh; life: number; vy: number }> = [];
+  let trailT = 0;
+  const trailColors = [0xff5fa2, 0x3f8cff, 0x31c48d, 0xffd23f, 0x9b6bff];
+  const trailGeo =
+    look.trail === 'bubbles' ? new THREE.SphereGeometry(0.12, 8, 6) : look.trail === 'stars' ? new THREE.OctahedronGeometry(0.13) : look.trail === 'confetti' ? new THREE.BoxGeometry(0.14, 0.03, 0.09) : new THREE.TetrahedronGeometry(0.09);
+  function trail(at: THREE.Vector3, run: { v: number; falling: boolean }, dt: number): void {
+    if (look.trail === 'none') return;
+    trailT -= dt;
+    if (trailT <= 0 && Math.abs(run.v) > 2 && !run.falling) {
+      trailT = opts.low ? 0.12 : 0.06;
+      let bit = trailBits.find((b) => b.life <= 0);
+      if (!bit) {
+        if (trailBits.length >= 30) bit = trailBits[0];
+        else {
+          const color = look.trail === 'bubbles' ? 0xbfe9ff : look.trail === 'stars' ? 0xffd23f : look.trail === 'sparkles' ? 0xffffff : trailColors[trailBits.length % trailColors.length];
+          const m = new THREE.Mesh(trailGeo, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, transparent: true, opacity: 0.9, flatShading: true }));
+          lp.scene.add(m);
+          bit = { m, life: 0, vy: 0 };
+          trailBits.push(bit);
+        }
+      }
+      bit.life = 0.7;
+      bit.vy = 0.6 + Math.random() * 0.6;
+      bit.m.visible = true;
+      bit.m.position.set(at.x + (Math.random() - 0.5) * 0.5, at.y + 0.3 + Math.random() * 0.6, at.z + (Math.random() - 0.5) * 0.5);
+    }
+    for (const b of trailBits) {
+      if (b.life <= 0) continue;
+      b.life -= dt;
+      b.m.position.y += b.vy * dt;
+      b.m.rotation.y += dt * 4;
+      (b.m.material as THREE.MeshStandardMaterial).opacity = Math.max(0, b.life / 0.7);
+      if (b.life <= 0) b.m.visible = false;
+    }
+  }
+
   const m3 = (s: number, x: number, hh: number) => {
     const p = world.point(s, x, Math.max(0, hh));
     return { x: p.x, y: p.y, z: p.z };
@@ -538,4 +660,15 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
   debug.ready = true;
   window.__wd = debug;
   return debug;
+}
+
+/** A sign's words, with a *starred* word drawn lit up (the word type doors). */
+export function signNodes(text: string): Array<string | HTMLElement> {
+  const out: Array<string | HTMLElement> = [];
+  text.split(/(\*[^*]+\*)/).forEach((part) => {
+    if (!part) return;
+    if (part.startsWith('*') && part.endsWith('*')) out.push(h('mark', { class: 'wd-lit' }, part.slice(1, -1)));
+    else out.push(part);
+  });
+  return out;
 }

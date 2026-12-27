@@ -1,23 +1,34 @@
 import { TrackGraph, v3 } from '../../kit/race/track';
 import { OPEN_FLOOR, type RunEnv } from '../../kit/runner/runner';
-import type { GateKind } from './content';
+import type { CourseId, GateKind } from './content';
 
 /**
- * The Splash Start test course, as plain data and pure functions (no
- * drawing), so the race and the tests share one set of rules.
+ * The Word Dash courses, as plain data and pure functions (no drawing), so
+ * the race and the tests share one set of rules.
  *
- * The course is one path from the start pad to the finish plaza. Along it
- * are stretches (floor, a gap, a wobbly bridge, a ramp, a conveyor belt),
- * obstacles that move with time (a foam sweeper, rolling letter blocks),
- * bounce pads, three word gates and checkpoints to come back to after a
- * splash. Distances are along the path, in world units (a runner is about
- * 1.5 units tall and runs about 8.5 units a second).
+ * A course is one path from the start pad to the finish plaza. Along it are
+ * stretches (floor, a gap, a wobbly bridge, a ramp, a conveyor belt, flip-
+ * page floors), obstacles that move with time (foam sweepers, rolling letter
+ * blocks), ink puddles that slow you down, bounce pads, word gates and
+ * checkpoints to come back to after a splash. Distances are along the path,
+ * in world units (a runner is about 1.5 units tall and runs about 8.5 units
+ * a second).
  */
 
 export const HALF_WIDTH = 7;
 export const BRIDGE_HALF = 2.6;
 
-export type StretchKind = 'dock' | 'gap' | 'bridge' | 'ramp' | 'belt' | 'plaza';
+export type StretchKind = 'dock' | 'gap' | 'bridge' | 'ramp' | 'belt' | 'plaza' | 'flip';
+
+/** How a course looks: sunny docks, a giant book, or green hills. */
+export type Theme = 'docks' | 'book' | 'hills';
+
+/** A slow, sticky ink puddle on the floor. */
+export interface InkSpec {
+  s: number;
+  x: number;
+  r: number;
+}
 
 export interface Stretch {
   kind: StretchKind;
@@ -60,8 +71,9 @@ export interface BlockRun {
 }
 
 export interface CourseSpec {
-  id: string;
+  id: CourseId;
   title: string;
+  theme: Theme;
   graph: TrackGraph;
   path: string;
   start: number;
@@ -72,9 +84,16 @@ export interface CourseSpec {
   sweepers: SweeperSpec[];
   blocks: BlockRun[];
   checkpoints: number[];
+  inks: InkSpec[];
   /** Height of the sea below the docks. */
   sea: number;
 }
+
+/** A flip-page floor: pages this long along the course, flipping up in turn. */
+export const PAGE = 4;
+/** Seconds for one round of page flips; even pages flip first, odd pages half a round later. */
+export const FLIP_CYCLE = 4.4;
+export const FLIP_TIME = 0.8;
 
 export function splashStart(): CourseSpec {
   // A gentle S down the docks, a climb up the block ramp, then the plaza.
@@ -83,6 +102,7 @@ export function splashStart(): CourseSpec {
   return {
     id: 'splash-start',
     title: 'Splash Start',
+    theme: 'docks',
     graph,
     path: 'course',
     start: 6,
@@ -105,13 +125,138 @@ export function splashStart(): CourseSpec {
     gates: [
       { s: 76, kind: 'spelling' },
       { s: 198, kind: 'endmark' },
-      { s: 340, kind: 'fill' },
+      { s: 340, kind: 'spelling' },
     ],
     sweepers: [{ s: 108, arm: HALF_WIDTH + 0.6, spin: 1.5, height: 0.55 }],
     blocks: [{ top: 284, bottom: 208, lanes: [-4.6, 0, 4.6], every: 3.3, speed: 7, size: 1.5 }],
     checkpoints: [0, 52, 126, 172, 206, 290, 326],
+    inks: [],
     sea: -2.6,
   };
+}
+
+/** Page Turner: a giant open book with flip-page floors, ink puddles and two pencil sweepers. */
+export function pageTurner(): CourseSpec {
+  const points = [v3(0, 0, -6), v3(0, 0, 70), v3(-8, 0, 140), v3(-4, 0, 200), v3(6, 0, 260), v3(8, 1.5, 320), v3(2, 3, 380), v3(-4, 3, 430), v3(0, 3, 480), v3(0, 3, 520)];
+  const graph = new TrackGraph('course', [{ id: 'course', points, width: HALF_WIDTH * 2, bank: points.map(() => 0), next: 'finish' }]);
+  return {
+    id: 'page-turner',
+    title: 'Page Turner',
+    theme: 'book',
+    graph,
+    path: 'course',
+    start: 6,
+    finish: 470,
+    stretches: [
+      { kind: 'dock', from: 0, to: 44 },
+      { kind: 'flip', from: 44, to: 68 },
+      { kind: 'dock', from: 68, to: 158 },
+      { kind: 'gap', from: 158, to: 168 },
+      { kind: 'dock', from: 168, to: 176 },
+      { kind: 'belt', from: 176, to: 204 },
+      { kind: 'dock', from: 204, to: 240 },
+      { kind: 'flip', from: 240, to: 264 },
+      { kind: 'dock', from: 264, to: 300 },
+      { kind: 'ramp', from: 300, to: 380 },
+      { kind: 'dock', from: 380, to: 470 },
+      { kind: 'plaza', from: 470, to: graph.path('course').length },
+    ],
+    pads: [
+      { s: 154, power: 17, carry: 13.5 },
+      { s: 404, power: 12 },
+    ],
+    gates: [
+      { s: 104, kind: 'meaning' },
+      { s: 222, kind: 'wordtype' },
+      { s: 340, kind: 'meaning' },
+      { s: 436, kind: 'wordtype' },
+    ],
+    sweepers: [
+      { s: 126, arm: HALF_WIDTH + 0.6, spin: 1.6, height: 0.55 },
+      { s: 288, arm: HALF_WIDTH + 0.6, spin: 1.35, height: 0.55 },
+    ],
+    blocks: [],
+    checkpoints: [0, 36, 72, 150, 170, 206, 234, 268, 302, 384],
+    inks: [
+      { s: 116, x: -4.2, r: 1.8 },
+      { s: 138, x: 3.6, r: 2 },
+      { s: 316, x: -3.2, r: 2 },
+      { s: 356, x: 3.4, r: 1.8 },
+      { s: 452, x: 0, r: 2.2 },
+    ],
+    sea: -2.6,
+  };
+}
+
+/** Homophone Hills: rolling green slopes with letter blocks tumbling down, a wobble bridge and two sweepers. */
+export function homophoneHills(): CourseSpec {
+  const points = [v3(0, 0, -6), v3(0, 0, 50), v3(6, 2.5, 110), v3(0, 0, 170), v3(-7, 3, 230), v3(-2, 5, 290), v3(5, 2, 350), v3(2, 4, 410), v3(-3, 4, 460), v3(0, 4, 500), v3(0, 4, 540)];
+  const graph = new TrackGraph('course', [{ id: 'course', points, width: HALF_WIDTH * 2, bank: points.map(() => 0), next: 'finish' }]);
+  return {
+    id: 'homophone-hills',
+    title: 'Homophone Hills',
+    theme: 'hills',
+    graph,
+    path: 'course',
+    start: 6,
+    finish: 506,
+    stretches: [
+      { kind: 'dock', from: 0, to: 40 },
+      { kind: 'ramp', from: 40, to: 172 },
+      { kind: 'bridge', from: 172, to: 204 },
+      { kind: 'dock', from: 204, to: 212 },
+      { kind: 'ramp', from: 212, to: 300 },
+      { kind: 'dock', from: 300, to: 360 },
+      { kind: 'belt', from: 360, to: 388 },
+      { kind: 'dock', from: 388, to: 506 },
+      { kind: 'plaza', from: 506, to: graph.path('course').length },
+    ],
+    pads: [{ s: 396, power: 12 }],
+    gates: [
+      { s: 150, kind: 'fill' },
+      { s: 312, kind: 'fill' },
+      { s: 414, kind: 'fill' },
+      { s: 480, kind: 'fill' },
+    ],
+    sweepers: [
+      { s: 340, arm: HALF_WIDTH + 0.6, spin: 1.5, height: 0.55 },
+      { s: 444, arm: HALF_WIDTH + 0.6, spin: 1.7, height: 0.55 },
+    ],
+    blocks: [
+      { top: 106, bottom: 46, lanes: [-4.6, 0, 4.6], every: 3.6, speed: 6.5, size: 1.5 },
+      { top: 294, bottom: 216, lanes: [-4.6, 0, 4.6], every: 3.3, speed: 7, size: 1.5 },
+    ],
+    checkpoints: [0, 36, 110, 168, 206, 298, 362, 392, 450],
+    inks: [],
+    sea: -2.6,
+  };
+}
+
+/** Every course by id. */
+export const COURSES: Record<CourseId, () => CourseSpec> = {
+  'splash-start': splashStart,
+  'page-turner': pageTurner,
+  'homophone-hills': homophoneHills,
+};
+
+/** Which page of a flip floor is at `s` (or null), how far it is lifted (0 flat, up to about 1.7 radians), and whether it is up far enough to toss a runner. */
+export function flipAt(c: CourseSpec, s: number, t: number): { from: number; k: number; angle: number; open: boolean } | null {
+  const st = c.stretches.find((x) => x.kind === 'flip' && s >= x.from && s < x.to);
+  if (!st) return null;
+  const k = Math.floor((s - st.from) / PAGE);
+  return { from: st.from, k, ...pageLift(k, t) };
+}
+
+/** How far page `k` of a flip floor is lifted at time `t`. */
+export function pageLift(k: number, t: number): { angle: number; open: boolean } {
+  const phase = (((t + (k % 2) * (FLIP_CYCLE / 2)) % FLIP_CYCLE) + FLIP_CYCLE) % FLIP_CYCLE;
+  const angle = phase < FLIP_TIME ? Math.sin((phase / FLIP_TIME) * Math.PI) * 1.7 : 0;
+  return { angle, open: angle > 0.5 };
+}
+
+/** The ink puddle under a runner at `s`, `x`, if any. */
+export function inkAt(c: CourseSpec, s: number, x: number): InkSpec | undefined {
+  return c.inks.find((p) => Math.hypot(s - p.s, x - p.x) < p.r);
 }
 
 const stretchAt = (c: CourseSpec, s: number): Stretch | undefined => c.stretches.find((st) => s >= st.from && s < st.to);
@@ -121,20 +266,23 @@ export function bridgeTilt(t: number): number {
   return Math.sin(t * 1.25) * 0.16 + Math.sin(t * 2.9) * 0.05;
 }
 
-/** What the floor is like at distance `s` and time `t`. */
-export function envAt(c: CourseSpec, s: number, t: number): RunEnv {
+/** What the floor is like at distance `s` (and `x` across) at time `t`. */
+export function envAt(c: CourseSpec, s: number, t: number, x = 0): RunEnv {
   const st = stretchAt(c, s);
   if (!st) return { ...OPEN_FLOOR, halfWidth: HALF_WIDTH };
   switch (st.kind) {
     case 'gap':
       return { ...OPEN_FLOOR, ground: false };
+    case 'flip':
+      // A lifting page tosses the runner back (see hitAt); the floor is always there.
+      return { ...OPEN_FLOOR, halfWidth: HALF_WIDTH };
     case 'bridge':
       // Narrow, no bumpers, and it tips: the runner slides toward the low side.
       return { ...OPEN_FLOOR, halfWidth: BRIDGE_HALF, walls: false, drift: bridgeTilt(t) * 26 };
     case 'belt':
       return { ...OPEN_FLOOR, push: 4 };
     default:
-      return { ...OPEN_FLOOR, halfWidth: HALF_WIDTH };
+      return { ...OPEN_FLOOR, halfWidth: HALF_WIDTH, slow: inkAt(c, s, x) ? 0.55 : 0 };
   }
 }
 
@@ -183,7 +331,7 @@ export interface Knock {
   dvx: number;
   vh: number;
   stun: number;
-  what: 'sweeper' | 'block' | 'post';
+  what: 'sweeper' | 'block' | 'post' | 'page';
 }
 
 /**
@@ -191,6 +339,9 @@ export interface Knock {
  * Returns the shove, or null.
  */
 export function hitAt(c: CourseSpec, s: number, x: number, h: number, t: number, radius = 0.35): Knock | null {
+  // A page flipping up under a runner tosses it back with a bounce (jump over it to stay ahead).
+  const page = c.stretches.length && h < 0.5 ? flipAt(c, s, t) : null;
+  if (page?.open) return { dv: -6, dvx: 0, vh: 5.5, stun: 0.45, what: 'page' };
   for (const sw of c.sweepers) {
     const ps = s - sw.s;
     const px = x;
