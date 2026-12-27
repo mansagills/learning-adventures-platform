@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 /**
- * A smoke test of the whole Lost City Quest test area in a fake browser,
- * with the 3D drawing stubbed out (there is no WebGL here): make your
- * explorer, the three beach clues, the tide chart, the reef, the dome clue
- * and puzzle, the Story Lens to 1331, Amani and the end card.
+ * A smoke test of all of Lost City Quest half 1 in a fake browser, with the
+ * 3D drawing stubbed out (there is no WebGL here): make your explorer, the
+ * beach clues, the tide chart, the reef, the dome, the Story Lens, the old
+ * town's digs, the market trade, the trade map, the thicket, the sea stair
+ * at low tide, the palace clues, the palace plan, and the end of half 1,
+ * with the game saved along the way.
  */
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
@@ -36,10 +38,11 @@ vi.mock('../src/kit/render/lowpolyRenderer', () => {
 });
 vi.mock('../src/kit/world/lowpoly/portrait', () => ({ portrait: () => 'data:image/png;base64,' }));
 
-import { startTestArea } from '../src/games/lost-city-quest/play';
-import { CLUES, UI } from '../src/games/lost-city-quest/content';
-import { PLACES, REEF, spotsFor } from '../src/games/lost-city-quest/island';
+import { startGame } from '../src/games/lost-city-quest/play';
+import { CLUES, PLAN, TALKS, TRADE_MAP, UI, type AreaId } from '../src/games/lost-city-quest/content';
+import { PLACES, REEF, spotsFor, TOWN } from '../src/games/lost-city-quest/island';
 import type { ClueId } from '../src/games/lost-city-quest/content';
+import type { LcqSave } from '../src/games/lost-city-quest/save';
 
 let time = 0;
 const tick = (n = 1, dt = 1 / 30) => {
@@ -54,26 +57,27 @@ const flush = async (n = 6) => {
 const byText = (text: string, root: ParentNode = document) =>
   [...root.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) as HTMLButtonElement | undefined;
 
-/** Click through talk lines, answering a question with `right` when it shows. */
-async function clearTalk(right?: string) {
-  for (let i = 0; i < 80; i++) {
+const ALL_RIGHT = [...Object.values(CLUES).map((c) => c.question), ...Object.values(TALKS).map((t) => t.question)].map((q) => q.options.find((o) => o.correct)!.text);
+
+/** Click through talk lines, answering any question right when it shows. */
+async function clearTalk() {
+  for (let i = 0; i < 120; i++) {
     await flush(2);
     const box = document.querySelector('.dialogue') as HTMLElement | null;
     if (!box) break;
-    const answer = right ? byText(right, box) : undefined;
+    const answer = [...box.querySelectorAll('button')].find((b) => ALL_RIGHT.includes(b.textContent?.replace(/^\d+\s*/, '').trim() ?? '') || ALL_RIGHT.some((t) => b.textContent?.includes(t))) as HTMLButtonElement | undefined;
     if (answer && !answer.disabled) answer.click();
     else box.click();
   }
   await flush(4);
 }
 
-const rightAnswer = (id: ClueId) => CLUES[id].question.options.find((o) => o.correct)!.text;
-
-describe('Lost City Quest test area (smoke test)', () => {
-  it('plays from the beach to Kilwa in 1331', async () => {
+describe('Lost City Quest half 1 (smoke test)', () => {
+  it('plays from the beach to the end of half 1', async () => {
     const host = document.createElement('div');
     document.body.append(host);
-    const area = startTestArea(host);
+    let saved: LcqSave | null = null;
+    const area = startGame(host, { onSave: (sv) => (saved = JSON.parse(JSON.stringify(sv))) });
     await flush();
     tick(2);
     // Make your explorer.
@@ -90,67 +94,143 @@ describe('Lost City Quest test area (smoke test)', () => {
       tick(3);
     };
     const spot = (id: string) => spotsFor().find((s) => s.id === id)!;
-    // The three beach clues.
-    for (const id of ['coral', 'lime', 'bowl'] as ClueId[]) {
-      goTo(spot(id).x, spot(id).z + 0.8);
+    const look = async (id: ClueId, dz = 0.8) => {
+      goTo(spot(id).x, spot(id).z + dz);
       expect(act.textContent).toBe(UI.action[id]);
       act.click();
-      await clearTalk(rightAnswer(id));
+      await flush();
+      // Digging: brush the layers away first.
+      for (let i = 0; i < 3 && document.querySelector('.lcq-dig'); i++) byText(UI.dig.brush)?.click();
+      byText('Look at it')?.click();
+      await clearTalk();
       expect(area.progress.clues).toContain(id);
-    }
-    // The tide chart: a high tide first, then 6 AM.
-    goTo(PLACES.tideBoard.x, PLACES.tideBoard.z + 1.1);
-    expect(act.textContent).toBe(UI.action.tide);
-    act.click();
-    await clearTalk();
-    expect(document.querySelector('.lcq-tide')).toBeTruthy();
-    byText('12 PM')!.click();
-    expect(area.progress.tideLow).toBe(false);
-    byText('6 AM')!.click();
+    };
+    const lens = document.querySelector('.lcq-lens-btn') as HTMLButtonElement;
+    const useLens = async () => {
+      lens.click();
+      tick(40, 0.1);
+      await clearTalk();
+    };
+    const setTide = async (id: 'tide' | 'tide2') => {
+      goTo(spot(id).x, spot(id).z + 0.5);
+      expect(act.textContent).toBe(UI.action[id]);
+      act.click();
+      await clearTalk();
+      byText('12 PM')!.click();
+      byText('6 AM')!.click();
+      byText(UI.tideClose)!.click();
+      await clearTalk();
+      tick(30);
+    };
+    const talkTo = async (id: string, at: { x: number; z: number }) => {
+      goTo(at.x, at.z + 1);
+      expect(act.textContent).toBe(UI.action[id]);
+      act.click();
+      await clearTalk();
+    };
+    const star = (a: AreaId) => area.progress.talks.includes(a);
+
+    // The beach.
+    for (const id of ['coral', 'lime', 'bowl'] as ClueId[]) await look(id);
+    await setTide('tide');
     expect(area.progress.tideLow).toBe(true);
-    byText(UI.tideClose)!.click();
-    await clearTalk();
-    tick(30);
-    // The reef.
     goTo(REEF.x - 0.5, REEF.z);
-    expect(act.textContent).toBe(UI.action.reef);
     act.click();
-    await clearTalk(rightAnswer('reef'));
+    await clearTalk();
     expect(area.progress.clues).toContain('reef');
-    // The dome clue and puzzle.
-    goTo(PLACES.domeRoom.x, PLACES.domeRoom.z + 0.6);
-    expect(act.textContent).toBe(UI.action.dome);
-    act.click();
-    await clearTalk(rightAnswer('dome'));
-    expect(document.querySelector('.lcq-dome')).toBeTruthy();
+    expect(star('beach')).toBe(true);
+
+    // The mosque, the dome and the Story Lens.
+    await look('dome', 0.6);
     const part = (id: string) => document.querySelector(`[data-part="${id}"]`) as HTMLButtonElement;
-    part('dome').click();
     part('room').click();
     part('arches').click();
     part('dome').click();
     byText('Done')!.click();
     await clearTalk();
-    expect(area.progress.domeSolved).toBe(true);
     expect(area.progress.hasLens).toBe(true);
-    // The Story Lens to 1331.
     tick(2);
-    const lens = document.querySelector('.lcq-lens-btn') as HTMLButtonElement;
-    expect(lens.hidden).toBe(false);
+    await useLens();
+    expect(area.progress.sawPast).toBe(true);
+    expect(document.querySelector('.lcq-year')!.textContent).toBe(UI.year.past);
+    await useLens();
+    expect(star('mosque')).toBe(true);
+    expect(area.progress.tools).toContain('trowel');
+
+    // The old town: two digs and the pole holes.
+    await look('coin');
+    await look('bead');
+    await look('poles', -0.8);
+    expect(document.querySelector('.lcq-year')!.textContent).toBe(UI.year.today);
+
+    // The market in 1331: trade coins for fish, fish for poles, poles for bowls.
+    goTo((TOWN.market.x0 + TOWN.market.x1) / 2, (TOWN.market.z0 + TOWN.market.z1) / 2);
+    await useLens();
+    await talkTo('amani', PLACES.amaniMarket);
+    expect(area.progress.bag).toBe('coins');
+    await talkTo('salim', PLACES.salim);
+    expect(area.progress.bag).toBe('coins');
+    await talkTo('rehema', PLACES.rehema);
+    await talkTo('juma', PLACES.juma);
+    await talkTo('salim', PLACES.salim);
+    expect(area.progress.bag).toBe('bowls');
+    await talkTo('amani', PLACES.amaniMarket);
+    expect(area.progress.tradeDone).toBe(true);
+
+    // Back to today: the trade map, then Dr. Zawadi's question.
     lens.click();
     tick(40, 0.1);
     await clearTalk();
-    expect(area.progress.sawPast).toBe(true);
-    expect(document.querySelector('.lcq-year')!.textContent).toBe(UI.year.past);
+    expect(document.querySelector('.lcq-match')).toBeTruthy();
+    for (const g of TRADE_MAP.goods) {
+      byText(g.label)!.click();
+      (document.querySelector(`.lcq-target[aria-label="${TRADE_MAP.places[g.from]}"]`) as HTMLButtonElement).click();
+    }
+    byText('Done')!.click();
+    await clearTalk();
+    expect(area.progress.tradeMapDone).toBe(true);
+    expect(star('town')).toBe(true);
+
+    // The palace road: the thicket, the tide by the cliff, the sea stair.
+    goTo(PLACES.zawadiThicket.x - 1, PLACES.zawadiThicket.z);
+    await clearTalk();
+    expect(area.progress.thicketSeen).toBe(true);
+    await setTide('tide2');
+    expect(area.progress.cliffLow).toBe(true);
+    goTo(PLACES.stairTop.x, PLACES.stairTop.z);
+    await clearTalk();
+    expect(area.progress.palaceIn).toBe(true);
+    expect(area.progress.tools).toContain('lantern');
+    expect(area.progress.clues).toContain('stair');
+
+    // The palace clues and the plan.
+    await look('pool');
+    await look('unfinished');
+    await look('store', 0.3);
+    await talkTo('zawadi', PLACES.zawadiPalace);
+    expect(document.querySelector('.lcq-match')).toBeTruthy();
+    const zones = ['stores', 'pool', 'court', 'stair'] as const;
+    zones.forEach((z, i) => {
+      byText(PLAN.zones[z].label)!.click();
+      (document.querySelectorAll('.lcq-target')[i] as HTMLButtonElement).click();
+    });
+    byText('Done')!.click();
+    await clearTalk();
+    expect(area.progress.planDone).toBe(true);
+
+    // The palace in 1331, then back to today for the last question.
+    goTo(51.5, -6);
+    await useLens();
+    expect(area.progress.palacePast).toBe(true);
+    await useLens();
+    expect(star('palace')).toBe(true);
     expect(document.querySelector('.lcq-done')).toBeTruthy();
     byText(UI.keepExploring)!.click();
     await flush();
-    // Amani is there to talk to in 1331.
-    goTo(PLACES.amani.x, PLACES.amani.z + 1);
-    expect(act.textContent).toBe(UI.action.amani);
-    // And the lens goes back to today.
-    lens.click();
-    tick(40, 0.1);
-    await clearTalk();
-    expect(document.querySelector('.lcq-year')!.textContent).toBe(UI.year.today);
+    expect(area.progress.tools).toContain('tideChart');
+    // Saved along the way, with all twelve stars.
+    expect(saved).not.toBeNull();
+    expect(saved!.progress.halfDoneSeen).toBe(true);
+    expect(saved!.progress.clues.length).toBe(12);
   });
 });

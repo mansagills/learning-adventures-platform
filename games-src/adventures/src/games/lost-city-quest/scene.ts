@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { mat, rand } from '../../kit/world/lowpoly/shapes';
 import { lensPiece } from './lens';
-import { BEACH_RUIN, groundHeight, HILL, MAX_X, MAX_Z, MIN_X, MIN_Z, MOSQUE, PLATFORM, REEF, ROCKS, SEA_HIGH, shoreZ, spotsFor, type ClueSpot, type Rect } from './island';
-import { brokenWall, C, column, coralBlock, dhow, flatRock, grassTuft, limeKiln, mangrove, palm, plasteredWall, reefCoral, roofDome, rubble, sherd, sparkle, tidePost, vault, wallRuns, type Piece } from './models';
+import { BEACH_RUIN, CLIFF, groundHeight, HEAD_X, HILL, MAX_X, MAX_Z, MIN_X, MIN_Z, MOSQUE, PALACE, palaceSegs, PLACES, PLATFORM, REEF, ROCKS, SEA_HIGH, shoreZ, spotsFor, STAIR, THICKET, TOWN, townSegs, type ClueSpot, type Rect, type Seg } from './island';
+import { blockPile, brokenWall, C, column, coralBlock, dhow, digMound, flatRock, grassTuft, limeKiln, mangrove, octPool, palm, plasteredWall, poleHoles, reefCoral, roofDome, rubble, scaffold, sherd, sparkle, stall, thornBush, tidePost, vault, wallRuns, type Piece } from './models';
 
 /**
  * Builds the test area's 3D world into a scene: the ground and the sea, the
@@ -24,8 +24,12 @@ export interface World {
   showTime(past: boolean): void;
   sparkles: Map<string, THREE.Object3D>;
   spots: ClueSpot[];
-  /** Roofs of 1331 and the area under each, hidden while the explorer is inside so the camera can see in. */
-  roofs: Array<{ area: Rect; obj: THREE.Object3D }>;
+  /** Roofs and the area under each, hidden while the explorer is inside so the camera can see in. `past` says which time the roof belongs to. */
+  roofs: Array<{ area: Rect; obj: THREE.Object3D; past: boolean }>;
+  /** The bushes over the palace road, hidden once Dr. Zawadi clears a way. */
+  thicket: THREE.Object3D[];
+  /** The dig mounds, by clue id (hidden once dug). */
+  mounds: Map<string, THREE.Object3D>;
   update(dt: number, t: number): void;
 }
 
@@ -37,8 +41,7 @@ interface Host {
 function ground(low: boolean): THREE.Mesh {
   const w = MAX_X - MIN_X + 40;
   const d = MAX_Z - MIN_Z + 40;
-  const seg = low ? 80 : 140;
-  const geo = new THREE.PlaneGeometry(w, d, seg, seg);
+  const geo = new THREE.PlaneGeometry(w, d, low ? 130 : 250, low ? 96 : 180);
   geo.rotateX(-Math.PI / 2);
   geo.translate((MIN_X + MAX_X) / 2, 0, (MIN_Z + MAX_Z) / 2);
   const pos = geo.getAttribute('position') as THREE.BufferAttribute;
@@ -54,13 +57,23 @@ function ground(low: boolean): THREE.Mesh {
     const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
     const z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
     const plat = MOSQUE.platform;
+    const pal = PALACE.outer;
+    const sd = shoreZ(x) - z;
     if (x >= plat.x0 && x <= plat.x1 && z >= plat.z0 && z <= plat.z1) col.set(0xd9cdb0);
+    else if (x >= pal.x0 && x <= pal.x1 && z >= pal.z0 && z <= pal.z1) col.set(0xcfc2a2);
+    else if (x >= STAIR.x0 && x <= STAIR.x3 && sd >= 1 && sd < 4) col.set(0xb9a880);
+    else if (x >= HEAD_X - 1 && sd >= -1 && sd < 4 && y > 0.15 && y < CLIFF - 0.15) col.set(0x9c8a6a);
+    else if (x >= HEAD_X - 1 && sd >= -1 && sd < 1) col.set(0x8f8466);
     else if (y < -0.02) col.set(C.wetSand);
     else if (y < 0.5) col.set(C.sand);
     else if (y < 0.85) col.set(C.sand).lerp(pick.set(C.grass), (y - 0.5) / 0.35);
     else col.set(C.grass);
-    // A worn path from the beach up to the mosque.
+    // A worn path from the beach up to the mosque, lanes in the town, and the road east to the palace.
     if (y > 0.2 && Math.abs(x - 0.6 * Math.sin(z * 0.2)) < 1.1 && z > -13 && z < 6) col.lerp(pick.set(0xd8c495), 0.7);
+    const mk = TOWN.market;
+    if (x >= mk.x0 && x <= mk.x1 && z >= mk.z0 && z <= mk.z1) col.lerp(pick.set(0xc9b98a), 0.45);
+    if (x > -14 && x < -8.5 && z > -24 && z < -14) col.lerp(pick.set(0xd8c495), 0.55);
+    if (x > 13 && x < 44 && Math.abs(z - (-7 + 1.2 * Math.sin(x * 0.15))) < 1.1) col.lerp(pick.set(0xd8c495), 0.6);
     const jitter = (rand(Math.floor(x * 7 + 1000) * 31 + Math.floor(z * 7 + 1000))() - 0.5) * 0.06;
     col.offsetHSL(0, 0, jitter);
     for (let k = 0; k < 3; k++) col.toArray(colors, (i + k) * 3);
@@ -159,7 +172,7 @@ function mosque(out: { ruin: Piece[]; built: Piece[] }, low: boolean, roofs: Wor
     }),
   );
   out.built.push(piece(roof, cx, cz, base + H, H + 3));
-  roofs.push({ area: m.hall, obj: roof });
+  roofs.push({ area: m.hall, obj: roof, past: true });
   // Today, a few weathered domes still stand on one corner.
   const oldRoof = new THREE.Group();
   for (const [x, z] of [
@@ -182,7 +195,7 @@ function mosque(out: { ruin: Piece[]; built: Piece[] }, low: boolean, roofs: Wor
   great.add(drum, roofDome(2.0, true));
   great.children[1].position.y = 0.34;
   out.built.push(piece(great, dc.x, dc.z, base + H + 0.4, H + 3));
-  roofs.push({ area: m.dome, obj: great });
+  roofs.push({ area: m.dome, obj: great, past: true });
   const broken = new THREE.Group();
   const shell = new THREE.Mesh(new THREE.SphereGeometry(2.0, 12, 5, 0, Math.PI * 0.9, 0, Math.PI / 2), mat(C.coralOld));
   shell.material = mat(C.coralOld);
@@ -217,7 +230,135 @@ function beachHouse(out: { ruin: Piece[]; built: Piece[] }, roofs: World['roofs'
     roof.add(pole);
   }
   out.built.push(piece(roof, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, base + 2.5, 3.2));
-  roofs.push({ area: r, obj: roof });
+  roofs.push({ area: r, obj: roof, past: true });
+}
+
+/** One straight wall as both today's ruin and the whole wall of 1331. */
+function segPieces(sg: Seg, baseY: number, height: number, ruinHeight: number, seed: number, out: { ruin: Piece[]; built: Piece[] }): void {
+  let n = 0;
+  for (const [a, b] of wallRuns(sg.from - sg.thick / 2, sg.to + sg.thick / 2, sg.gaps)) {
+    const len = b - a;
+    const mid = (a + b) / 2;
+    const x = sg.axis === 'x' ? mid : sg.at;
+    const z = sg.axis === 'x' ? sg.at : mid;
+    if (sg.low) {
+      // Never finished: bare coral blocks, a little higher in 1331 while the builders were at work.
+      out.built.push(piece(brokenWall(len, 1.1, sg.thick, sg.axis, seed + 50 + n), x, z, baseY, 1.6));
+      out.built.push(piece(scaffold(len, 2.2, sg.axis), x, z, baseY, 2.6));
+      out.ruin.push(piece(brokenWall(len, 0.6, sg.thick, sg.axis, seed + n), x, z, baseY, 1));
+    } else {
+      out.built.push(piece(plasteredWall(len, height, sg.thick, sg.axis), x, z, baseY, height + 0.6));
+      out.ruin.push(piece(brokenWall(len, ruinHeight, sg.thick, sg.axis, seed + n), x, z, baseY, ruinHeight + 0.4));
+    }
+    n++;
+  }
+}
+
+/** A flat roof of lime over mangrove poles, for a room in 1331. */
+function flatRoof(r: Rect, old = false): THREE.Group {
+  const g = new THREE.Group();
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(r.x1 - r.x0 + 0.5, 0.22, r.z1 - r.z0 + 0.5), mat(old ? C.coralOld : C.plasterShade));
+  slab.castShadow = true;
+  g.add(slab);
+  return g;
+}
+
+/** The old town: four houses around the market square, and the stalls of 1331. */
+function town(scene: THREE.Scene, out: { ruin: Piece[]; built: Piece[] }, roofs: World['roofs'], low: boolean): void {
+  const base = HILL - 0.02;
+  townSegs().forEach((sg, i) => {
+    // The north wall of the second house keeps its height today: it has the holes for the roof poles.
+    const poles = sg.axis === 'x' && sg.at === TOWN.houses[1].r.z0;
+    if (poles) {
+      const len = sg.to - sg.from + sg.thick;
+      const mid = (sg.from + sg.to) / 2;
+      const oldWall = new THREE.Group();
+      const block = new THREE.Mesh(new THREE.BoxGeometry(len, 2.5, sg.thick), mat(C.coralOld));
+      block.position.y = 1.25;
+      block.castShadow = !low;
+      block.receiveShadow = true;
+      oldWall.add(block);
+      const holes = poleHoles(len - 0.6, 'x', false);
+      holes.position.set(0, 2.05, sg.thick / 2 - 0.2);
+      oldWall.add(holes);
+      out.ruin.push(piece(oldWall, mid, sg.at, base, 3));
+      const newWall = plasteredWall(len, 2.6, sg.thick, 'x');
+      const ends = poleHoles(len - 0.6, 'x', true);
+      ends.position.set(0, 2.05, 0.3);
+      newWall.add(ends);
+      out.built.push(piece(newWall, mid, sg.at, base, 3.2));
+    } else segPieces(sg, base, 2.6, 1.3, 600 + i * 7, out);
+  });
+  for (const hse of TOWN.houses) {
+    const roof = flatRoof(hse.r);
+    out.built.push(piece(roof, (hse.r.x0 + hse.r.x1) / 2, (hse.r.z0 + hse.r.z1) / 2, base + 2.7, 3.2));
+    roofs.push({ area: hse.r, obj: roof, past: true });
+  }
+  // The market stalls of 1331.
+  const stalls: Array<[number, number, number, 'fish' | 'poles' | 'bowls' | 'cloth', number]> = [
+    [PLACES.rehema.x, PLACES.rehema.z - 1.3, C.teal, 'fish', 0],
+    [PLACES.juma.x, PLACES.juma.z + 1.4, C.yellow, 'poles', Math.PI],
+    [PLACES.salim.x, PLACES.salim.z - 1.3, C.purple, 'bowls', 0],
+    [-25.5, -20.8, C.red, 'cloth', Math.PI],
+  ];
+  stalls.forEach(([x, z, roof, goods, ry], i) => {
+    const st = stall(roof, goods, 700 + i);
+    st.rotation.y = ry;
+    out.built.push(piece(st, x, z, base, 2.4));
+  });
+  // Grass and a few fallen blocks in the square today.
+  for (const [x, z] of [
+    [-26, -22],
+    [-16, -21],
+  ])
+    out.ruin.push(piece(rubble(Math.round(-x * 13 - z), 0.9), x, z, base, 1.2));
+  void scene;
+}
+
+/** Husuni Kubwa: walls, storerooms with roofs, the pool, and the unfinished east wing. */
+function palace(out: { ruin: Piece[]; built: Piece[] }, roofs: World['roofs']): void {
+  const base = CLIFF;
+  palaceSegs().forEach((sg, i) => {
+    const outer = sg.thick >= 0.5;
+    segPieces(sg, base, outer ? 3.4 : 3.0, outer ? 2.0 : 1.9, 800 + i * 9, out);
+  });
+  // The storerooms keep part of their old vaulted roof today; in 1331 they have flat roofs.
+  const st = PALACE.stores;
+  const cx = (st.x0 + st.x1) / 2;
+  const cz = (st.z0 + st.z1) / 2;
+  const oldVaults = new THREE.Group();
+  const newVaults = new THREE.Group();
+  for (let i = 0; i < 5; i++) {
+    const x0 = i === 0 ? st.x0 : PALACE.dividers[i - 1];
+    const x1 = i === 4 ? st.x1 : PALACE.dividers[i];
+    const mid = (x0 + x1) / 2 - cx;
+    if (i !== 3) {
+      const v = vault(x1 - x0, 1.0, 'x', true);
+      v.position.set(mid, 0, 0);
+      oldVaults.add(v);
+    }
+    const nv = vault(x1 - x0, 1.0, 'x');
+    nv.position.set(mid, 0, 0);
+    newVaults.add(nv);
+  }
+  const oldSlab = new THREE.Mesh(new THREE.BoxGeometry(st.x1 - st.x0, 0.2, st.z1 - st.z0), mat(C.coralOld));
+  oldSlab.position.y = -0.1;
+  oldVaults.add(oldSlab);
+  const newSlab = new THREE.Mesh(new THREE.BoxGeometry(st.x1 - st.x0 + 0.4, 0.22, st.z1 - st.z0 + 0.4), mat(C.plasterShade));
+  newSlab.position.y = -0.1;
+  newVaults.add(newSlab);
+  out.ruin.push(piece(oldVaults, cx, cz, base + 1.95, 3));
+  out.built.push(piece(newVaults, cx, cz, base + 3.05, 4));
+  roofs.push({ area: st, obj: oldVaults, past: false });
+  roofs.push({ area: st, obj: newVaults, past: true });
+  // The pool: dry today, full in 1331.
+  const pl = PALACE.pool;
+  out.ruin.push(piece(octPool(pl.r, false), pl.x, pl.z, base - 0.02, 1));
+  out.built.push(piece(octPool(pl.r, true), pl.x, pl.z, base - 0.02, 1));
+  // Coral blocks waiting by the east wing in 1331.
+  out.built.push(piece(blockPile(910), 60, -2, base, 1));
+  out.built.push(piece(blockPile(911), 56, -7.6, base, 1));
+  out.ruin.push(piece(rubble(912, 1.1), 46, -1.5, base, 1.2));
 }
 
 export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
@@ -231,6 +372,8 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
   const roofs: World['roofs'] = [];
   mosque(pieces, low, roofs);
   beachHouse(pieces, roofs);
+  town(scene, pieces, roofs, low);
+  palace(pieces, roofs);
 
   // Palms along the top of the beach, mangroves at the water's edge on the west, grass up the hill.
   const r = rand(11);
@@ -260,6 +403,32 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
       scene.add(t);
     }
 
+  // Palms on the headland and around the town.
+  for (const [x, z, sd] of [
+    [42, -20, 1],
+    [66, -12, 2],
+    [64, 1, 3],
+    [41, -2, 4],
+    [-30, -9, 5],
+    [-11, -33, 6],
+    [-30.5, -26, 7],
+  ]) {
+    const p = palm(150 + sd, 3.8 + (sd % 3) * 0.5);
+    p.position.set(x, at(x, z), z);
+    scene.add(p);
+  }
+
+  // The thicket over the palace road.
+  const thicket: THREE.Object3D[] = [];
+  for (let z = MIN_Z + 1; z < shoreZ((THICKET.x0 + THICKET.x1) / 2); z += 1.3) {
+    const x = (THICKET.x0 + THICKET.x1) / 2 + Math.sin(z * 1.7) * 0.3;
+    const b = thornBush(1000 + Math.round(z * 10));
+    b.position.set(x, at(x, z), z);
+    b.scale.setScalar(z > -10 && z < -4 ? 1.2 : 1);
+    scene.add(b);
+    thicket.push(b);
+  }
+
   // The clue props.
   const spots = spotsFor();
   const spot = (id: string) => spots.find((s) => s.id === id)!;
@@ -273,6 +442,13 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
   place(limeKiln(), spot('lime').x, spot('lime').z);
   place(sherd(), spot('bowl').x, spot('bowl').z, 1.1);
   place(tidePost(), spot('tide').x, spot('tide').z - 0.6, 0);
+  place(tidePost(), spot('tide2').x, spot('tide2').z - 0.6, 0);
+  const mounds = new Map<string, THREE.Object3D>();
+  for (const id of ['coin', 'bead']) {
+    const m = digMound(id === 'coin' ? 31 : 32);
+    place(m, spot(id).x, spot(id).z, 0.6);
+    mounds.set(id, m);
+  }
   // The flat rocks out to the reef, and the reef itself.
   for (let i = 0; i <= 6; i++) {
     const t = i / 6;
@@ -302,6 +478,7 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
   for (const [x, z, ry, s] of [
     [-14, 22, 1.2, 1.4],
     [6, 24, -0.6, 1.6],
+    [54, 14, 0.4, 1.3],
   ]) {
     const d = dhow(s);
     d.rotation.y = ry;
@@ -314,9 +491,9 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
   // Sparkles over every clue.
   const sparkles = new Map<string, THREE.Object3D>();
   for (const s of spots) {
-    if (s.id === 'tide') continue;
+    if (s.id === 'tide' || s.id === 'tide2' || s.id === 'thicket') continue;
     const sp = sparkle();
-    sp.position.set(s.x, s.y + (s.id === 'dome' ? 0.6 : 0), s.z);
+    sp.position.set(s.x, s.y + (s.id === 'dome' ? 0.6 : s.id === 'poles' ? 1.4 : 0), s.z);
     scene.add(sp);
     sparkles.set(s.id, sp);
   }
@@ -344,6 +521,8 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
     spots,
     sparkles,
     roofs,
+    thicket,
+    mounds,
     showTime,
     applyLens(t, from, toPast, reduced) {
       const move = (p: Piece, k: number) => {

@@ -5,7 +5,7 @@ import { angleDiff, cameraRelative, canStand, facingOf, nearestSpot, newWalker, 
 import { stickValue } from '../src/kit/explore/stick';
 import { buildIsland, groundHeight, MOSQUE, PLACES, REEF, SEA_HIGH, SEA_LOW, setSea, spotsFor, walkable } from '../src/games/lost-city-quest/island';
 import { clock, reefOpen, seaAt, TIDE_TIMES, tideLevel, tideWord } from '../src/games/lost-city-quest/tide';
-import { lensDone, lensPiece, LENS_SECONDS } from '../src/games/lost-city-quest/lens';
+import { lensDone, lensPiece, LENS_REACH, LENS_SECONDS } from '../src/games/lost-city-quest/lens';
 import { addClue, clueOpen, domeSolved, newDomePuzzle, newProgress, nextStep, objective, pickDomePart } from '../src/games/lost-city-quest/progress';
 import { BEACH_CLUES, CLUES, DOME, DOME_STEPS, LINES, OBJECTIVES, UI } from '../src/games/lost-city-quest/content';
 import { buildWorld } from '../src/games/lost-city-quest/scene';
@@ -201,6 +201,8 @@ describe('Lost City Quest: the steps in order', () => {
     p.tideLow = true;
     expect(nextStep(p)).toBe('reef');
     addClue(p, 'reef');
+    expect(nextStep(p)).toBe('beachTalk');
+    p.talks.push('beach');
     expect(nextStep(p)).toBe('mosque');
     expect(clueOpen(p, 'dome')).toBe(true);
     addClue(p, 'dome');
@@ -209,7 +211,7 @@ describe('Lost City Quest: the steps in order', () => {
     p.hasLens = true;
     expect(nextStep(p)).toBe('lens');
     p.sawPast = true;
-    expect(nextStep(p)).toBe('done');
+    expect(nextStep(p)).toBe('mosqueTalk');
   });
 
   it('builds the Great Dome only in the right order', () => {
@@ -263,9 +265,14 @@ describe('Lost City Quest: the 3D pieces', () => {
       expect(badPoints(lp.scene)).toBe(0);
       expect(world.ruin.length).toBeGreaterThan(20);
       expect(world.built.length).toBeGreaterThan(20);
-      expect(world.sparkles.size).toBe(5);
+      expect(world.sparkles.size).toBe(12);
       expect(world.built.every((p) => !p.obj.visible)).toBe(true);
       world.applyLens(LENS_SECONDS + 1, { x: 0, z: 0 }, true, false);
+      // The sweep reaches everything nearby; farther places switch when it ends (showTime).
+      const near = (p: { x: number; z: number }) => Math.hypot(p.x, p.z) < LENS_REACH - 6;
+      expect(world.built.filter(near).every((p) => p.obj.visible && Math.abs(p.obj.position.y - p.baseY) < 1e-6)).toBe(true);
+      expect(world.ruin.filter(near).every((p) => !p.obj.visible)).toBe(true);
+      world.showTime(true);
       expect(world.built.every((p) => p.obj.visible && Math.abs(p.obj.position.y - p.baseY) < 1e-6)).toBe(true);
       expect(world.ruin.every((p) => !p.obj.visible)).toBe(true);
       world.showTime(false);

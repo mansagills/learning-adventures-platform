@@ -593,6 +593,30 @@ export const allGames: PlayableGame[] = [
     flag: 'game-african-kingdoms-builder',
   },
   {
+    slug: 'lost-city-quest',
+    title: 'Lost City Quest',
+    subject: 'history',
+    kind: 'game',
+    grades: '3–5',
+    difficulty: 'medium',
+    description:
+      'A 3D exploring adventure on Kilwa Kisiwani, the coral stone city off the coast of Tanzania: find clues like an archaeologist, solve puzzles, and use the Story Lens to see the town as it was in 1331.',
+    skills: [
+      'African History',
+      'How We Know the Past',
+      'Using Evidence',
+      'Trade and Geography',
+    ],
+    estimatedTime: '20–30 min a place',
+    htmlPath: '/games/play/lost-city-quest/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only lost-city-quest`.
+    thumbnail: '/games/thumbnails/lost-city-quest.jpg',
+    // In development (half 1 built, half 2 still to come): hidden until this
+    // Vercel Flag is on. Delete this line to publish. See docs/GAME_FLAGS.md.
+    flag: 'game-lost-city-quest',
+  },
+  {
     slug: 'seeds-of-genius',
     title: 'Seeds of Genius: George Washington Carver',
     subject: 'history',

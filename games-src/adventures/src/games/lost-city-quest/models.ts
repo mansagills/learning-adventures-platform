@@ -46,8 +46,8 @@ export const C = {
 export const SKINS = [0x5a3826, 0x6e452c, 0x8a5a3a, 0xa86f48, 0xc89068, 0xe0b48e];
 export const OUTFITS = [0x2a8f86, 0xd24d38, 0xf1b52e, 0x6d3f9e, 0x3f5f8a, 0x3f8f4e];
 export const PACKS = [0xb5582a, 0x2c5aa6, 0x3f8f4e, 0xf1b52e];
-export const HATS = ['sunhat', 'cap', 'wrap', 'none'] as const;
-export type Hat = (typeof HATS)[number] | 'kofia';
+export const HATS = ['sunhat', 'cap', 'wrap', 'kofia', 'none'] as const;
+export type Hat = (typeof HATS)[number];
 
 function shadowed(g: THREE.Object3D): void {
   g.traverse((o) => {
@@ -496,5 +496,116 @@ export function roofDome(r: number, bowls: boolean, old = false): THREE.Group {
 export function vault(len: number, r: number, axis: 'x' | 'z', old = false): THREE.Group {
   const b = new ModelBuilder();
   b.add(old ? C.coralOld : C.plaster, new THREE.CylinderGeometry(r, r, len, 10, 1, false, 0, Math.PI), { rz: Math.PI / 2, ry: axis === 'x' ? 0 : Math.PI / 2 });
+  return b.build();
+}
+
+// ── Half 1: the town, the market and the palace ─────────────────────────
+
+/** A low mound of sand where something is buried (a dig spot). */
+export function digMound(seed: number): THREE.Group {
+  const b = new ModelBuilder();
+  b.add(C.sand, wobble(new THREE.SphereGeometry(0.55, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0.08, seed), { sy: 0.35 });
+  b.add(C.wetSand, new THREE.CylinderGeometry(0.02, 0.02, 0.5, 4), { x: 0.5, y: 0.2, rz: 0.2 });
+  b.box(C.red, 0.12, 0.08, 0.01, { x: 0.52, y: 0.42, rz: 0.2 });
+  return b.build();
+}
+
+/** A market stall in 1331: four poles, a cloth roof and goods on a table. */
+export function stall(roof: number, goods: 'fish' | 'poles' | 'bowls' | 'cloth', seed: number): THREE.Group {
+  const b = new ModelBuilder();
+  const r = rand(seed);
+  for (const [x, z] of [
+    [-0.9, -0.6],
+    [0.9, -0.6],
+    [-0.9, 0.6],
+    [0.9, 0.6],
+  ])
+    b.cyl(C.wood, 0.05, 0.05, 1.9, 5, { x, z });
+  b.box(roof, 2.1, 0.06, 1.5, { y: 1.95, rx: 0.08 });
+  b.box(C.woodDark, 1.7, 0.08, 0.9, { y: 0.75 });
+  b.box(C.wood, 0.08, 0.75, 0.08, { x: -0.75, z: -0.35 }).box(C.wood, 0.08, 0.75, 0.08, { x: 0.75, z: 0.35 });
+  if (goods === 'fish')
+    for (let i = 0; i < 5; i++) b.add(0x9fb4c0, new THREE.ConeGeometry(0.07, 0.42, 5), { x: -0.6 + i * 0.3, y: 0.85, rz: Math.PI / 2, ry: (r() - 0.5) * 0.4 });
+  if (goods === 'poles') for (let i = 0; i < 6; i++) b.cyl(C.root, 0.045, 0.05, 2.4, 5, { x: -0.5 + i * 0.12, y: 0.95, z: 0.2, rz: Math.PI / 2 - 0.05 });
+  if (goods === 'bowls')
+    for (let i = 0; i < 4; i++) {
+      b.cyl(C.porcelain, 0.16, 0.09, 0.1, 10, { x: -0.55 + i * 0.36, y: 0.84 });
+      b.cyl(C.blue, 0.1, 0.1, 0.012, 10, { x: -0.55 + i * 0.36, y: 0.9 });
+    }
+  if (goods === 'cloth') for (let i = 0; i < 3; i++) b.box([C.red, C.yellow, C.teal][i], 0.4, 0.12, 0.6, { x: -0.5 + i * 0.5, y: 0.85 });
+  return b.build();
+}
+
+/** A sack or basket of goods carried in the market (shown in the explorer's hands). */
+export function carried(good: 'coins' | 'fish' | 'poles' | 'bowls'): THREE.Group {
+  const b = new ModelBuilder();
+  if (good === 'coins') b.add(C.rope, new THREE.SphereGeometry(0.09, 6, 4), { sy: 1.2 });
+  if (good === 'fish') b.add(0x9fb4c0, new THREE.ConeGeometry(0.07, 0.42, 5), { rz: Math.PI / 2 });
+  if (good === 'poles') for (let i = 0; i < 3; i++) b.cyl(C.root, 0.03, 0.035, 1.6, 5, { x: i * 0.07 - 0.07, rx: Math.PI / 2 });
+  if (good === 'bowls') {
+    b.cyl(C.porcelain, 0.16, 0.09, 0.18, 10);
+    b.cyl(C.blue, 0.1, 0.1, 0.012, 10, { y: 0.09 });
+  }
+  return b.build();
+}
+
+/** Square holes in a wall where mangrove poles once rested, and pole ends in 1331. */
+export function poleHoles(len: number, axis: 'x' | 'z', filled: boolean): THREE.Group {
+  const b = new ModelBuilder();
+  const n = Math.floor(len / 0.6);
+  for (let i = 0; i < n; i++) {
+    const c = -len / 2 + 0.3 + i * 0.6;
+    const at = axis === 'x' ? { x: c } : { z: c };
+    if (filled) b.cyl(C.root, 0.06, 0.06, 0.6, 6, { ...at, rx: axis === 'x' ? Math.PI / 2 : 0, rz: axis === 'z' ? Math.PI / 2 : 0 });
+    else b.box(C.ink, axis === 'x' ? 0.13 : 0.46, 0.13, axis === 'x' ? 0.46 : 0.13, at);
+  }
+  return b.build();
+}
+
+/** The eight-sided pool: a raised rim, steps, and water in 1331 (dry and grassy today). */
+export function octPool(r: number, full: boolean): THREE.Group {
+  const b = new ModelBuilder();
+  b.add(full ? C.plaster : C.coralOld, new THREE.CylinderGeometry(r + 0.25, r + 0.3, 0.6, 8), { y: 0.3, ry: Math.PI / 8 });
+  b.add(full ? 0x3aa6b9 : 0x8a8060, new THREE.CylinderGeometry(r - 0.02, r - 0.02, 0.1, 8), { y: full ? 0.5 : 0.1, ry: Math.PI / 8 });
+  if (!full) for (let i = 0; i < 5; i++) b.add(C.grassDark, new THREE.ConeGeometry(0.12, 0.3, 3), { x: Math.cos(i * 1.3) * r * 0.5, z: Math.sin(i * 1.3) * r * 0.5, y: 0.25 });
+  return b.build();
+}
+
+/** Scaffolding of poles and rope against an unfinished wall (1331). */
+export function scaffold(len: number, height: number, axis: 'x' | 'z'): THREE.Group {
+  const b = new ModelBuilder();
+  const n = Math.max(2, Math.round(len / 1.4));
+  for (let i = 0; i <= n; i++) {
+    const c = -len / 2 + (len / n) * i;
+    const at = axis === 'x' ? { x: c, z: 0.5 } : { z: c, x: 0.5 };
+    b.cyl(C.root, 0.04, 0.045, height, 5, { ...at, y: height / 2 });
+  }
+  for (const y of [height * 0.45, height * 0.9]) b.box(C.wood, axis === 'x' ? len : 0.08, 0.05, axis === 'x' ? 0.08 : len, { y, ...(axis === 'x' ? { z: 0.5 } : { x: 0.5 }) });
+  return b.build();
+}
+
+/** A thorny thicket bush over the palace road today. */
+export function thornBush(seed: number): THREE.Group {
+  const b = new ModelBuilder();
+  const r = rand(seed);
+  for (let i = 0; i < 4; i++)
+    b.add(i % 2 ? C.grassDark : C.mangrove, wobble(new THREE.IcosahedronGeometry(0.55 + r() * 0.3, 0), 0.12, seed + i), { x: (r() - 0.5) * 0.9, y: 0.45 + r() * 0.3, z: (r() - 0.5) * 0.9 });
+  return b.build();
+}
+
+/** A small lantern: the explorer carries it lit in the dark storerooms. */
+export function lantern(): THREE.Group {
+  const b = new ModelBuilder();
+  b.box(C.woodDark, 0.12, 0.02, 0.12, { y: 0.16 });
+  b.add(C.gold, new THREE.BoxGeometry(0.09, 0.12, 0.09), { y: 0.09 });
+  b.box(C.woodDark, 0.12, 0.02, 0.12);
+  return b.build();
+}
+
+/** A pile of fresh-cut coral blocks for building (1331). */
+export function blockPile(seed: number): THREE.Group {
+  const b = new ModelBuilder();
+  const r = rand(seed);
+  for (let i = 0; i < 6; i++) b.box(C.plasterShade, 0.4, 0.22, 0.3, { x: (i % 3) * 0.42 - 0.42, y: 0.11 + Math.floor(i / 3) * 0.22, z: (r() - 0.5) * 0.1, ry: (r() - 0.5) * 0.2 });
   return b.build();
 }

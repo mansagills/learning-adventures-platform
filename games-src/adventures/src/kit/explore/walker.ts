@@ -129,7 +129,7 @@ export function routeTo(w: Walker, world: WalkWorld, target: { x: number; z: num
   const from = toGrid(world, w.x, w.z);
   const to = toGrid(world, target.x, target.z);
   // Plan on cells the walker's whole footprint fits in, so routes keep clear of walls and corners.
-  const path = findPath(roomyGrid(world, DEFAULT_WALK.radius), { x: from.gx, y: from.gy }, { x: to.gx, y: to.gy });
+  const path = findPath(roomyGrid(world, DEFAULT_WALK.radius), { x: from.gx, y: from.gy }, { x: to.gx, y: to.gy }, { maxNodes: 30000 });
   if (!path || !path.length) {
     w.route = null;
     return false;

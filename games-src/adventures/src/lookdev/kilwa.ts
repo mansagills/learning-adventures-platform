@@ -13,11 +13,16 @@ import { amani, DEFAULT_LOOK, dhow, explorer, kasa, mason, townsfolk, zawadi } f
 import { startTestArea, type TestArea } from '../games/lost-city-quest/play';
 
 /**
- * The Lost City Quest test area and look preview (not shipped; open with
- * `npx vite --port 5179` at /lookdev/kilwa/):
- *   #play          the whole test area from the start: make your explorer, the beach clues, the tide, the reef, the mosque, the dome and the Story Lens
+ * The Lost City Quest look preview (not shipped; open with
+ * `npx vite --port 5179` at /lookdev/kilwa/). The real game is at
+ * /lost-city-quest/, with its title screen and saving.
+ *   #play          half 1 from the start: make your explorer, the beach, the mosque, the town and the palace
  *   #play-mosque   start at the mosque with the beach done
  *   #play-1331     start at the mosque in 1331
+ *   #play-town     start in the old town with the trowel
+ *   #play-market   start in the market square, ready for the Story Lens
+ *   #play-palace   start on the palace road, at the thicket
+ *   #play-palace-1331  start inside the palace in 1331
  *   #cast          the cast
  * Flags: -low is the low-detail mode, -quick skips the explorer card and the opening talk.
  */
@@ -26,6 +31,10 @@ const PAGES: Array<[string, string]> = [
   ['play', 'Test area from the start'],
   ['play-mosque', 'Start at the Great Mosque'],
   ['play-1331', 'The mosque in 1331'],
+  ['play-town', 'Start in the old town'],
+  ['play-market', 'Start in the market'],
+  ['play-palace', 'Start on the palace road'],
+  ['play-palace-1331', 'The palace in 1331'],
   ['cast', 'The cast'],
 ];
 
@@ -113,10 +122,11 @@ function showCast(): void {
 
 if (view === 'cast') showCast();
 else {
+  const startAt = flags.has('palace') ? 'palace' : flags.has('market') ? 'market' : flags.has('town') ? 'town' : flags.has('mosque') || flags.has('1331') ? 'mosque' : 'beach';
   const area = startTestArea(app, {
     low: flags.has('low'),
     quick: flags.has('quick'),
-    startAt: flags.has('mosque') || flags.has('1331') ? 'mosque' : 'beach',
+    startAt,
     past: flags.has('1331'),
   });
   nav(app.querySelector('.lcq-ui') as HTMLElement);
