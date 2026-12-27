@@ -1,4 +1,5 @@
 import type { CaseDef } from './case';
+import { CAST_LINES } from './cast';
 
 /**
  * Case 1, the Harlem test slice: Lenox Avenue near 135th Street, Monday,
@@ -165,24 +166,11 @@ export const WORDS = {
   title: 'Time Thief Mystery',
   subtitle: 'Case 1: Harlem, February 1926',
   intro: [
-    'Someone is changing history! Step through a rift with Tobi, Imani and Kenji to a snowy street in Harlem in 1926.',
+    CAST_LINES.intro,
     'Talk to people, save the facts they tell you, and check them against what is written down. One fact has been changed. Can you find it, and prove it?',
     'This is a test slice: one block of the street and one case.',
   ],
   date: 'Harlem, New York · Monday, February 8, 1926',
-  campus: [
-    { who: 'spark', text: "Logged. The Black History Month board in the hall changed again. Probably nothing." },
-    { who: 'imani', text: 'Wait. Look first. There is a black and white feather under the board.' },
-    { who: 'kenji', text: 'Shh. Do you hear that? It sounds like a bird... and a clock.' },
-    { who: 'spark', text: 'Definitely something. The Rift Gate reads: Harlem, New York. Monday, February 8, 1926.' },
-    { who: 'tobi', text: 'Coats on over the Rift Suits, everybody. It is February. It will be snowing.' },
-  ],
-  arrive: [
-    { who: 'spark', text: 'We made it. This week is the very first Negro History Week. In 1926 it was called that. Today we call it Black History Month, and it lasts the whole month.' },
-    { who: 'spark', text: 'Someone here is not who they seem. I think a rift magpie came through and changed a fact.' },
-    { who: 'tobi', text: "Don't guess. Read the clues. Let's talk to people and save what they tell us." },
-    { who: 'imani', text: 'And we check every fact against something written down. My lens can tell us if they match.' },
-  ],
   hint: {
     talk: 'Talk to the people on the street. Tap Save when someone tells you a fact.',
     read: 'Look for things that are written down: a letter, a poster, a calendar, a flyer, a book. Walk up to one and read it.',

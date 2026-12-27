@@ -3,12 +3,13 @@ import { LowpolyRenderer, type Lighting } from '../../kit/render/lowpolyRenderer
 import { settings } from '../../kit/systems/settings';
 import { mat } from '../../kit/world/lowpoly/shapes';
 import { h } from '../../kit/ui/dom';
-import { building, C, figure, imani, kenji, lamp, magpie, newsstand, paperSheet, PEOPLE_LOOKS, riftSeam, sign, snowHeap, stride, tobi, type Figure, type Magpie } from './models';
+import { CAST } from './cast';
+import { building, C, figure, lamp, magpie, newsstand, paperSheet, PEOPLE_LOOKS, riftSeam, sign, snowHeap, stride, type Figure, type Magpie } from './models';
 
 /**
  * The 3D street of the Harlem test slice: one block of Lenox Avenue near
- * 135th Street on a snowy February afternoon. Tobi walks it, with Imani and
- * Kenji following; the camera follows from behind and above.
+ * 135th Street on a snowy February afternoon. The lead detective walks it,
+ * with the other two following (cast.ts says who they are); the camera follows from behind and above.
  *
  * Controls: WASD or the arrow keys walk (relative to the camera), Q and E
  * turn the camera, a drag turns it too, and a tap or click on the ground
@@ -38,7 +39,7 @@ export interface Spot {
 }
 
 export interface StreetHooks {
-  /** Called when Tobi arrives at a spot that was tapped. */
+  /** Called when the lead detective arrives at a spot that was tapped. */
   arrive(spot: Spot): void;
   /** Called when the spot in reach changes (null when none). */
   focus(spot: Spot | null): void;
@@ -66,7 +67,7 @@ export const PLACES = {
   } as Record<string, { x: number; y: number; z: number; face: number; w: number; h: number; color: number }>,
 };
 
-/** The area Tobi can walk in: the road and both sidewalks. */
+/** The area the detectives can walk in: the road and both sidewalks. */
 export const BOUNDS = { x0: -19.5, x1: 19.5, z0: -5.9, z1: 5.9 };
 
 /** Round things in the way (lamps, the newsstand), as circles on the ground. */
@@ -109,7 +110,7 @@ export class Street {
   private seam: THREE.Mesh | null = null;
   private glint: Magpie | null = null;
   private glintT = -1;
-  /** While true (a talk or a dialog is open), Tobi stands still. */
+  /** While true (a talk or a dialog is open), the detectives stand still. */
   paused = true;
 
   constructor(
@@ -121,8 +122,8 @@ export class Street {
     this.labelLayer = h('div', { class: 'ttm-labels', 'aria-hidden': 'true' });
     host.append(this.labelLayer);
     this.buildStreet();
-    this.player = tobi();
-    this.followers = [imani(), kenji()];
+    this.player = figure(CAST.lead.look);
+    this.followers = [figure(CAST.looker.look), figure(CAST.keeper.look)];
     const s = PLACES.start;
     this.player.group.position.set(s.x, 0, s.z);
     this.player.group.rotation.y = -Math.PI / 2;
@@ -289,7 +290,7 @@ export class Street {
     this.chips.set(`${spot.kind}:${spot.id}`, chip);
   }
 
-  /** Where Tobi is now. */
+  /** Where the lead detective is now. */
   get playerPos(): THREE.Vector3 {
     return this.player.group.position;
   }
@@ -299,7 +300,7 @@ export class Street {
     this.target = { x: spot.pos.x, z: spot.pos.z, spot };
   }
 
-  /** Put Tobi right next to a spot (used by tests and the tester tools). */
+  /** Put the lead detective right next to a spot (used by tests and the tester tools). */
   jumpTo(spot: Spot): void {
     const p = clampToStreet({ x: spot.pos.x + (spot.kind === 'source' ? 0 : 0.9), z: spot.pos.z + (spot.pos.z > 0 ? -0.9 : 0.9) });
     this.player.group.position.set(p.x, 0, p.z);
@@ -451,7 +452,7 @@ export class Street {
     // Sidewalks are a step up from the road.
     p.y = Math.abs(p.z) > 3.2 ? 0.12 : 0;
     stride(this.player, t, this.walking);
-    // Imani and Kenji follow a little behind.
+    // The other two follow a little behind.
     this.followers.forEach((fl, i) => {
       const back = this.player.group.rotation.y + Math.PI + (i ? -0.55 : 0.55);
       const gx = p.x + Math.sin(back) * (1.1 + i * 0.35);
@@ -486,7 +487,7 @@ export class Street {
       this.focused = best;
       this.hooks.focus(best);
     }
-    // People turn to look at Tobi when he comes close.
+    // People turn to look at the detectives when they come close.
     for (const [id, f] of this.figures) {
       const home = PLACES.people[id];
       const d = Math.hypot(home.x - p.x, home.z - p.z);

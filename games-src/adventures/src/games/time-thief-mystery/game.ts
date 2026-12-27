@@ -13,7 +13,8 @@ import { portrait } from '../../kit/world/lowpoly/portrait';
 import { check, fact, factsSaid, huddle, makeSetup, person, saidBy, source, starsFor, type Setup, type Verdict } from './case';
 import { HARLEM, LINES, sighting, WORDS } from './content';
 import { GROWNUPS } from './guide';
-import { figure, imani, kenji, magpie, PEOPLE_LOOKS, spark, tobi } from './models';
+import { CAST, CAST_LINES, type CastLine, type CastRole } from './cast';
+import { figure, magpie, PEOPLE_LOOKS } from './models';
 import { SOLVED_SONG, STREET_SONG } from './music';
 import { newPlay, store, type CaseSave } from './save';
 import { Street, type Spot } from './scene';
@@ -26,7 +27,7 @@ import { Street, type Spot } from './scene';
  */
 
 type Mode = 'title' | 'play' | 'busy' | 'done';
-type SpeakerId = 'tobi' | 'imani' | 'kenji' | 'spark' | 'glint' | 'banks' | 'whitfield' | 'ortiz' | 'pearl' | 'silas';
+type SpeakerId = CastRole | 'glint' | 'banks' | 'whitfield' | 'ortiz' | 'pearl' | 'silas';
 
 const WHERE: Record<string, string> = {
   banks: 'by the School Hall',
@@ -48,6 +49,8 @@ declare global {
     };
   }
 }
+
+const castSpeakers = (make: (r: CastRole) => Speaker): Record<CastRole, Speaker> => ({ lead: make('lead'), looker: make('looker'), keeper: make('keeper'), guide: make('guide') });
 
 export const checkKey = (f: string, s: string) => `${f}|${s}`;
 
@@ -82,10 +85,10 @@ export class Game {
     const adult = (id: string) => pic(id, () => figure(PEOPLE_LOOKS[id]).group, 1.14, 2.1);
     const p = (id: string) => person(HARLEM, id);
     this.speakers = {
-      tobi: who('Tobi', 'The Asker', pic('tobi', () => tobi().group, 0.98, 1.8), 200),
-      imani: who('Imani', 'The Looker', pic('imani', () => imani().group, 0.92, 1.7), 300),
-      kenji: who('Kenji', 'The Listener', pic('kenji', () => kenji().group, 0.86, 1.6), 330),
-      spark: who('S.P.A.R.K.', 'Spark Bot', pic('spark', () => spark(), 0.3, 1.3), 520),
+      ...castSpeakers((r) => {
+        const c = CAST[r];
+        return who(c.name, c.role, pic(r, () => figure(c.look).group, c.portrait.height, c.portrait.distance), c.voice);
+      }),
       glint: who('Glint', 'Rift magpie', pic('glint', () => magpie().group, 0.45, 1.4), 600),
       banks: who(p('banks').name, p('banks').role, adult('banks'), 230),
       whitfield: who(p('whitfield').name, p('whitfield').role, adult('whitfield'), 150),
@@ -193,7 +196,7 @@ export class Game {
       await this.opening();
       this.save.openingSeen = true;
       this.persist();
-    } else await this.talk.say(this.speakers.spark, 'Welcome back, detectives. Someone on this street is not who they seem.');
+    } else await this.say(CAST_LINES.welcomeBack);
     this.talk.end();
     this.setMode('play');
   }
@@ -204,14 +207,19 @@ export class Game {
     for (const f of this.street.figures.values()) f.group.visible = true;
   }
 
+  /** One line from a detective or their guide. */
+  private say(l: CastLine): Promise<void> {
+    return this.talk.say(this.speakers[l.who], l.text);
+  }
+
   private async opening(): Promise<void> {
     const card = h('div', { class: 'ttm-scene-card', role: 'status' }, h('b', { text: 'On campus' }), h('span', { text: 'The Academy, today' }));
     this.host.append(card);
-    for (const l of WORDS.campus) await this.talk.say(this.speakers[l.who as SpeakerId], l.text);
+    for (const l of CAST_LINES.campus) await this.say(l);
     card.querySelector('b')!.textContent = 'Through the rift';
     card.querySelector('span')!.textContent = WORDS.date;
     audio.levelUp();
-    for (const l of WORDS.arrive) await this.talk.say(this.speakers[l.who as SpeakerId], l.text);
+    for (const l of CAST_LINES.arrive) await this.say(l);
     card.remove();
   }
 
@@ -511,7 +519,7 @@ export class Game {
           );
         }
       } else {
-        content.append(h('p', { class: 'ttm-by', text: "Kenji's headphones: everything people have told you, to listen back to." }));
+        content.append(h('p', { class: 'ttm-by', text: CAST_LINES.peopleTab }));
         for (const pp of HARLEM.people) {
           const talked = this.save.talked.includes(pp.id);
           const said = factsSaid(HARLEM, this.setup, pp.id).filter((f) => this.save.saved.includes(f));
@@ -532,7 +540,7 @@ export class Game {
     const root = h(
       'div',
       { class: 'panel modal ttm-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ttm-book-title' },
-      h('header', {}, h('h2', { id: 'ttm-book-title', text: "Tobi's Case Book" }), h('button', { class: 'btn small', type: 'button', text: 'Close (Esc)', 'data-autofocus': true, onclick: () => modal.close() })),
+      h('header', {}, h('h2', { id: 'ttm-book-title', text: CAST_LINES.caseBookTitle }), h('button', { class: 'btn small', type: 'button', text: 'Close (Esc)', 'data-autofocus': true, onclick: () => modal.close() })),
       h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Case Book' }, ...tabBtns),
       content,
     );
@@ -566,7 +574,7 @@ export class Game {
     if (this.mode !== 'play') return;
     this.setMode('busy');
     audio.hint();
-    await this.talk.say(this.speakers.spark, this.hintText());
+    await this.talk.say(this.speakers[CAST_LINES.hintGiver], this.hintText());
     this.talk.end();
     this.setMode('play');
   }
@@ -643,11 +651,11 @@ export class Game {
     if (r.why === 'fact-true') {
       const by = saidBy(HARLEM, this.setup, pick.fact)!;
       await this.talk.say(this.speakers[by as SpeakerId], WORDS.huddle.factTrue(person(HARLEM, by).name, r.backer ? source(HARLEM, r.backer).name : undefined));
-      await this.talk.say(this.speakers.spark, 'That fact checks out. Look for a fact that does not match a source. A red Truth Lens result is the clue.');
-    } else if (r.why === 'source-agrees') await this.talk.say(this.speakers.imani, WORDS.huddle.sourceAgrees);
-    else if (r.why === 'source-silent') await this.talk.say(this.speakers.imani, WORDS.huddle.sourceSilent);
+      await this.say(CAST_LINES.huddle.factTrue);
+    } else if (r.why === 'source-agrees') await this.talk.say(this.speakers[CAST_LINES.huddle.sourceWho], WORDS.huddle.sourceAgrees);
+    else if (r.why === 'source-silent') await this.talk.say(this.speakers[CAST_LINES.huddle.sourceWho], WORDS.huddle.sourceSilent);
     else await this.talk.say(this.speakers[pick.person as SpeakerId], WORDS.huddle.wrongPerson(person(HARLEM, pick.person).name));
-    await this.talk.say(this.speakers.tobi, "Don't guess. Read the clues. We can call the Huddle again when we're ready.");
+    await this.say(CAST_LINES.huddle.tryAgain);
     this.talk.end();
     this.setMode('play');
   }
@@ -655,12 +663,13 @@ export class Game {
   private async solve(): Promise<void> {
     const changed = fact(HARLEM, this.setup.change);
     audio.levelUp();
-    await this.talk.say(this.speakers.tobi, `It was this fact: "${changed.text}" The ${source(HARLEM, HARLEM.sources.find((s) => check(HARLEM, changed.id, s.id) === 'mismatch')!.id).name} proves it.`);
+    const proof = source(HARLEM, HARLEM.sources.find((s) => check(HARLEM, changed.id, s.id) === 'mismatch')!.id).name;
+    await this.talk.say(this.speakers[CAST_LINES.solve.caseWho], CAST_LINES.solve.caseText(changed.text, proof));
     this.talk.end();
     this.street?.revealGlint(this.setup.glint);
     await wait(settings.reducedMotion ? 200 : 900);
     await this.talk.say(this.speakers.glint, WORDS.glint);
-    await this.talk.say(this.speakers.spark, `The true fact: ${changed.truth}`);
+    await this.talk.say(this.speakers[CAST_LINES.solve.truthWho], CAST_LINES.solve.truthText(changed.truth ?? ''));
     this.talk.end();
     this.street?.glintFliesHome();
     const changedChecks = HARLEM.sources.filter((s) => checkKey(changed.id, s.id) in this.save.checks).length;

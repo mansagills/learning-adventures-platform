@@ -1,4 +1,5 @@
 import type { GrownupsContent } from '../../kit/ui/grownups';
+import { CAST_LINES } from './cast';
 
 /** The For grown-ups page: what the case teaches, the standards, talking points and sources. */
 export const GROWNUPS: GrownupsContent = {
@@ -31,7 +32,7 @@ export const GROWNUPS: GrownupsContent = {
   simplifies: [
     'The townspeople and visitors are made up. Real people, like Carter G. Woodson and Langston Hughes, appear only through what they really made.',
     'The letter, poster, calendar and flyer are remade for the game, based on what the Association and the library really sent out and put up. Their exact wording is not a copy of a real document.',
-    'Glint, the rift magpie, comes from the Learning Adventures Rift Crew stories. In real life, mistakes in history usually come from rumors and mix-ups, which is why checking sources matters.',
+    'Glint, the rift magpie, is made up for the game. In real life, mistakes in history usually come from rumors and mix-ups, which is why checking sources matters.',
   ],
   sources: [
     { name: 'NMAAHC: Celebrating Black History Month', url: 'https://nmaahc.si.edu/blog-post/celebrating-black-history-month' },
@@ -43,5 +44,5 @@ export const GROWNUPS: GrownupsContent = {
     { name: 'Poets.org: Contemporary criticism of The Weary Blues', url: 'https://poets.org/text/contemporary-criticism-weary-blues' },
     { name: 'African American Poetry: A Digital Anthology, The Weary Blues (1926)', url: 'https://scalar.lehigh.edu/african-american-poetry-a-digital-anthology/the-weary-blues-by-langston-hughes-1926' },
   ],
-  credits: ['Made for Learning Adventures. Characters, street, models and music made for the game, in code. Tobi, Imani, Kenji and S.P.A.R.K. are from the Rift Crew stories.'],
+  credits: ['Made for Learning Adventures. Characters, street, models and music made for the game, in code.', CAST_LINES.credits],
 };

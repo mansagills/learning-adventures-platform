@@ -115,3 +115,18 @@ describe('Time Thief Mystery: saving', () => {
     expect(n.seed).toBe(9);
   });
 });
+
+describe('Time Thief Mystery: the cast', () => {
+  it('keeps every detective and guide line pointing at a cast member', async () => {
+    const { CAST, CAST_LINES } = await import('../src/games/time-thief-mystery/cast');
+    const roles = new Set(Object.keys(CAST));
+    expect([...roles].sort()).toEqual(['guide', 'keeper', 'lead', 'looker']);
+    const lines = [...CAST_LINES.campus, ...CAST_LINES.arrive, CAST_LINES.welcomeBack, CAST_LINES.huddle.factTrue, CAST_LINES.huddle.tryAgain];
+    for (const l of lines) {
+      expect(roles.has(l.who)).toBe(true);
+      expect(l.text.length).toBeGreaterThan(0);
+    }
+    for (const r of [CAST_LINES.hintGiver, CAST_LINES.huddle.sourceWho, CAST_LINES.solve.caseWho, CAST_LINES.solve.truthWho]) expect(roles.has(r)).toBe(true);
+    for (const c of Object.values(CAST)) expect(c.name.length).toBeGreaterThan(0);
+  });
+});

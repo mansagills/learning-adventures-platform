@@ -4,8 +4,9 @@ import { ModelBuilder, mat, rand, wobble } from '../../kit/world/lowpoly/shapes'
 /**
  * The 3D models of Time Thief Mystery, built in code from simple shapes in
  * the low-poly style of Kingdom Builders and Rock Cycle Racing: people in
- * 1920s winter coats, the three Rift Crew travelers, S.P.A.R.K., Glint the
- * rift magpie, and the buildings and props of a snowy Harlem street.
+ * 1920s winter coats, the travelers and their guide (their looks live in
+ * cast.ts), Glint the rift magpie, and the buildings and props of a snowy
+ * Harlem street.
  */
 
 export const C = {
@@ -44,7 +45,7 @@ function shadowed<T extends THREE.Object3D>(g: T): T {
 // ── People ────────────────────────────────────────────────────────────────
 
 export type Hat = 'none' | 'cloche' | 'fedora' | 'cap' | 'knit';
-export type Hair = 'short' | 'twists' | 'puffs' | 'straight' | 'bun' | 'bald';
+export type Hair = 'short' | 'twists' | 'puffs' | 'straight' | 'bun' | 'bald' | 'fade' | 'long' | 'bob';
 
 export interface PersonLook {
   skin: number;
@@ -58,7 +59,11 @@ export interface PersonLook {
   /** Skirt instead of trousers (a long coat over it either way). */
   skirt?: boolean;
   /** Something they hold or wear that sets them apart. */
-  prop?: 'notebook' | 'lens' | 'headphones' | 'books' | 'comb' | 'papers' | 'suitcase' | 'umbrella' | 'none';
+  prop?: 'notebook' | 'lens' | 'headphones' | 'books' | 'comb' | 'papers' | 'suitcase' | 'umbrella' | 'spoons' | 'watch' | 'none';
+  /** Round glasses, in this frame color. */
+  glasses?: number;
+  /** A small clip in the hair, in this color (with long hair). */
+  clip?: number;
   /** A narrow stripe of a second color at the cuffs (the Rift Suit showing under a coat). */
   cuffs?: number;
   scale?: number;
@@ -100,6 +105,19 @@ export function figure(look: PersonLook): Figure {
   }
   if (look.hair === 'straight') b.box(hair, 0.06, 0.06, 0.04, { y: 1.13, z: -0.06, rx: 0.5 });
   if (look.hair === 'bun') b.ball(hair, 0.08, 1, { y: 1.06, z: -0.14 });
+  if (look.hair === 'fade') b.box(hair, 0.2, 0.12, 0.2, { y: 1.15, z: -0.01 });
+  if (look.hair === 'long') {
+    b.box(hair, 0.3, 0.32, 0.08, { y: 0.88, z: -0.11 });
+    if (look.clip) b.box(look.clip, 0.07, 0.03, 0.02, { x: 0.1, y: 1.08, z: -0.14, rz: 0.4 });
+  }
+  if (look.hair === 'bob') {
+    b.box(hair, 0.34, 0.16, 0.26, { y: 0.93, z: -0.03 });
+    b.box(hair, 0.24, 0.04, 0.03, { y: 1.07, z: 0.14 });
+  }
+  if (look.glasses !== undefined) {
+    b.add(look.glasses, new THREE.TorusGeometry(0.04, 0.01, 4, 10), { x: -0.055, y: 0.99, z: 0.152 });
+    b.add(look.glasses, new THREE.TorusGeometry(0.04, 0.01, 4, 10), { x: 0.055, y: 0.99, z: 0.152 });
+  }
   const hc = look.hatColor ?? 0x3a3330;
   if (look.hat === 'cloche') {
     b.add(hc, new THREE.SphereGeometry(0.18, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), { y: 1.0 });
@@ -131,6 +149,8 @@ export function figure(look: PersonLook): Figure {
   if (look.prop === 'books') b.box(0x8a3a2a, 0.22, 0.06, 0.16, { x: 0.02, y: 0.44, z: 0.26 }).box(0x2f5fa8, 0.2, 0.05, 0.15, { x: 0.02, y: 0.5, z: 0.26 });
   if (look.prop === 'papers') b.box(C.paper, 0.2, 0.14, 0.12, { x: -0.22, y: 0.36, z: 0.05 });
   if (look.prop === 'suitcase') b.box(0x7a5230, 0.32, 0.22, 0.1, { x: 0.34, y: 0.02 }).box(C.ink, 0.1, 0.03, 0.03, { x: 0.34, y: 0.25 });
+  if (look.prop === 'spoons') for (let i = 0; i < 3; i++) b.box(0xc8ccd2, 0.03, 0.1, 0.015, { x: -0.16 + i * 0.03, y: 0.36, z: 0.24, rz: (i - 1) * 0.3 });
+  if (look.prop === 'watch') b.add(0xc9a03a, new THREE.CylinderGeometry(0.05, 0.05, 0.02, 10), { x: -0.12, y: 0.5, z: 0.24, rx: Math.PI / 2 });
   if (look.prop === 'umbrella') b.cyl(C.ink, 0.012, 0.012, 0.8, 4, { x: 0.3, y: 0.02 });
   group.add(b.build());
 
@@ -148,7 +168,7 @@ export function figure(look: PersonLook): Figure {
   const armR = limb(look.coat, 0.085, 0.34, 0.085, (l) => {
     if (cuff) l.box(cuff, 0.09, 0.04, 0.09, { y: -0.36 });
     l.box(s, 0.07, 0.07, 0.07, { y: -0.41 });
-    if (look.prop === 'notebook') l.box(0x6b3fa0, 0.14, 0.18, 0.03, { y: -0.5, z: 0.05 }).box(C.white, 0.05, 0.08, 0.005, { y: -0.47, z: 0.067 });
+    if (look.prop === 'notebook') l.box(0xe9e4d6, 0.14, 0.18, 0.03, { y: -0.5, z: 0.05 }).box(C.red, 0.015, 0.12, 0.015, { x: 0.05, y: -0.48, z: 0.07 });
     if (look.prop === 'comb') l.box(C.ink, 0.03, 0.14, 0.02, { y: -0.5, z: 0.05 });
   });
   armL.position.set(-0.24, 0.74, 0);
@@ -172,12 +192,7 @@ export function stride(f: Figure, t: number, amount: number): void {
   if (f.arms[1].rotation.x > -0.5) f.arms[1].rotation.x = a * 0.8;
 }
 
-const SKIN = { tobi: 0x5a3622, imani: 0x8a5a3a, kenji: 0xe8c3a0, banks: 0x6e4630, whitfield: 0x4e3020, ortiz: 0xa8754e, pearl: 0x9a6844, silas: 0x5e3c28 };
-
-/** The three travelers, with their Rift Suit colors showing at the cuffs. */
-export const tobi = () => figure({ skin: SKIN.tobi, coat: 0x5b3a8c, pants: 0x1e1e24, hat: 'none', hair: 'twists', scarf: 0xf2c232, prop: 'notebook', cuffs: 0x7d4fc0, scale: 0.86 });
-export const imani = () => figure({ skin: SKIN.imani, coat: 0xe2683e, pants: 0x6b3fa0, hat: 'none', hair: 'puffs', scarf: 0xf6f1e8, prop: 'lens', cuffs: 0xff7f50, scale: 0.8 });
-export const kenji = () => figure({ skin: SKIN.kenji, coat: 0x4f9a46, pants: 0x6b6f76, hat: 'none', hair: 'straight', scarf: 0x9a9fa6, prop: 'headphones', cuffs: 0x5cbf4c, scale: 0.74 });
+const SKIN = { banks: 0x6e4630, whitfield: 0x4e3020, ortiz: 0xa8754e, pearl: 0x9a6844, silas: 0x5e3c28 };
 
 /** The people of the street (made up for the game). */
 export const PEOPLE_LOOKS: Record<string, PersonLook> = {
@@ -187,23 +202,6 @@ export const PEOPLE_LOOKS: Record<string, PersonLook> = {
   pearl: { skin: SKIN.pearl, coat: 0x2f7a56, pants: 0x2a2228, hat: 'cloche', hatColor: 0x1f4a3a, hair: 'short', skirt: true, prop: 'umbrella', scarf: 0xe8d8b0 },
   silas: { skin: SKIN.silas, coat: 0x7c8088, pants: 0x34363c, hat: 'fedora', hatColor: 0x3a3c42, hair: 'short', prop: 'suitcase' },
 };
-
-/** S.P.A.R.K.: a small navy robot with a cyan screen face and two chunky wheels. */
-export function spark(): THREE.Group {
-  const g = new ModelBuilder()
-    .box(0x24365c, 0.5, 0.42, 0.36, { y: 0.16 })
-    .box(0x1a2a4a, 0.42, 0.3, 0.02, { y: 0.24, z: 0.18 })
-    .box(0x4fe0ff, 0.36, 0.24, 0.01, { y: 0.27, z: 0.192 })
-    .box(C.white, 0.06, 0.06, 0.01, { x: -0.08, y: 0.4, z: 0.198, rz: 0.78 })
-    .box(C.white, 0.06, 0.06, 0.01, { x: 0.08, y: 0.4, z: 0.198, rz: 0.78 })
-    .box(C.white, 0.14, 0.02, 0.01, { y: 0.32, z: 0.198 })
-    .ball(0x4fe0ff, 0.05, 0, { x: -0.28, y: 0.48 })
-    .ball(0x4fe0ff, 0.05, 0, { x: 0.28, y: 0.48 })
-    .cyl(C.ink, 0.12, 0.12, 0.08, 10, { x: -0.25, y: 0.04, rz: Math.PI / 2 })
-    .cyl(C.ink, 0.12, 0.12, 0.08, 10, { x: 0.25, y: 0.04, rz: Math.PI / 2 })
-    .build({ emissive: { 0x4fe0ff: 0x2a9ab0 } });
-  return shadowed(g);
-}
 
 export interface Magpie {
   group: THREE.Group;
