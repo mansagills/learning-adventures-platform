@@ -155,7 +155,9 @@ export default function PageTurn({
           background: side === 'back' ? '#F3EAD7' : '#FBF6EC',
         }}
       >
-        <div className={side === 'back' ? 'opacity-[0.09]' : undefined}>
+        {/* Full height, so the copy keeps the page's layout (PageView
+            centers short pages with min-h-full). */}
+        <div className={side === 'back' ? 'h-full opacity-[0.09]' : 'h-full'}>
           {sheet}
         </div>
         {/* A soft roll of light across each strip, for the curve */}
