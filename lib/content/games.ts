@@ -632,6 +632,32 @@ export const allGames: PlayableGame[] = [
     flag: 'game-african-kingdoms-builder',
   },
   {
+    slug: 'lost-city-quest',
+    title: 'Lost City Quest',
+    subject: 'history',
+    kind: 'game',
+    grades: '3–5',
+    difficulty: 'medium',
+    description:
+      'A 3D exploring adventure on Kilwa Kisiwani, the coral stone city off the coast of Tanzania: find clues like an archaeologist, solve puzzles, sail to Songo Mnara, and use the Story Lens to meet the traveler Ibn Battuta in 1331.',
+    skills: [
+      'African History',
+      'How We Know the Past',
+      'Using Evidence',
+      'Trade and Geography',
+      'Comparing Sources',
+    ],
+    estimatedTime: '20–30 min a place',
+    htmlPath: '/games/play/lost-city-quest/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only lost-city-quest`.
+    thumbnail: '/games/thumbnails/lost-city-quest.jpg',
+    // The full game is built (both halves), waiting for the team's QA: hidden
+    // until this Vercel Flag is on. Delete this line to publish. See
+    // docs/GAME_FLAGS.md.
+    flag: 'game-lost-city-quest',
+  },
+  {
     slug: 'time-thief-mystery',
     title: 'Time Thief Mystery',
     subject: 'history',
