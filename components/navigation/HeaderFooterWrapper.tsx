@@ -12,10 +12,19 @@ interface Props {
 
 // Routes that render full screen, without the site header and footer
 const CHROMELESS_ROUTES = ['/login', '/demo/play', '/dev/campus-sandbox'];
+// The book reader (/books/<slug>/read) is full screen too.
+const CHROMELESS_PATTERNS = [/^\/books\/[^/]+\/read\/?$/];
+
+function isChromelessPath(pathname: string): boolean {
+  return (
+    CHROMELESS_ROUTES.some((route) => pathname === route) ||
+    CHROMELESS_PATTERNS.some((pattern) => pattern.test(pathname))
+  );
+}
 
 export default function HeaderFooterWrapper({ liveSubjectIds }: Props) {
   const pathname = usePathname();
-  const isChromeless = CHROMELESS_ROUTES.some((route) => pathname === route);
+  const isChromeless = isChromelessPath(pathname);
 
   if (isChromeless) return null;
 
@@ -28,7 +37,7 @@ export default function HeaderFooterWrapper({ liveSubjectIds }: Props) {
 
 export function FooterWrapper({ liveSubjectIds }: Props) {
   const pathname = usePathname();
-  const isChromeless = CHROMELESS_ROUTES.some((route) => pathname === route);
+  const isChromeless = isChromelessPath(pathname);
 
   if (isChromeless) return null;
 

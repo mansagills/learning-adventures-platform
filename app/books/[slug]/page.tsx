@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Container from '@/components/Container';
@@ -5,6 +6,7 @@ import BookCard from '@/components/books/BookCard';
 import BookCover from '@/components/books/BookCover';
 import GetEbookButton from '@/components/books/GetEbookButton';
 import SamplePageViewer from '@/components/books/SamplePageViewer';
+import ReadSampleButton from '@/components/books/ReadSampleButton';
 import PlayableGameCard from '@/components/play/PlayableGameCard';
 import { cn } from '@/lib/utils';
 import { books, getBook, BOOKS_LIVE } from '@/lib/content/books';
@@ -13,33 +15,44 @@ import { getSubject } from '@/lib/content/subjects';
 import { generateMetadata as seoMetadata } from '@/lib/seo';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
+import { getSampleEdition } from '@/lib/books/editions';
+import { booksAreOpen, readerIsOpen } from '@/lib/books/access';
 
 interface BookPageProps {
   params: { slug: string };
 }
 
-// Pre-build one page per book; any other slug is a 404.
+// One page per book; any other slug is a 404. While the Books section is
+// hidden (BOOKS_LIVE off), these pages are a preview and are made per
+// request, so only browsers with preview access see them (lib/books/access).
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  if (!BOOKS_LIVE) return [];
   return books.map((book) => ({ slug: book.slug }));
 }
 
 export function generateMetadata({ params }: BookPageProps) {
   const book = getBook(params.slug);
   if (!book) return {};
-  return seoMetadata({
-    title: `${book.title} | Interactive Ebook | Learning Adventures`,
-    description: `${book.hook} A ${book.series} interactive ebook for ${book.ageRange.toLowerCase()}. Read a free sample.`,
-    path: `/books/${book.slug}`,
-  });
+  return {
+    ...seoMetadata({
+      title: `${book.title} | Interactive Ebook | Learning Adventures`,
+      description: `${book.hook} A ${book.series} interactive ebook for ${book.ageRange.toLowerCase()}. Read a free sample.`,
+      path: `/books/${book.slug}`,
+    }),
+    ...(BOOKS_LIVE ? {} : { robots: { index: false, follow: false } }),
+  };
 }
 
-export default function BookPage({ params }: BookPageProps) {
-  if (!BOOKS_LIVE) notFound();
+export default async function BookPage({ params }: BookPageProps) {
   const book = getBook(params.slug);
   if (!book) notFound();
+  if (!(await booksAreOpen())) notFound();
+
+  // Books with a reader edition open it; older books keep the picture
+  // preview below.
+  const edition = getSampleEdition(book.slug);
+  const canRead = Boolean(edition) && (await readerIsOpen());
 
   const subject = getSubject(book.subject);
   const companionGames = book.companionGameSlugs
@@ -106,7 +119,13 @@ export default function BookPage({ params }: BookPageProps) {
                 <span className="font-bold text-ink-800">Characters: </span>
                 {book.characters.join(', ')}
               </p>
-              <div className="mt-6">
+              <div className="mt-6 flex flex-wrap items-start gap-4">
+                {canRead && edition && (
+                  <ReadSampleButton
+                    slug={book.slug}
+                    pageIds={edition.pages.map((page) => page.id)}
+                  />
+                )}
                 <GetEbookButton book={book} />
               </div>
             </div>
@@ -122,11 +141,26 @@ export default function BookPage({ params }: BookPageProps) {
           >
             Read a free sample
           </h2>
-          <p className="mb-6 mt-1 text-ink-600">
-            Flip through the first pages. Swipe, tap the arrows, or use your
-            keyboard&apos;s arrow keys.
-          </p>
-          <SamplePageViewer title={book.title} pages={book.samplePages} />
+          {canRead && edition ? (
+            <ReaderSampleCard
+              slug={book.slug}
+              title={book.title}
+              pageIds={edition.pages.map((page) => page.id)}
+              picture={
+                edition.pages[0].kind === 'cover'
+                  ? edition.pages[0].picture
+                  : undefined
+              }
+            />
+          ) : (
+            <>
+              <p className="mb-6 mt-1 text-ink-600">
+                Flip through the first pages. Swipe, tap the arrows, or use your
+                keyboard&apos;s arrow keys.
+              </p>
+              <SamplePageViewer title={book.title} pages={book.samplePages} />
+            </>
+          )}
         </section>
 
         {companionGames.length > 0 && (
@@ -164,6 +198,41 @@ export default function BookPage({ params }: BookPageProps) {
           </section>
         )}
       </Container>
+    </div>
+  );
+}
+
+/** The free sample section for a book that opens in the reader. */
+function ReaderSampleCard({
+  slug,
+  title,
+  pageIds,
+  picture,
+}: {
+  slug: string;
+  title: string;
+  pageIds: string[];
+  picture?: { src: string; alt: string; width: number; height: number };
+}) {
+  return (
+    <div className="mt-6 grid items-center gap-6 overflow-hidden rounded-3xl border-2 border-pg-border bg-[#FBF6EC] p-5 shadow-pop md:grid-cols-[1.4fr_1fr] md:p-6">
+      {picture && (
+        <Image
+          src={picture.src}
+          alt={picture.alt}
+          width={picture.width}
+          height={picture.height}
+          unoptimized
+          className="aspect-video w-full rounded-2xl border-2 border-pg-border object-cover"
+        />
+      )}
+      <div>
+        <p className="text-lg text-ink-700">
+          Open the first pages of {title} right here. Turn the pages, find clues
+          in the pictures, and come back later to carry on where you stopped.
+        </p>
+        <ReadSampleButton slug={slug} pageIds={pageIds} className="mt-5" />
+      </div>
     </div>
   );
 }
