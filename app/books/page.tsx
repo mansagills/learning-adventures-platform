@@ -2,15 +2,20 @@ import Container from '@/components/Container';
 import BookCard from '@/components/books/BookCard';
 import { notFound } from 'next/navigation';
 import { books, BOOKS_LIVE } from '@/lib/content/books';
+import { booksAreOpen } from '@/lib/books/access';
 import { generateMetadata as seoMetadata } from '@/lib/seo';
 import SiteIcon from '@/components/icons/SiteIcon';
 
-export const metadata = seoMetadata({
-  title: 'Interactive Ebooks for Kids | Learning Adventures',
-  description:
-    'Children’s interactive ebooks set in the world of our learning games. Read a free sample, then play the games that go with each story.',
-  path: '/books',
-});
+export const metadata = {
+  ...seoMetadata({
+    title: 'Interactive Ebooks for Kids | Learning Adventures',
+    description:
+      'Children’s interactive ebooks set in the world of our learning games. Read a free sample, then play the games that go with each story.',
+    path: '/books',
+  }),
+  // While the section is hidden, this page is only a preview.
+  ...(BOOKS_LIVE ? {} : { robots: { index: false, follow: false } }),
+};
 
 const steps = [
   {
@@ -30,8 +35,8 @@ const steps = [
   },
 ];
 
-export default function BooksPage() {
-  if (!BOOKS_LIVE) notFound();
+export default async function BooksPage() {
+  if (!(await booksAreOpen())) notFound();
   return (
     <div className="pb-20">
       <section className="border-b-2 border-pg-border bg-coral-50">
@@ -45,8 +50,8 @@ export default function BooksPage() {
           <p className="mx-auto mt-4 max-w-2xl text-lg text-ink-700">
             Our interactive ebooks follow the Rift Crew, six Academy friends and
             their robot buddies, through rifts in time to meet real people and
-            see real science. Each book pairs with games your child can play
-            for free, so the adventure keeps going after the last page.
+            see real science. Each book pairs with games your child can play for
+            free, so the adventure keeps going after the last page.
           </p>
         </Container>
       </section>
