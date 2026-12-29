@@ -563,10 +563,29 @@ export const allGames: PlayableGame[] = [
     // A placeholder card picture until the game is screenshotted with
     // `npm run thumbnails -- --only word-dash`.
     thumbnail: '/games/thumbnails/word-dash.jpg',
-    // In development (half 1 of 2, and the name may change before launch):
-    // hidden until this Vercel Flag is on. Delete this line to publish. See
-    // docs/GAME_FLAGS.md.
+    // The whole game, waiting for the team's QA (and the name may change
+    // before launch): hidden until this Vercel Flag is on. Delete this line
+    // to publish. See docs/GAME_FLAGS.md.
     flag: 'game-word-dash',
+  },
+  {
+    slug: 'story-island',
+    title: 'Story Island',
+    subject: 'english',
+    kind: 'game',
+    grades: '2–5',
+    difficulty: 'medium',
+    description:
+      'Move to a tiny island and write for your neighbors: a dock sign, a recipe, letters, a lost-goat poster, a bedtime story. Build each piece at the Writing Desk, deliver it, and watch the island grow, all the way to the Story Festival.',
+    skills: ['Writing', 'Sentences', 'Letters', 'Paragraphs', 'Opinion Writing', 'Storytelling'],
+    estimatedTime: '20–40 min',
+    htmlPath: '/games/play/story-island/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only story-island`.
+    thumbnail: '/games/thumbnails/story-island.jpg',
+    // In development: hidden until this Vercel Flag is on. Delete this line to
+    // publish. See docs/GAME_FLAGS.md.
+    flag: 'game-story-island',
   },
   {
     slug: 'spelling-bee-challenge',
