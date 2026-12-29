@@ -549,6 +549,25 @@ export const allGames: PlayableGame[] = [
     flag: 'game-word-battler',
   },
   {
+    slug: 'story-island',
+    title: 'Story Island',
+    subject: 'english',
+    kind: 'game',
+    grades: '2–5',
+    difficulty: 'medium',
+    description:
+      'Move to a tiny island and write for your neighbors: a dock sign, a recipe, letters, a lost-goat poster, a bedtime story. Build each piece at the Writing Desk, deliver it, and watch the island grow, all the way to the Story Festival.',
+    skills: ['Writing', 'Sentences', 'Letters', 'Paragraphs', 'Opinion Writing', 'Storytelling'],
+    estimatedTime: '20–40 min',
+    htmlPath: '/games/play/story-island/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only story-island`.
+    thumbnail: '/games/thumbnails/story-island.jpg',
+    // In development: hidden until this Vercel Flag is on. Delete this line to
+    // publish. See docs/GAME_FLAGS.md.
+    flag: 'game-story-island',
+  },
+  {
     slug: 'spelling-bee-challenge',
     title: 'Spelling Bee Challenge',
     subject: 'english',
