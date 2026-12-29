@@ -98,5 +98,6 @@ never shows up by accident.
 The Learning Adventures Reader (`/books/<slug>/read`, UX-7) and the hidden
 Books pages use one more boolean flag, `book-reader`. Turn it on in an
 environment to open the shelf, the book pages and the reader there. The
-tester pass opens them too, and `npm run dev` always does. Code:
+tester pass opens them too, and `npm run dev` and Vercel preview
+deployments (behind the Vercel sign-in) always do. Code:
 `lib/books/access.ts`.

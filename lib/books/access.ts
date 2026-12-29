@@ -6,6 +6,8 @@
  * lib/content/books.ts) and the reader's free sample is not cleared for
  * publication yet (READER_SAMPLE_PUBLIC below). Until then they open only:
  * - in local development (`npm run dev`);
+ * - on Vercel preview deployments (every pull request gets one), which sit
+ *   behind the Vercel sign-in, so only the team can open them;
  * - for a browser with the tester pass (/tester-pass?key=<GAME_TESTER_KEY>);
  * - when the Vercel Flag `book-reader` is on for that environment.
  * Anything that goes wrong counts as "no".
@@ -27,6 +29,7 @@ export const READER_SAMPLE_PUBLIC = false;
 
 export async function mayPreviewBooks(): Promise<boolean> {
   if (process.env.NODE_ENV === 'development') return true;
+  if (process.env.VERCEL_ENV === 'preview') return true;
   // Reading the cookie makes the page render per request, which is what
   // lets a tester see it. Don't catch errors here: Next.js uses one to
   // switch a page from pre-built to per-request.
