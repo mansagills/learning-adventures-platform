@@ -1,0 +1,704 @@
+/* Story Island. The low-poly skin of Kingdom Builders in warm seaside colors:
+   cream panels, coral and sea-blue accents, a cork-and-paper Writing Desk,
+   Fredoka for titles and Atkinson Hyperlegible for reading. */
+:root {
+  --si-ink: #2a2622;
+  --si-ink-soft: #5a524a;
+  --si-panel: rgba(255, 250, 238, 0.95);
+  --si-sea: #2f8fb0;
+  --si-sea-dark: #1f6884;
+  --si-coral: #e2684f;
+  --si-gold: #f6c544;
+  --si-cork: #d9b483;
+  --si-shadow: 0 10px 30px rgba(30, 40, 50, 0.25), 0 2px 6px rgba(30, 40, 50, 0.14);
+  --si-radius: 18px;
+  --si-display: 'Fredoka', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --si-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --paper: #fffaee;
+  --paper-2: #f6eedb;
+  --paper-3: #e8dcc0;
+  --ink: #2a2622;
+  --ink-soft: #5a524a;
+  --wood: #2f8fb0;
+  --wood-dark: #1f6884;
+  --gold: #f6c544;
+  --gold-dark: #8a5a12;
+  --focus: #e2684f;
+  --font-pixel: 'Fredoka', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  /* Word block colors, one per job (all pass AA with dark text). */
+  --job-who: #ffd9a8;
+  --job-does: #bfe6c4;
+  --job-where: #c7dcff;
+  --job-when: #f1cdf5;
+  --job-end: #e9e4da;
+  --job-extra: #f3e3c9;
+  --job-join: #ffd1cc;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #1d4f63;
+  color: var(--si-ink);
+  font-family: var(--si-body);
+  overflow: hidden;
+}
+.panel {
+  border-radius: var(--si-radius);
+  border-width: 2px;
+  box-shadow: var(--si-shadow);
+}
+.btn {
+  border-radius: 14px;
+}
+.si-stage {
+  position: fixed;
+  inset: 0;
+}
+.si-stage .lp-canvas,
+.si-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+.si-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.si-ui > * {
+  pointer-events: auto;
+}
+.si-ui .toasts {
+  pointer-events: none;
+}
+
+/* Where you are and what to do next */
+.si-top {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  max-width: min(380px, calc(100% - 24px));
+  padding: 10px 14px;
+  background: var(--si-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.si-where {
+  font: 600 13px var(--si-display);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--si-sea-dark);
+}
+.si-goal {
+  font: 600 18px var(--si-display);
+  line-height: 1.25;
+}
+.si-glass {
+  font-size: 14px;
+  color: var(--si-ink-soft);
+}
+.si-tools {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  gap: 8px;
+}
+.si-tool {
+  min-height: 44px;
+}
+.si-keys {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  margin: 0;
+  max-width: min(680px, calc(100% - 24px));
+  font-size: 13px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+.si-prompt {
+  position: absolute;
+  transform: translate(-50%, -130%);
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(30, 40, 50, 0.86);
+  color: #fff;
+  font: 600 15px var(--si-display);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.si-prompt[hidden],
+.si-act[hidden],
+.si-deliver[hidden] {
+  display: none;
+}
+.stick {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: rgba(255, 250, 238, 0.35);
+  border: 2px solid rgba(255, 250, 238, 0.8);
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+.stick-knob {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--si-panel);
+  box-shadow: var(--si-shadow);
+}
+.si-act {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(28px, env(safe-area-inset-bottom));
+  max-width: 46vw;
+  min-height: 64px;
+  font: 600 17px var(--si-display);
+}
+:root[data-talking='true'] .stick,
+:root[data-talking='true'] .si-act,
+:root[data-talking='true'] .si-keys {
+  display: none;
+}
+
+/* Cards (moving in, the journal, the end) */
+.si-card-modal {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+.si-card-modal .content {
+  padding: 4px 16px 8px;
+}
+.si-card-foot {
+  padding: 8px 16px 16px;
+  display: flex;
+  justify-content: flex-end;
+}
+.si-wide {
+  min-width: 160px;
+}
+.si-field {
+  margin: 10px 0;
+}
+.si-label {
+  margin: 10px 0 6px;
+  font: 600 14px var(--si-display);
+  color: var(--si-ink-soft);
+}
+.si-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.si-choice {
+  min-height: 40px;
+  min-width: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--paper-3);
+  background: #fff;
+  font: 600 15px var(--si-body);
+  color: var(--si-ink);
+  cursor: pointer;
+}
+.si-choice.swatch {
+  background: var(--sw);
+}
+.si-choice[aria-checked='true'] {
+  border-color: var(--si-coral);
+  box-shadow: 0 0 0 3px rgba(226, 104, 79, 0.3);
+}
+.si-island-name {
+  margin: 0;
+  font: 600 24px var(--si-display);
+  color: var(--si-sea-dark);
+}
+.si-entry {
+  border-top: 2px dashed var(--paper-3);
+  padding: 8px 0;
+}
+.si-entry h3 {
+  margin: 4px 0;
+  font: 600 17px var(--si-display);
+}
+.si-entry-line {
+  margin: 2px 0;
+}
+.si-empty {
+  color: var(--si-ink-soft);
+  font-style: italic;
+  margin: 6px 0;
+}
+.si-tip {
+  color: var(--si-ink-soft);
+  font-size: 14px;
+}
+
+/* The Writing Desk */
+.si-desk {
+  width: min(760px, 100%);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  background: var(--si-cork);
+  background-image: radial-gradient(rgba(120, 80, 40, 0.15) 1px, transparent 1.5px);
+  background-size: 9px 9px;
+  padding: 0 0 12px;
+}
+.si-desk-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px;
+  padding: 12px 14px;
+  background: var(--paper);
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+.si-desk-head h2 {
+  margin: 0;
+  font: 600 22px var(--si-display);
+}
+.si-desk-head p {
+  margin: 2px 0;
+}
+.si-kicker {
+  margin: 0;
+  font: 600 12px var(--si-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--si-coral);
+}
+.si-desk-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+}
+.si-model {
+  margin: 0 12px 10px;
+  padding: 10px 14px;
+  background: #fffbe6;
+  border-radius: 12px;
+  border: 2px solid var(--si-gold);
+}
+.si-model p {
+  margin: 4px 0;
+}
+.si-model-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.si-work {
+  margin: 0 12px;
+}
+.si-work > .si-label {
+  color: #4a3420;
+}
+.si-signboard {
+  padding: 10px 12px;
+  background: #b98552;
+  border-radius: 10px;
+  border: 3px solid #7a5232;
+}
+.si-signboard .si-label {
+  color: #fff7e6;
+  margin-top: 0;
+}
+.si-board {
+  min-height: 56px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  background: #fbf3dc;
+  border-radius: 8px;
+}
+.si-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.si-chip {
+  position: relative;
+  min-height: 46px;
+  padding: 14px 12px 6px;
+  border-radius: 10px;
+  border: 2px solid rgba(60, 40, 20, 0.35);
+  background: var(--job-extra);
+  color: var(--si-ink);
+  font: 600 17px var(--si-body);
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(60, 40, 20, 0.35);
+}
+.si-chip::before {
+  content: attr(data-job);
+  position: absolute;
+  left: 8px;
+  top: 2px;
+  font: 600 10px var(--si-display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(40, 30, 20, 0.7);
+}
+.si-chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.job-who {
+  background: var(--job-who);
+}
+.job-does {
+  background: var(--job-does);
+}
+.job-where {
+  background: var(--job-where);
+}
+.job-when {
+  background: var(--job-when);
+}
+.job-end {
+  background: var(--job-end);
+  min-width: 46px;
+}
+.job-join {
+  background: var(--job-join);
+}
+.job-time,
+.job-greeting,
+.job-closing {
+  background: var(--job-when);
+}
+.job-step,
+.job-message {
+  background: var(--job-does);
+}
+.job-name {
+  background: var(--job-who);
+}
+.si-model .si-chip {
+  cursor: default;
+}
+.si-show {
+  outline: 4px solid var(--si-gold);
+  outline-offset: 2px;
+  animation: si-glow 1s ease-in-out infinite alternate;
+}
+@keyframes si-glow {
+  from {
+    box-shadow: 0 0 0 0 rgba(246, 197, 68, 0.9);
+  }
+  to {
+    box-shadow: 0 0 14px 4px rgba(246, 197, 68, 0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .si-show {
+    animation: none;
+  }
+}
+:root[data-reduced-motion='true'] .si-show {
+  animation: none;
+}
+.si-card {
+  list-style: none;
+  margin: 0;
+  padding: 10px;
+  background: var(--paper);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.si-slot {
+  display: grid;
+  grid-template-columns: 120px 1fr 54px;
+  gap: 6px;
+  align-items: center;
+}
+.si-word {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 2px solid var(--paper-3);
+  font: 600 15px var(--si-body);
+  background: #fdf6ff;
+}
+.si-strip {
+  min-height: 46px;
+  padding: 8px 12px;
+  text-align: left;
+  border-radius: 10px;
+  border: 2px solid rgba(60, 40, 20, 0.3);
+  background: var(--job-does);
+  font: 600 16px var(--si-body);
+  color: var(--si-ink);
+  cursor: pointer;
+}
+.si-strip:disabled {
+  opacity: 0.35;
+}
+.si-strips {
+  flex-direction: column;
+}
+.si-up-gap {
+  display: block;
+}
+.si-paper {
+  padding: 14px 18px;
+  background: var(--paper);
+  border-radius: 6px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+  font: 500 18px var(--si-display);
+  line-height: 1.4;
+  transform: rotate(-0.6deg);
+}
+.si-paper p {
+  margin: 4px 0;
+}
+.si-date {
+  text-align: right;
+  font-size: 15px;
+  color: var(--si-ink-soft);
+}
+.si-close,
+.si-sign {
+  padding-left: 45%;
+}
+.si-part {
+  padding-top: 8px;
+}
+.si-part::before {
+  content: none;
+}
+.si-part[aria-pressed='true'] {
+  background: #fff1c2;
+  border-color: var(--si-coral);
+  box-shadow: 0 0 0 3px rgba(226, 104, 79, 0.3);
+}
+.si-feedback {
+  margin: 10px 12px 0;
+}
+.si-feedback:not(:empty) {
+  padding: 10px 14px;
+  background: var(--paper);
+  border-radius: 12px;
+}
+.si-feedback p {
+  margin: 3px 0;
+}
+.si-who {
+  font: 600 13px var(--si-display);
+  color: var(--si-sea-dark);
+}
+.si-nudge {
+  font-size: 17px;
+}
+.si-rating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 20px var(--si-display);
+}
+.si-stars span {
+  font-size: 26px;
+  color: #d8cdb8;
+}
+.si-stars span.on {
+  color: var(--si-gold);
+  text-shadow: 0 1px 0 #a7781b;
+}
+.si-desk-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 12px 0;
+  flex-wrap: wrap;
+}
+.si-grow {
+  flex: 1;
+}
+
+/* The test pages' list (dev only) */
+.si-nav {
+  position: absolute;
+  left: 12px;
+  bottom: 40px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--si-panel);
+  font-size: 14px;
+}
+.si-nav[hidden] {
+  display: none;
+}
+.si-nav a {
+  color: var(--si-sea-dark);
+}
+.si-nav a[aria-current='page'] {
+  font-weight: 700;
+}
+.si-nav-toggle {
+  position: absolute;
+  left: 12px;
+  bottom: 40px;
+}
+.si-tag {
+  position: absolute;
+  transform: translate(-50%, 0);
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: var(--si-panel);
+  font: 600 14px var(--si-display);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--si-shadow);
+}
+
+@media (max-width: 560px) {
+  .si-goal {
+    font-size: 16px;
+  }
+  .si-top {
+    max-width: calc(100% - 24px);
+    top: 64px;
+  }
+  .si-tool {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .si-slot {
+    grid-template-columns: 1fr 54px;
+  }
+  .si-word {
+    grid-column: 1 / -1;
+  }
+  .si-desk-head {
+    flex-direction: column;
+  }
+  .si-desk-tools {
+    flex-direction: row;
+  }
+  .si-close,
+  .si-sign {
+    padding-left: 30%;
+  }
+  .si-nav-toggle,
+  .si-nav {
+    bottom: auto;
+    top: 150px;
+  }
+}
+
+/* ── Full game: desk extras, joining, the shop, the day card, save files ── */
+.si-reader,
+.si-job {
+  margin: 2px 0 0;
+  color: var(--si-ink-soft);
+  font-size: 15px;
+}
+.si-up {
+  min-width: 44px;
+}
+.si-join {
+  gap: 12px;
+}
+.si-join-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(90px, 0.6fr) minmax(0, 1.4fr);
+  gap: 6px;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 2px dashed var(--paper-3);
+}
+.si-join-row:last-child {
+  border-bottom: 0;
+}
+.si-join-row .si-word {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+}
+.si-join-row .si-word[aria-label^='Joining'] {
+  background: var(--job-join);
+}
+.si-join-out {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font: 500 17px var(--si-display);
+  color: var(--si-ink);
+}
+.si-letter-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.si-letter-choices .si-label {
+  margin: 4px 0 0;
+}
+.si-pick,
+.si-shop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.si-pick-btn {
+  min-height: 48px;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+}
+.si-shop-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: var(--paper-2);
+  border-radius: 12px;
+}
+.si-shop-row strong {
+  flex: 1;
+}
+.si-cost {
+  color: var(--si-ink-soft);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.si-day header h2 {
+  font-size: 30px;
+}
+.si-file-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.si-file {
+  font: inherit;
+  max-width: 100%;
+}
+@media (max-width: 560px) {
+  .si-join-row {
+    grid-template-columns: 1fr;
+  }
+  .si-shop-row {
+    flex-wrap: wrap;
+  }
+}
