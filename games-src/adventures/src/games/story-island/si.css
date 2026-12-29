@@ -605,3 +605,100 @@ body {
     top: 150px;
   }
 }
+
+/* ── Full game: desk extras, joining, the shop, the day card, save files ── */
+.si-reader,
+.si-job {
+  margin: 2px 0 0;
+  color: var(--si-ink-soft);
+  font-size: 15px;
+}
+.si-up {
+  min-width: 44px;
+}
+.si-join {
+  gap: 12px;
+}
+.si-join-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(90px, 0.6fr) minmax(0, 1.4fr);
+  gap: 6px;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 2px dashed var(--paper-3);
+}
+.si-join-row:last-child {
+  border-bottom: 0;
+}
+.si-join-row .si-word {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+}
+.si-join-row .si-word[aria-label^='Joining'] {
+  background: var(--job-join);
+}
+.si-join-out {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font: 500 17px var(--si-display);
+  color: var(--si-ink);
+}
+.si-letter-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.si-letter-choices .si-label {
+  margin: 4px 0 0;
+}
+.si-pick,
+.si-shop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.si-pick-btn {
+  min-height: 48px;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+}
+.si-shop-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: var(--paper-2);
+  border-radius: 12px;
+}
+.si-shop-row strong {
+  flex: 1;
+}
+.si-cost {
+  color: var(--si-ink-soft);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.si-day header h2 {
+  font-size: 30px;
+}
+.si-file-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.si-file {
+  font: inherit;
+  max-width: 100%;
+}
+@media (max-width: 560px) {
+  .si-join-row {
+    grid-template-columns: 1fr;
+  }
+  .si-shop-row {
+    flex-wrap: wrap;
+  }
+}

@@ -1,7 +1,8 @@
 import { audio } from '../../kit/systems/audio';
 import { h, Modal } from '../../kit/ui/dom';
-import { ISLAND_WORDS, LEVELS, PLAYER_NAMES, REQUESTS, type TaskId } from './content';
-import { HAIRS, SHIRTS, SKINS, stars, type Look, type SiSave } from './progress';
+import { DECOR, ISLAND_WORDS, LEVELS, PLAYER_NAMES, STAGE_NAMES } from './content';
+import { growth, HAIRS, SHIRTS, SKINS, stars, type Look, type SiSave } from './progress';
+import { REQUESTS, type RequestDef } from './requests';
 import { RATING_WORD } from './writing';
 
 /**
@@ -93,8 +94,8 @@ export function moveInCard(host: HTMLElement, save: SiSave, preview: (look: Look
 
 /** The Writing Journal: every finished piece, with its stars. */
 export function journalCard(host: HTMLElement, save: SiSave): void {
-  const order: TaskId[] = ['sign', 'recipe', 'note'];
-  const done = order.filter((t) => save.pieces[t]);
+  const done = REQUESTS.filter((r) => save.pieces[r.id] && save.jobs[r.id] === 'done');
+  const st = stars(save);
   const body = h(
     'div',
     { class: 'panel modal si-card-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'si-journal-title' },
@@ -102,14 +103,14 @@ export function journalCard(host: HTMLElement, save: SiSave): void {
     h(
       'div',
       { class: 'content' },
-      h('p', { text: `${save.name}, ${save.glass} sea glass, ${stars(save)} stars` }),
+      h('p', { text: `${save.name}: ${done.length} pieces, ${st.got} stars, ${save.glass} sea glass. The island is a ${STAGE_NAMES[growth(save)]}.` }),
       ...(done.length
-        ? done.map((t) => {
-            const p = save.pieces[t]!;
+        ? [...done].reverse().map((r) => {
+            const p = save.pieces[r.id]!;
             return h(
               'article',
               { class: 'si-entry' },
-              h('h3', { text: `${REQUESTS[t].title} (${RATING_WORD[p.rating]})` }),
+              h('h3', { text: `Day ${r.day}: ${r.title} (${RATING_WORD[p.rating]})` }),
               h('div', { class: 'si-stars', 'aria-label': `${p.rating} of 3 stars` }, ...[1, 2, 3].map((n) => h('span', { class: n <= p.rating ? 'on' : '', 'aria-hidden': 'true', text: '\u2605' }))),
               ...p.lines.map((l) => h('p', { class: 'si-entry-line', text: l })),
             );
@@ -122,19 +123,112 @@ export function journalCard(host: HTMLElement, save: SiSave): void {
   const modal = new Modal(host, body);
 }
 
-/** The end of the test area. */
-export function doneCard(host: HTMLElement, save: SiSave): Promise<void> {
+/** Pick which job to write when more than one is waiting. */
+export function pickJobCard(host: HTMLElement, jobs: RequestDef[]): Promise<RequestDef | null> {
+  return new Promise((resolve) => {
+    let picked: RequestDef | null = null;
+    const body = h(
+      'div',
+      { class: 'panel modal si-card-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'si-pick-title' },
+      h('header', {}, h('h2', { id: 'si-pick-title', text: 'Which piece do you want to write?' })),
+      h(
+        'div',
+        { class: 'content si-pick' },
+        ...jobs.map((j, i) =>
+          h(
+            'button',
+            {
+              class: 'btn si-pick-btn',
+              type: 'button',
+              'data-autofocus': i === 0 ? true : undefined,
+              onclick: () => {
+                picked = j;
+                modal.close();
+              },
+            },
+            h('strong', { text: j.title }),
+            h('span', { text: `For: ${j.reader}` }),
+          ),
+        ),
+      ),
+    );
+    body.append(h('div', { class: 'si-card-foot' }, h('button', { class: 'btn', type: 'button', text: 'Not now', onclick: () => modal.close() })));
+    const modal = new Modal(host, body, () => resolve(picked));
+  });
+}
+
+/** Gully's shop: buy decorations with sea glass. Each goes to its own spot by your house. */
+export function shopCard(host: HTMLElement, save: SiSave, buy: (id: string) => void): Promise<void> {
+  return new Promise((resolve) => {
+    const list = h('div', { class: 'si-shop' });
+    const glassEl = h('p', { class: 'si-island-name' });
+    const draw = () => {
+      glassEl.textContent = `You have ${save.glass} sea glass`;
+      list.replaceChildren(
+        ...DECOR.map((d) => {
+          const owned = save.decor.includes(d.id);
+          return h(
+            'div',
+            { class: 'si-shop-row' },
+            h('span', { text: d.name }),
+            h('span', { class: 'si-cost', text: owned ? 'At your house' : `${d.cost} sea glass` }),
+            owned
+              ? ''
+              : h('button', {
+                  class: 'btn small primary',
+                  type: 'button',
+                  text: 'Trade',
+                  disabled: save.glass < d.cost,
+                  'aria-label': `Trade ${d.cost} sea glass for ${d.name}`,
+                  onclick: () => {
+                    buy(d.id);
+                    draw();
+                  },
+                }),
+          );
+        }),
+      );
+    };
+    const body = h(
+      'div',
+      { class: 'panel modal si-card-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'si-shop-title' },
+      h('header', {}, h('h2', { id: 'si-shop-title', text: 'Gully\u2019s shop' })),
+      h('div', { class: 'content' }, h('p', { text: 'Trade sea glass for things to make your house cozy. They appear around your house right away. Better writing earns more sea glass.' }), glassEl, list),
+    );
+    draw();
+    body.append(h('div', { class: 'si-card-foot' }, h('button', { class: 'btn si-wide', type: 'button', text: 'Done', onclick: () => modal.close() })));
+    const modal = new Modal(host, body, () => resolve());
+  });
+}
+
+/** The start of a new day. */
+export function dayCard(host: HTMLElement, day: number, stage: string): Promise<void> {
   return new Promise((resolve) => {
     const body = h(
       'div',
+      { class: 'panel modal si-card-modal si-day', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'si-day-title' },
+      h('header', {}, h('h2', { id: 'si-day-title', text: `Day ${day}` })),
+      h('div', { class: 'content' }, h('p', { class: 'si-island-name', text: stage }), h('p', { text: 'A new morning on the island. Gully has the mail!' })),
+    );
+    body.append(h('div', { class: 'si-card-foot' }, h('button', { class: 'btn primary si-wide', type: 'button', text: 'Good morning!', 'data-autofocus': true, onclick: () => modal.close() })));
+    const modal = new Modal(host, body, () => resolve());
+  });
+}
+
+/** The end of the Story Festival. */
+export function doneCard(host: HTMLElement, save: SiSave): Promise<void> {
+  return new Promise((resolve) => {
+    const st = stars(save);
+    const body = h(
+      'div',
       { class: 'panel modal si-card-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'si-done-title' },
-      h('header', {}, h('h2', { id: 'si-done-title', text: 'The first day is done!' })),
+      h('header', {}, h('h2', { id: 'si-done-title', text: 'Happy Story Festival!' })),
       h(
         'div',
         { class: 'content' },
-        h('p', { text: `You earned ${stars(save)} of 9 stars and ${save.glass} sea glass.` }),
-        h('p', { text: 'Your sign is on the dock, Tomas\u2019s card is on his wall, and your note is by Nana\u2019s window.' }),
-        h('p', { class: 'si-tip', text: 'This is the end of the test area. In the full game, Bakery Lane and the Tide Pools open next, with letters, menus and a shop for decorating.' }),
+        h('p', { text: `You wrote ${REQUESTS.length} pieces for your neighbors and earned ${st.got} of ${st.of} stars.` }),
+        h('p', { text: 'Your words are all over the island: on the dock, at the tide pools, on Orchard Hill and at the lighthouse.' }),
+        h('p', { class: 'si-tip', text: 'You can keep exploring, decorate your house, and reread everything in your Writing Journal. To play again from day 1, use New game on the title screen.' }),
       ),
     );
     const ok = h('button', { class: 'btn primary si-wide', type: 'button', text: 'Keep exploring', onclick: () => modal.close() });

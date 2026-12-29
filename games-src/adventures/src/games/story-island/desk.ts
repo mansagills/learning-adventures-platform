@@ -1,22 +1,28 @@
 import { audio } from '../../kit/systems/audio';
 import { speak } from '../../kit/systems/speech';
 import { h, Modal } from '../../kit/ui/dom';
-import { MODELS, REQUESTS, TASKS, type TaskId } from './content';
+import { MODELS } from './content';
+import type { RequestDef } from './requests';
 import {
   ALL_TIME_WORDS,
   blocksFor,
-  checkLetter,
+  checkJoin,
+  checkPicks,
   checkSentence,
   checkSteps,
+  groupsFor,
   hintRung,
-  partsFor,
+  JOIN_WORDS,
+  joinText,
+  picksText,
   RATING_WORD,
   sentenceText,
   stepsFor,
   stepText,
+  storyFill,
   type Block,
-  type LetterDraft,
-  type Part,
+  type JoinLine,
+  type Picks,
   type Rating,
   type Result,
 } from './writing';
@@ -34,11 +40,15 @@ export interface DeskOptions {
   island: string;
   /** Show Nana Ife's model first (the first time this kind of writing comes up). */
   showModel: boolean;
+  /** The day, for the date on a letter. */
+  day?: number;
 }
 
 export interface DeskResult {
   lines: string[];
   rating: Rating;
+  /** How many checks found a problem before it was delivered. */
+  misses: number;
 }
 
 /** A shuffle that is the same every time for the same seed, so trays don't jump around. */
@@ -60,9 +70,11 @@ function readable(lines: string[]): string {
   return lines.filter(Boolean).join(' ');
 }
 
-export function openDesk(host: HTMLElement, id: TaskId, opts: DeskOptions): Promise<DeskResult | null> {
+export function openDesk(host: HTMLElement, req: RequestDef, opts: DeskOptions): Promise<DeskResult | null> {
   return new Promise((resolve) => {
-    const req = REQUESTS[id];
+    const id = req.id;
+    const kind = req.task.kind;
+    let misses = 0;
     let result: DeskResult | null = null;
     let checked: Result | null = null;
     const tries = new Map<string, number>();
@@ -87,7 +99,7 @@ export function openDesk(host: HTMLElement, id: TaskId, opts: DeskOptions): Prom
 
     // Nana Ife's model, the first time.
     if (opts.showModel) {
-      const m = MODELS[id];
+      const m = MODELS[kind];
       const model = h(
         'section',
         { class: 'si-model', 'aria-label': `Nana Ife shows how: ${m.title}` },
@@ -121,9 +133,11 @@ export function openDesk(host: HTMLElement, id: TaskId, opts: DeskOptions): Prom
       panel.querySelectorAll('.si-show').forEach((el) => el.classList.remove('si-show'));
     };
 
-    if (id === 'sign') {
-      const task = TASKS.sign;
+    const task0 = req.task;
+    if (task0.kind === 'sentence') {
+      const task = task0;
       const tray = seededShuffle(blocksFor(task, opts.level), 7);
+      const levelTask = { ...task, blocks: blocksFor(task, opts.level) };
       const line: Block[] = [];
       const board = h('div', { class: 'si-board', role: 'list', 'aria-label': 'Your sign' });
       const sign = h('div', { class: 'si-signboard' }, h('p', { class: 'si-label', text: 'Your sign (tap a block on it to take it off)' }), board);
@@ -177,7 +191,7 @@ export function openDesk(host: HTMLElement, id: TaskId, opts: DeskOptions): Prom
       work.append(sign, h('p', { class: 'si-label', text: 'Word blocks' }), trayEl);
       draw();
       current = () => (line.length ? [sentenceText(line)] : []);
-      runCheck = () => checkSentence(line, task);
+      runCheck = () => checkSentence(line, levelTask);
       resetWork = () => {
         line.length = 0;
         draw();
@@ -186,13 +200,13 @@ export function openDesk(host: HTMLElement, id: TaskId, opts: DeskOptions): Prom
         if (!pid) return;
         work.querySelectorAll(`[data-id="${pid}"]`).forEach((el) => el.classList.add('si-show'));
       };
-    } else if (id === 'recipe') {
-      const task = TASKS.recipe;
+    } else if (task0.kind === 'steps') {
+      const task = task0;
       const steps = stepsFor(task, opts.level);
       const tray = seededShuffle(steps, 11);
       const order: Array<string | null> = steps.map(() => null);
       const words: Array<string | null> = steps.map(() => null);
-      const card = h('ol', { class: 'si-card', 'aria-label': 'Recipe card: sunrise rolls' });
+      const card = h('ol', { class: 'si-card', 'aria-label': req.title });
       const trayEl = h('div', { class: 'si-tray si-strips', role: 'list', 'aria-label': 'Step strips' });
       const trayBtns = new Map<string, HTMLButtonElement>();
       const draw = () => {
@@ -262,7 +276,7 @@ export function openDesk(host: HTMLElement, id: TaskId, opts: DeskOptions): Prom
         trayBtns.set(s.id, btn);
         trayEl.append(btn);
       }
-      work.append(h('p', { class: 'si-label', text: 'Recipe card: sunrise rolls' }), card, h('p', { class: 'si-label', text: 'Step strips (tap one to put it in the next empty spot)' }), trayEl);
+      work.append(h('p', { class: 'si-label', text: req.title }), card, h('p', { class: 'si-label', text: 'Step strips (tap one to put it in the next empty spot)' }), trayEl);
       draw();
       current = () =>
         order.map((sid, i) => {
@@ -279,69 +293,110 @@ export function openDesk(host: HTMLElement, id: TaskId, opts: DeskOptions): Prom
         if (!pid) return;
         work.querySelectorAll(`[data-id="${pid}"]`).forEach((el) => el.classList.add('si-show'));
       };
+    } else if (task0.kind === 'join') {
+      const task = task0;
+      const lefts = task.lefts.filter((c) => (c.level ?? 1) <= opts.level);
+      const rights = seededShuffle(task.rights.filter((c) => (c.level ?? 1) <= opts.level), 13);
+      const lines: JoinLine[] = Array.from({ length: task.lines }, () => ({ left: null, word: null, right: null }));
+      const board = h('ol', { class: 'si-card si-join', 'aria-label': req.title });
+      const sel = (label: string, opts2: Array<{ id: string; text: string }>, value: string | null, set: (v: string | null) => void) => {
+        const el = h('select', { class: 'si-word', 'aria-label': label }, h('option', { value: '', text: label }), ...opts2.map((o) => h('option', { value: o.id, text: o.text })));
+        el.value = value ?? '';
+        el.addEventListener('change', () => {
+          set(el.value || null);
+          audio.click();
+          if (el.value) speak(el.options[el.selectedIndex].text);
+          changed();
+          draw();
+        });
+        return el;
+      };
+      const draw = () => {
+        board.replaceChildren(
+          ...lines.map((ln, i) =>
+            h(
+              'li',
+              { class: 'si-join-row' },
+              sel(`First idea, sentence ${i + 1}`, lefts, ln.left, (v) => (ln.left = v)),
+              sel(`Joining word, sentence ${i + 1}`, JOIN_WORDS.map((w) => ({ id: w, text: w })), ln.word, (v) => (ln.word = v as JoinLine['word'])),
+              sel(`Second idea, sentence ${i + 1}`, rights.map((r) => ({ id: r.id, text: r.text })), ln.right, (v) => (ln.right = v)),
+              h('p', { class: 'si-join-out', 'data-id': `line${i}`, text: joinText(task, ln) || 'Pick a first idea, a joining word and a second idea.' }),
+            ),
+          ),
+        );
+      };
+      work.append(h('p', { class: 'si-label', text: 'Join two short ideas into one smooth sentence' }), board, h('p', { class: 'si-tip', text: 'and adds an idea. but shows a difference. so tells what happens next. because tells why.' }));
+      draw();
+      current = () => lines.map((ln) => joinText(task, ln)).filter(Boolean);
+      runCheck = () => checkJoin(lines, task);
+      resetWork = () => {
+        for (const ln of lines) ln.left = ln.word = ln.right = null;
+        draw();
+      };
+      highlight = (pid) => {
+        if (!pid) return;
+        work.querySelectorAll('select').forEach((s) => {
+          if ([...(s as HTMLSelectElement).options].some((o) => o.value === pid && o.value)) s.classList.add('si-show');
+        });
+      };
     } else {
-      const task = TASKS.note;
-      const greetings = seededShuffle(partsFor(task.greetings, opts.level), 3);
-      const body = seededShuffle(partsFor(task.body, opts.level), 5);
-      const closings = seededShuffle(partsFor(task.closings, opts.level), 9);
-      const draft: LetterDraft = { greeting: null, body: [], closing: null };
-      const paper = h('div', { class: 'si-paper', 'aria-label': 'Your note' });
+      const task = task0;
+      const groups = (groupsFor(task, opts.level) ?? []).map((g, gi) => ({ ...g, parts: g.key === 'character' || g.key === 'setting' || g.key === 'problem' || g.key === 'greeting' || g.key === 'closing' || g.key === 'topic' || g.key === 'opinion' ? seededShuffle(g.parts, 3 + gi) : seededShuffle(g.parts, 5 + gi * 2) }));
+      const picks: Picks = {};
+      const paper = h('div', { class: 'si-paper', 'aria-label': 'Your writing', 'aria-live': 'polite' });
       const choices = h('div', { class: 'si-letter-choices' });
-      const group = (label: string, parts: Part[], pickOne: boolean, get: () => string[], set: (pid: string) => void) => {
-        const row = h('div', { class: 'si-tray', role: 'group', 'aria-label': label });
-        const btns = parts.map((p) =>
-          h('button', {
+      const syncers: Array<() => void> = [];
+      const label = (text: string) => (task.kind === 'story' ? storyFill(task, picks, text) : text);
+      const chipBtns: Array<{ btn: HTMLButtonElement; text: string }> = [];
+      for (const g of groups) {
+        const row = h('div', { class: 'si-tray', role: 'group', 'aria-label': g.label });
+        const btns = g.parts.map((p) => {
+          const b = h('button', {
             class: 'si-chip si-part',
             type: 'button',
             'data-id': p.id,
             'aria-pressed': 'false',
             text: p.text,
             onclick: () => {
-              set(p.id);
+              const cur = picks[g.key] ?? [];
+              const i = cur.indexOf(p.id);
+              if (i >= 0) cur.splice(i, 1);
+              else if (g.max === 1) cur.splice(0, cur.length, p.id);
+              else if (cur.length < g.max) cur.push(p.id);
+              picks[g.key] = cur;
               audio.click();
-              speak(p.text);
+              speak(label(p.text));
               changed();
               drawPaper();
-              sync();
+              syncers.forEach((f) => f());
             },
-          }),
-        );
-        const sync = () => {
-          for (const b of btns) b.setAttribute('aria-pressed', String(get().includes(b.dataset.id ?? '')));
-        };
+          });
+          chipBtns.push({ btn: b, text: p.text });
+          return b;
+        });
+        syncers.push(() => {
+          for (const b of btns) b.setAttribute('aria-pressed', String((picks[g.key] ?? []).includes(b.dataset.id ?? '')));
+        });
         row.append(...btns);
-        choices.append(h('p', { class: 'si-label', text: label + (pickOne ? '' : ` (pick up to ${task.bodyMax}, in order)`) }), row);
-        syncers.push(sync);
-      };
-      const syncers: Array<() => void> = [];
-      group('Greeting', greetings, true, () => (draft.greeting ? [draft.greeting] : []), (pid) => (draft.greeting = draft.greeting === pid ? null : pid));
-      group('Message', body, false, () => draft.body, (pid) => {
-        const i = draft.body.indexOf(pid);
-        if (i >= 0) draft.body.splice(i, 1);
-        else if (draft.body.length < task.bodyMax) draft.body.push(pid);
-      });
-      group('Closing', closings, true, () => (draft.closing ? [draft.closing] : []), (pid) => (draft.closing = draft.closing === pid ? null : pid));
-      const textOf = (parts: Part[], pid: string | null) => parts.find((p) => p.id === pid)?.text ?? '';
-      const lines = () => [textOf(task.greetings, draft.greeting), ...draft.body.map((b) => textOf(task.body, b)), textOf(task.closings, draft.closing), opts.name];
+        choices.append(h('p', { class: 'si-label', text: g.max > 1 ? `${g.label} (pick up to ${g.max}, in order)` : g.label }), row);
+      }
+      // Story strips name the picked character, setting and problem.
+      if (task.kind === 'story') syncers.push(() => chipBtns.forEach(({ btn, text }) => (btn.textContent = label(text))));
       const drawPaper = () => {
+        const lines = picksText(task, picks, opts.name);
         paper.replaceChildren(
-          h('p', { class: 'si-date', text: `Day 1 on ${opts.island}` }),
-          h('p', { class: 'si-greet', text: textOf(task.greetings, draft.greeting) || '(greeting)' }),
-          h('p', { class: 'si-msg', text: draft.body.map((b) => textOf(task.body, b)).join(' ') || '(message)' }),
-          h('p', { class: 'si-close', text: textOf(task.closings, draft.closing) || '(closing)' }),
-          h('p', { class: 'si-sign', text: opts.name }),
+          task.kind === 'letter' ? h('p', { class: 'si-date', text: `Day ${opts.day ?? 1} on ${opts.island}` }) : '',
+          ...(lines.length ? lines.map((l) => h('p', { text: l })) : [h('p', { class: 'si-empty', text: 'Tap the choices below to build your writing.' })]),
         );
       };
       work.append(paper, choices);
       drawPaper();
-      current = () => (draft.greeting || draft.body.length || draft.closing ? lines().filter(Boolean) : []);
-      runCheck = () => checkLetter(draft, task);
+      current = () => picksText(task, picks, opts.name);
+      runCheck = () => checkPicks(task, picks);
       resetWork = () => {
-        draft.greeting = null;
-        draft.body = [];
-        draft.closing = null;
+        for (const k of Object.keys(picks)) delete picks[k];
         drawPaper();
-        syncers.forEach((s) => s());
+        syncers.forEach((f) => f());
       };
       highlight = (pid) => {
         if (!pid) return;
@@ -359,6 +414,7 @@ export function openDesk(host: HTMLElement, id: TaskId, opts: DeskOptions): Prom
         tries.set(r.problem.code, n);
         const rung = hintRung(n);
         checked = null;
+        misses++;
         deliverBtn.hidden = true;
         audio.retry();
         feedback.replaceChildren(
@@ -385,7 +441,7 @@ export function openDesk(host: HTMLElement, id: TaskId, opts: DeskOptions): Prom
 
     function deliver(): void {
       if (!checked || checked.rating === 0) return;
-      result = { lines: current().filter(Boolean), rating: checked.rating };
+      result = { lines: current().filter(Boolean), rating: checked.rating, misses };
       modal.close();
     }
 

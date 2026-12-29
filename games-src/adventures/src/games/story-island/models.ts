@@ -605,3 +605,316 @@ export function sea(size: number): THREE.Mesh {
   mesh.receiveShadow = true;
   return mesh;
 }
+
+// ── More neighbors ────────────────────────────────────────────────────────
+
+export const jo = (): Person => person({ skin: 0x4e2f1d, top: 0x6fa452, bottom: 0x4a5a73, hair: 'puffs', hairColor: 0x1a120d });
+export const kenji = (): Person => person({ skin: 0xd8a77c, top: 0xf2b93b, bottom: 0x3b4252, hair: 'short', hairColor: 0x141414, apron: true });
+export const zuri = (): Person => person({ skin: 0x6b4128, top: 0xf08fb0, bottom: 0xf08fb0, hair: 'puffs', dress: true, scale: 0.72 });
+const VISITOR_LOOKS: PersonLook[] = [
+  { skin: 0x8a5a3a, top: 0x3f9fb3, bottom: 0x2b3a4a, hair: 'short' },
+  { skin: 0xe0b48e, top: 0xe2685a, bottom: 0x4a3a2a, hair: 'bun', hairColor: 0x6b3a1a },
+  { skin: 0x5a3826, top: 0xf6d77a, bottom: 0x5a3826, hair: 'puffs', dress: true },
+  { skin: 0xc89068, top: 0x8a6cc9, bottom: 0x2b2b3a, hair: 'cap', capColor: 0x3f9fb3 },
+  { skin: 0xa86f48, top: 0x6fb86a, bottom: 0x3b3b3b, hair: 'grey' },
+  { skin: 0xeac0a0, top: 0xf29bb5, bottom: 0x3b5273, hair: 'short', hairColor: 0xb5772f, scale: 0.75 },
+];
+export const visitor = (i: number): Person => person(VISITOR_LOOKS[i % VISITOR_LOOKS.length]);
+/** Tevita, Mele's brother, who comes for the festival. */
+export const tevita = (): Person => person({ skin: 0x9a6440, top: 0x2f6f9c, bottom: 0xf6ecd2, hair: 'short' });
+
+/** Pepper, Jo's goat. */
+export function goat(): THREE.Group {
+  const b = new ModelBuilder();
+  b.add(0xb9b2a6, wobble(new THREE.IcosahedronGeometry(0.32, 1), 0.04, 2), { y: 0.55, sz: 1.5, sy: 0.85 });
+  for (const [x, z] of [
+    [-0.14, 0.3],
+    [0.14, 0.3],
+    [-0.14, -0.3],
+    [0.14, -0.3],
+  ])
+    b.box(0x6b625a, 0.07, 0.4, 0.07, { x, z });
+  b.add(0xb9b2a6, wobble(new THREE.IcosahedronGeometry(0.17, 1), 0.02, 5), { y: 0.82, z: 0.48 });
+  b.box(0xffffff, 0.12, 0.06, 0.02, { y: 0.88, z: 0.63 });
+  b.box(C.ink, 0.03, 0.03, 0.02, { x: -0.07, y: 0.86, z: 0.62 }).box(C.ink, 0.03, 0.03, 0.02, { x: 0.07, y: 0.86, z: 0.62 });
+  b.add(0x8a7a5a, new THREE.ConeGeometry(0.03, 0.18, 4), { x: -0.07, y: 1.0, z: 0.42, rx: -0.4 }).add(0x8a7a5a, new THREE.ConeGeometry(0.03, 0.18, 4), { x: 0.07, y: 1.0, z: 0.42, rx: -0.4 });
+  b.box(0x8a7a5a, 0.05, 0.1, 0.04, { y: 0.62, z: 0.6 });
+  return shadowed(b.build());
+}
+
+// ── Places that come with the later days ──────────────────────────────────
+
+export interface Windmill {
+  group: THREE.Group;
+  blades: THREE.Object3D;
+  water: THREE.Mesh;
+  setRunning(on: boolean): void;
+}
+
+export function windmill(): Windmill {
+  const b = new ModelBuilder();
+  b.cyl(C.white, 0.35, 0.75, 4.2, 8);
+  b.cyl(C.roofTeal, 0.05, 0.5, 0.6, 8, { y: 4.2 });
+  b.box(C.plankDark, 0.4, 0.5, 0.4, { y: 3.7, z: 0.5 });
+  b.box(C.stone, 1.6, 0.4, 0.6, { x: 1.4, z: 0.4 });
+  const group = shadowed(b.build());
+  const blades = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const arm = new ModelBuilder().box(C.plank, 0.12, 1.7, 0.05, { y: 0 }).box(C.cream, 0.5, 1.3, 0.03, { x: 0.3, y: 0.35 }).build();
+    arm.rotation.z = (i * Math.PI) / 2;
+    blades.add(arm);
+  }
+  blades.position.set(0, 3.95, 0.78);
+  shadowed(blades);
+  group.add(blades);
+  const water = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, 0.4), mat(0x5ac8e0, { emissive: 0x0a3a4a }));
+  water.position.set(1.4, 0.38, 0.4);
+  water.visible = false;
+  group.add(water);
+  return {
+    group,
+    blades,
+    water,
+    setRunning(on) {
+      water.visible = on;
+      blades.userData.on = on;
+    },
+  };
+}
+
+export function workshop(w: number, d: number): THREE.Group {
+  const g = house(w, d, 0xc9d6df, 0x55606b, { door: C.yellow });
+  const b = new ModelBuilder();
+  b.cyl(0x8a8f96, 0.4, 0.4, 0.5, 10, { x: w / 2 + 0.6, z: d / 2 - 0.3, rx: Math.PI / 2 }); // a big gear
+  b.box(C.plank, 1.2, 0.8, 0.6, { x: -w / 2 - 0.6, z: d / 2 }); // a workbench
+  b.box(0x8a8f96, 0.3, 0.3, 0.3, { x: -w / 2 - 0.6, y: 0.8, z: d / 2 });
+  g.add(shadowed(b.build()));
+  return g;
+}
+
+export function barn(w: number, d: number): THREE.Group {
+  const g = house(w, d, 0xc8553d, 0x6b3a2a, { door: C.white });
+  const b = new ModelBuilder();
+  for (let i = 0; i < 5; i++) b.box(C.plank, 0.12, 0.8, 0.12, { x: w / 2 + 0.6 + i * 0.9, z: d / 2 + 1.6 });
+  b.box(C.plank, 3.8, 0.08, 0.06, { x: w / 2 + 2.4, y: 0.6, z: d / 2 + 1.6 });
+  b.box(0xd9b458, 0.8, 0.6, 0.6, { x: -w / 2 - 0.7, z: d / 2 - 0.5 }); // hay
+  g.add(shadowed(b.build()));
+  return g;
+}
+
+export function hut(w: number, d: number): THREE.Group {
+  const g = house(w, d, 0xf3e3c9, 0x3f9148, { door: C.roofTeal });
+  const b = new ModelBuilder();
+  b.box(0x6b4a2a, 0.06, 1.2, 0.06, { x: w / 2 + 0.4, z: d / 2 + 0.4 }).box(0x8fd3b6, 0.9, 0.5, 0.02, { x: w / 2 + 0.85, y: 0.9, z: d / 2 + 0.4 }); // a fishing net
+  g.add(shadowed(b.build()));
+  return g;
+}
+
+export function bridge(len: number, width: number, top: number): THREE.Group {
+  const b = new ModelBuilder();
+  const r = rand(17);
+  for (let z = -width / 2; z < width / 2; z += 0.4) b.box(r() > 0.5 ? C.plank : 0xa97648, len, 0.1, 0.36, { y: top - 0.1, z: z + 0.2 });
+  for (const s of [-1, 1]) {
+    b.box(C.plankDark, len, 0.08, 0.08, { y: top + 0.5, z: (s * width) / 2 });
+    for (let x = -len / 2; x <= len / 2; x += len / 3) b.box(C.plankDark, 0.08, 0.6, 0.08, { x, y: top - 0.1, z: (s * width) / 2 });
+  }
+  return shadowed(b.build());
+}
+
+export function brokenBridge(len: number, width: number, top: number): THREE.Group {
+  const b = new ModelBuilder();
+  b.box(C.plankDark, 0.5, 0.1, width, { x: -len / 2 + 0.25, y: top - 0.1 }).box(C.plankDark, 0.5, 0.1, width, { x: len / 2 - 0.25, y: top - 0.1 });
+  b.box(C.plank, 0.9, 0.08, 0.36, { x: 0.1, y: -0.2, rz: 0.4 });
+  return shadowed(b.build());
+}
+
+export function playground(): THREE.Group {
+  const b = new ModelBuilder();
+  // Swings.
+  b.box(C.coral, 0.1, 1.8, 0.1, { x: -1 }).box(C.coral, 0.1, 1.8, 0.1, { x: 1 }).box(C.coral, 2.2, 0.1, 0.1, { y: 1.8 });
+  for (const x of [-0.45, 0.45]) b.box(C.ink, 0.02, 1.2, 0.02, { x: x - 0.15, y: 0.6 }).box(C.ink, 0.02, 1.2, 0.02, { x: x + 0.15, y: 0.6 }).box(C.yellow, 0.4, 0.05, 0.2, { x, y: 0.55 });
+  // A slide.
+  b.box(C.sky, 0.6, 1.2, 0.6, { x: 2.4, z: -0.6 }).add(C.butter, new THREE.BoxGeometry(0.5, 0.06, 2), { x: 2.4, y: 0.65, z: 0.6, rx: 0.55 });
+  // A sandbox.
+  b.box(C.plank, 1.6, 0.2, 1.6, { x: -2.2, z: 1 }).box(C.sand, 1.4, 0.21, 1.4, { x: -2.2, z: 1 });
+  return shadowed(b.build());
+}
+
+export function sandcastle(): THREE.Group {
+  const b = new ModelBuilder();
+  b.box(C.sand, 1, 0.4, 1).cyl(C.sand, 0.18, 0.2, 0.6, 7, { x: -0.4, z: -0.4 }).cyl(C.sand, 0.18, 0.2, 0.6, 7, { x: 0.4, z: -0.4 }).cyl(C.sand, 0.18, 0.2, 0.6, 7, { x: -0.4, z: 0.4 }).cyl(C.sand, 0.18, 0.2, 0.6, 7, { x: 0.4, z: 0.4 });
+  b.cyl(C.sand, 0.0, 0.22, 0.3, 7, { x: -0.4, y: 0.6, z: -0.4 }).cyl(C.sand, 0, 0.22, 0.3, 7, { x: 0.4, y: 0.6, z: -0.4 });
+  b.box(C.red, 0.02, 0.4, 0.02, { y: 0.4 }).box(C.red, 0.18, 0.1, 0.01, { x: 0.09, y: 0.72 });
+  b.ball(C.pink, 0.05, 0, { x: 0.2, y: 0.3, z: 0.51 }).ball(C.white, 0.05, 0, { x: -0.2, y: 0.25, z: 0.51 });
+  return shadowed(b.build());
+}
+
+export function cafeTables(): THREE.Group {
+  const b = new ModelBuilder();
+  for (const [x, z] of [
+    [-1.2, 0],
+    [1.2, 0.4],
+  ]) {
+    b.cyl(C.white, 0.45, 0.45, 0.05, 10, { x, y: 0.7, z }).cyl(C.plankDark, 0.04, 0.06, 0.7, 6, { x, z });
+    b.cyl(C.coral, 0.04, 0.5, 0.5, 10, { x, y: 1.7, z }).cyl(C.white, 0.02, 0.02, 1.7, 4, { x, z });
+    b.box(C.plank, 0.3, 0.4, 0.3, { x: x + 0.6, z }).box(C.plank, 0.3, 0.4, 0.3, { x: x - 0.6, z });
+  }
+  return shadowed(b.build());
+}
+
+export function shelf(): THREE.Group {
+  const b = new ModelBuilder();
+  b.box(C.plank, 1.4, 0.06, 0.4, { y: 0.5 }).box(C.plank, 1.4, 0.06, 0.4, { y: 1.0 }).box(C.plankDark, 0.06, 1.1, 0.4, { x: -0.7 }).box(C.plankDark, 0.06, 1.1, 0.4, { x: 0.7 });
+  const colors = [C.pink, C.white, C.butter, C.coral, 0xc7dcff, C.cream];
+  for (let i = 0; i < 6; i++) b.add(colors[i], new THREE.ConeGeometry(0.08, 0.16, 6), { x: -0.5 + (i % 3) * 0.5, y: i < 3 ? 0.6 : 1.1, rz: 1.2 });
+  return shadowed(b.build());
+}
+
+/** A notice board with a paper that shows writing (like the sign post, taller and with a roof). */
+export function noticeBoard(): SignPost {
+  const sp = signPost();
+  sp.group.add(new ModelBuilder().box(C.roofRed, 1.7, 0.1, 0.4, { y: 1.62, z: 0.05 }).build());
+  sp.group.scale.setScalar(1.15);
+  return sp;
+}
+
+export function plaque(): SignPost {
+  const group = new THREE.Group();
+  group.add(new ModelBuilder().box(C.stone, 1.2, 0.9, 0.3).build());
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.7), mat(0xd9b458));
+  face.position.set(0, 0.62, 0.16);
+  face.rotation.x = -0.3;
+  group.add(face);
+  shadowed(group);
+  return {
+    group,
+    setText(lines) {
+      face.material = lines ? (face.material = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(textCanvas(lines, { w: 420, h: 300, bg: '#d9b458', ink: '#3a2a1c', font: 26 })), metalness: 0.3, roughness: 0.5 })) : mat(0xd9b458);
+      const m = face.material as THREE.MeshStandardMaterial;
+      if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+    },
+  };
+}
+
+/** A string of paper lanterns between two poles. */
+export function lanterns(len: number): THREE.Group {
+  const b = new ModelBuilder();
+  b.box(C.post, 0.1, 2.6, 0.1, { x: -len / 2 }).box(C.post, 0.1, 2.6, 0.1, { x: len / 2 });
+  const colors = [C.coral, C.butter, C.mint, C.pink, C.sky];
+  const n = Math.max(3, Math.round(len / 0.9));
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    const sag = Math.sin(t * Math.PI) * 0.4;
+    b.ball(colors[i % colors.length], 0.14, 0, { x: -len / 2 + t * len, y: 2.4 - sag, sy: 1.3 });
+  }
+  const g = b.build({ emissive: { [C.coral]: 0x5a2010, [C.butter]: 0x5a4a10, [C.mint]: 0x10402a, [C.pink]: 0x5a2030, [C.sky]: 0x10304a } });
+  return shadowed(g);
+}
+
+export function bunting(len: number): THREE.Group {
+  const b = new ModelBuilder();
+  const colors = [C.red, C.yellow, C.sky, C.mint, C.pink];
+  for (let i = 0; i < Math.round(len / 0.5); i++) b.add(colors[i % colors.length], new THREE.ConeGeometry(0.16, 0.3, 3), { x: -len / 2 + i * 0.5 + 0.25, y: 2.6 - Math.sin((i / (len / 0.5)) * Math.PI) * 0.3, rx: Math.PI });
+  return b.build({ shadows: false });
+}
+
+export interface Fireworks {
+  group: THREE.Group;
+  update(dt: number, calm: boolean): void;
+}
+
+export function fireworks(): Fireworks {
+  const group = new THREE.Group();
+  const colors = [0xff6b6b, 0xffd36b, 0x6bd3ff, 0xb98cff, 0x8fffb0];
+  const bursts: Array<{ pts: THREE.Points; t: number; life: number }> = [];
+  for (let i = 0; i < 5; i++) {
+    const n = 60;
+    const pos = new Float32Array(n * 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: colors[i], size: 0.35, transparent: true, depthWrite: false }));
+    pts.userData.dirs = Array.from({ length: n }, () => new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize());
+    group.add(pts);
+    bursts.push({ pts, t: -i * 0.8, life: 2.2 });
+  }
+  group.visible = false;
+  return {
+    group,
+    update(dt, calm) {
+      if (!group.visible) return;
+      for (const b of bursts) {
+        b.t += dt;
+        if (b.t > b.life) {
+          b.t = 0;
+          b.pts.position.set((Math.random() - 0.5) * 20, 12 + Math.random() * 6, 10 + Math.random() * 10);
+        }
+        const k = Math.max(0, b.t);
+        const r = calm ? 3 : Math.min(4, k * 5);
+        const attr = b.pts.geometry.getAttribute('position') as THREE.BufferAttribute;
+        const dirs = b.pts.userData.dirs as THREE.Vector3[];
+        dirs.forEach((d, i) => attr.setXYZ(i, d.x * r, d.y * r - k * k * 0.6, d.z * r));
+        attr.needsUpdate = true;
+        (b.pts.material as THREE.PointsMaterial).opacity = b.t < 0 ? 0 : Math.max(0, 1 - k / b.life);
+      }
+    },
+  };
+}
+
+export function boxes(): THREE.Group {
+  const b = new ModelBuilder();
+  b.box(0xc9a46a, 0.6, 0.5, 0.5).box(0xb58f58, 0.5, 0.4, 0.5, { x: 0.65 }).box(0xd2b07a, 0.45, 0.35, 0.4, { x: 0.3, y: 0.5 });
+  b.box(0x8a6a3a, 0.62, 0.03, 0.1, { y: 0.48 });
+  return shadowed(b.build());
+}
+
+export function rowboat(color: number): THREE.Group {
+  const b = new ModelBuilder();
+  const hull = new THREE.Shape();
+  hull.moveTo(-0.6, 0);
+  hull.lineTo(0.6, 0);
+  hull.lineTo(0.45, -0.35);
+  hull.lineTo(-0.45, -0.35);
+  hull.closePath();
+  const geo = new THREE.ExtrudeGeometry(hull, { depth: 2.2, bevelEnabled: false });
+  geo.translate(0, 0.25, -1.1);
+  b.add(color, geo);
+  b.box(C.plank, 1.15, 0.05, 0.3, { y: 0.2 });
+  return shadowed(b.build());
+}
+
+/** Things from Gully's shop. */
+export function decor(id: string): THREE.Group {
+  const b = new ModelBuilder();
+  switch (id) {
+    case 'flowers':
+      b.box(C.plank, 1.4, 0.3, 0.35);
+      for (let i = 0; i < 6; i++) b.ball([C.pink, C.yellow, C.purple, C.coral][i % 4], 0.09, 0, { x: -0.55 + i * 0.22, y: 0.38 });
+      break;
+    case 'bench':
+      b.box(C.plank, 1.4, 0.08, 0.45, { y: 0.42 }).box(C.plank, 1.4, 0.4, 0.06, { y: 0.5, z: -0.2 });
+      for (const x of [-0.6, 0.6]) b.box(C.plankDark, 0.08, 0.42, 0.4, { x });
+      break;
+    case 'lamp':
+      b.cyl(C.ink, 0.05, 0.07, 1.8, 6).box(C.butter, 0.28, 0.32, 0.28, { y: 1.8 }).cyl(C.ink, 0, 0.22, 0.18, 4, { y: 2.12, ry: Math.PI / 4 });
+      return shadowed(b.build({ emissive: { [C.butter]: 0x7a5a10 } }));
+    case 'hammock':
+      b.box(C.post, 0.12, 1.4, 0.12, { x: -1.2 }).box(C.post, 0.12, 1.4, 0.12, { x: 1.2 }).add(C.coral, new THREE.CylinderGeometry(0.4, 0.4, 2.2, 10, 1, true, Math.PI, Math.PI), { y: 1.05, rz: Math.PI / 2 });
+      break;
+    case 'birdbath':
+      b.cyl(C.stone, 0.12, 0.2, 0.7, 8).cyl(C.stone, 0.45, 0.25, 0.15, 10, { y: 0.7 }).cyl(0x5ac8e0, 0.4, 0.4, 0.02, 10, { y: 0.84 });
+      break;
+    case 'garden':
+      b.box(0x6b4a2a, 2, 0.12, 1.2);
+      for (let i = 0; i < 8; i++) b.ball(i % 2 ? C.leaf : C.leafLight, 0.14, 0, { x: -0.75 + (i % 4) * 0.5, y: 0.2, z: i < 4 ? -0.3 : 0.3 });
+      b.ball(C.red, 0.07, 0, { x: -0.5, y: 0.3, z: -0.3 }).ball(C.red, 0.07, 0, { x: 0.5, y: 0.3, z: 0.3 });
+      break;
+    case 'chimes':
+      b.box(C.post, 0.1, 2, 0.1).box(C.post, 0.6, 0.08, 0.08, { x: 0.25, y: 2 });
+      for (let i = 0; i < 4; i++) b.cyl(i % 2 ? C.sky : C.white, 0.03, 0.03, 0.5 - i * 0.06, 6, { x: 0.15 + i * 0.1, y: 1.4 + i * 0.03 });
+      break;
+    case 'kite':
+      b.box(C.post, 0.08, 3.2, 0.08).add(C.red, new THREE.OctahedronGeometry(0.45, 0), { x: 0.3, y: 3.6, sz: 0.1 }).box(C.yellow, 0.02, 0.9, 0.02, { x: 0.3, y: 2.9 });
+      break;
+  }
+  return shadowed(b.build());
+}

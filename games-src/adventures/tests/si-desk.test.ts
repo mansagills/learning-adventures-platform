@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { openDesk } from '../src/games/story-island/desk';
+import { REQUEST } from '../src/games/story-island/requests';
 
 /** The Writing Desk, played with clicks in a pretend browser page. */
 
@@ -24,7 +25,7 @@ const button = (root: ParentNode, text: string) => {
 describe('the Writing Desk', () => {
   it('builds the dock sign from blocks, hints, then delivers at Best', async () => {
     const el = host();
-    const done = openDesk(el, 'sign', { level: 2, name: 'Ari', island: 'Maple Cove', showModel: true });
+    const done = openDesk(el, REQUEST.sign, { level: 2, name: 'Ari', island: 'Maple Cove', showModel: true });
     await tick();
     expect(el.querySelector('.si-model')).toBeTruthy();
     button(el, 'Got it').click();
@@ -43,12 +44,13 @@ describe('the Writing Desk', () => {
     expect(el.querySelector('.si-rating')?.textContent).toContain('Best');
     button(el, 'Deliver').click();
     const res = await done;
-    expect(res).toEqual({ lines: ['The ferry stops here every morning.'], rating: 3 });
+    expect(res).toMatchObject({ lines: ['The ferry stops here every morning.'], rating: 3 });
+    expect(res?.misses).toBeGreaterThan(0);
   });
 
   it('puts recipe steps in order with time words', async () => {
     const el = host();
-    const done = openDesk(el, 'recipe', { level: 1, name: 'Ari', island: 'Maple Cove', showModel: false });
+    const done = openDesk(el, REQUEST.recipe, { level: 1, name: 'Ari', island: 'Maple Cove', showModel: false });
     await tick();
     for (const id of ['mix', 'knead', 'rise', 'bake']) click(el, `.si-strips [data-id="${id}"]`);
     button(el, 'Check my writing').click();
@@ -68,7 +70,7 @@ describe('the Writing Desk', () => {
 
   it('builds a thank-you note and signs it with the player name', async () => {
     const el = host();
-    const done = openDesk(el, 'note', { level: 2, name: 'Kai', island: 'Coral Bay', showModel: false });
+    const done = openDesk(el, REQUEST.note, { level: 2, name: 'Kai', island: 'Coral Bay', showModel: false });
     await tick();
     for (const id of ['dear', 'thanks', 'bike', 'neighbor']) click(el, `.si-letter-choices [data-id="${id}"]`);
     button(el, 'Check my writing').click();
@@ -85,8 +87,56 @@ describe('the Writing Desk', () => {
 
   it('gives nothing back when closed', async () => {
     const el = host();
-    const done = openDesk(el, 'sign', { level: 1, name: 'Ari', island: 'Maple Cove', showModel: false });
+    const done = openDesk(el, REQUEST.sign, { level: 1, name: 'Ari', island: 'Maple Cove', showModel: false });
     await tick();
+    button(el, 'Close').click();
+    expect(await done).toBe(null);
+  });
+
+  it('joins two short ideas with a joining word', async () => {
+    const el = host();
+    const task = REQUEST.menu.task;
+    if (task.kind !== 'join') throw new Error('menu is a join task');
+    const done = openDesk(el, REQUEST.menu, { level: 2, name: 'Ari', island: 'Maple Cove', showModel: false });
+    await tick();
+    const rows = [...el.querySelectorAll('.si-join-row')];
+    expect(rows).toHaveLength(task.lines);
+    const set = (s: Element, v: string) => {
+      (s as HTMLSelectElement).value = v;
+      s.dispatchEvent(new Event('change'));
+    };
+    // A wrong joining word gets feedback.
+    const [l0, w0, r0] = rows[0].querySelectorAll('select');
+    set(l0, 'warm');
+    set(w0, 'because');
+    set(r0, 'soft');
+    expect(el.querySelector('.si-join-out')?.textContent).toContain('because');
+    button(el, 'Check my writing').click();
+    expect(el.querySelector('.si-rating')).toBeFalsy();
+    set(el.querySelectorAll('.si-join-row')[0].querySelectorAll('select')[1], 'and');
+    const [l1, w1, r1] = el.querySelectorAll('.si-join-row')[1].querySelectorAll('select');
+    set(l1, 'warm');
+    set(w1, 'but');
+    set(r1, 'closed');
+    button(el, 'Check my writing').click();
+    expect(el.querySelector('.si-rating')?.textContent).toContain('Best');
+    button(el, 'Deliver').click();
+    const res = await done;
+    expect(res?.lines).toEqual(['Our rolls are warm, and they are soft inside.', 'Our rolls are warm, but we close on rainy days.']);
+  });
+
+  it('builds a bedtime story whose strips name the picked character', async () => {
+    const el = host();
+    const done = openDesk(el, REQUEST.bedtime, { level: 2, name: 'Ari', island: 'Maple Cove', showModel: false });
+    await tick();
+    const pick = (id: string) => click(el, `.si-letter-choices [data-id="${id}"]`);
+    const ids = [...el.querySelectorAll('.si-letter-choices [data-id]')].map((b) => b.getAttribute('data-id'));
+    expect(ids.length).toBeGreaterThan(8);
+    const task = REQUEST.bedtime.task;
+    if (task.kind !== 'story') throw new Error('bedtime is a story');
+    const crab = task.characters.find((c) => c.name === 'Pip')!;
+    pick(crab.id);
+    expect(el.querySelector('.si-letter-choices')?.textContent).toContain('Pip');
     button(el, 'Close').click();
     expect(await done).toBe(null);
   });

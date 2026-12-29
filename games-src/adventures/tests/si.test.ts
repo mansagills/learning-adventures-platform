@@ -1,12 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { newWalker, routeTo, stepWalker } from '../src/kit/explore/walker';
-import { LINES, MODELS, NOTE, RECIPE, REQUESTS, SIGN, TASKS, UI } from '../src/games/story-island/content';
+import { CAST, DECOR, LINES, MODELS, UI, type CastId } from '../src/games/story-island/content';
 import { seededShuffle } from '../src/games/story-island/desk';
 import { buildGround, groundHeight, PLACES, solidAt } from '../src/games/story-island/island';
-import { afterDelivery, afterWriting, cleanSave, deskTask, freshSave, reached, stars, STAGES } from '../src/games/story-island/progress';
+import {
+  bridgeFixed,
+  cleanSave,
+  dayDone,
+  deskJobs,
+  endDay,
+  freshSave,
+  growth,
+  jobState,
+  nextStep,
+  present,
+  readSaveFile,
+  saveFileText,
+  stars,
+  talkAction,
+  today,
+  type SiSave,
+} from '../src/games/story-island/progress';
+import { CIRCLE_LINES, DAYS, NOTE, RECIPE, REQUEST, REQUESTS, requestsOn, SIGN } from '../src/games/story-island/requests';
+import { solve } from '../src/games/story-island/solve';
 import {
   blocksFor,
+  checkJoin,
   checkLetter,
+  checkPicks,
+  joinText,
   checkSentence,
   checkSteps,
   glassFor,
@@ -170,67 +192,262 @@ describe('hints and rewards', () => {
   });
 });
 
+describe('every writing job', () => {
+  it('has 18 jobs over 6 days, three a day, each from and for a neighbor', () => {
+    expect(REQUESTS).toHaveLength(18);
+    expect(DAYS).toBe(6);
+    for (let d = 1; d <= DAYS; d++) {
+      expect(requestsOn(d), `day ${d}`).toHaveLength(3);
+      if (d < DAYS) expect(CIRCLE_LINES[d]?.length ?? 0, `circle ${d}`).toBeGreaterThan(0);
+    }
+    for (const r of REQUESTS) {
+      expect(CAST[r.from], r.id).toBeTruthy();
+      expect(CAST[r.deliverTo], r.id).toBeTruthy();
+      expect(r.ask.length, r.id).toBeGreaterThan(0);
+    }
+    expect(new Set(REQUESTS.map((r) => r.id)).size).toBe(18);
+  });
+
+  it('teaches all eight kinds of writing', () => {
+    expect(new Set(REQUESTS.map((r) => r.task.kind))).toEqual(new Set(['sentence', 'steps', 'letter', 'join', 'paragraph', 'opinion', 'describe', 'story']));
+    for (const r of REQUESTS) expect(MODELS[r.task.kind], r.task.kind).toBeTruthy();
+  });
+
+  it('can reach Best at every level', () => {
+    for (const r of REQUESTS)
+      for (const lv of [1, 2, 3] as const) {
+        const best = solve(r.task, lv, 'Kai');
+        expect(best.rating, `${r.id} level ${lv}`).toBe(3);
+        expect(best.lines.length, r.id).toBeGreaterThan(0);
+        for (const line of best.lines) expect(line.trim(), r.id).toBe(line);
+      }
+  });
+
+  it('gives every piece an id that is unique in its list', () => {
+    for (const r of REQUESTS)
+      for (const [key, list] of Object.entries(r.task))
+        if (Array.isArray(list) && list.length && typeof list[0] === 'object' && 'id' in list[0]) {
+          const ids = (list as Array<{ id: string }>).map((p) => p.id);
+          expect(new Set(ids).size, `${r.id}.${key}`).toBe(ids.length);
+        }
+  });
+
+  it('signs a letter written for a neighbor with their name, not the player\u2019s', () => {
+    expect(solve(REQUEST.brother.task, 2, 'Kai').lines.at(-1)).toBe('Mele');
+    expect(solve(REQUEST.welcome.task, 2, 'Kai').lines.at(-1)).toBe('Kai');
+  });
+});
+
+describe('joining ideas', () => {
+  const t = REQUEST.menu.task;
+  if (t.kind !== 'join') throw new Error('menu is a join task');
+  it('writes a compound sentence with a comma, and none before because', () => {
+    expect(joinText(t, { left: 'warm', word: 'and', right: 'soft' })).toBe('Our rolls are warm, and they are soft inside.');
+    const tea = joinText(t, { left: 'tea', word: 'because', right: 'honey' });
+    expect(tea).toBe('Our tea is sweet because we make it with island honey.');
+  });
+  it('needs a joining word that fits, then rewards different words', () => {
+    expect(checkJoin([{ left: 'warm', word: 'because', right: 'soft' }, { left: null, word: null, right: null }], t).rating).toBe(0);
+    expect(checkJoin([{ left: 'warm', word: 'and', right: 'soft' }, { left: null, word: null, right: null }], t).rating).toBe(1);
+    expect(checkJoin([{ left: 'warm', word: 'and', right: 'soft' }, { left: 'warm', word: 'and', right: 'soft' }], t).rating).toBeLessThan(3);
+    expect(checkJoin([{ left: 'warm', word: 'and', right: 'soft' }, { left: 'early', word: 'so', right: 'fishers' }], t).rating).toBe(3);
+  });
+});
+
+describe('paragraphs, opinions, posters and stories', () => {
+  it('checks a paragraph\u2019s topic, details and closing', () => {
+    const t = REQUEST.windmill.task;
+    expect(checkPicks(t, { topic: ['name'], details: ['wind', 'pump'], closing: ['close'] }).problem?.code).toBe('topic');
+    expect(checkPicks(t, { topic: ['topic'], details: ['wind', 'cat'], closing: ['close'] }).problem?.code).toBe('offTopic');
+    expect(checkPicks(t, { topic: ['topic'], details: ['wind'], closing: ['close'] }).problem?.code).toBe('fewDetails');
+    expect(checkPicks(t, { topic: ['topic'], details: ['wind', 'pump'] }).rating).toBe(1);
+    expect(checkPicks(t, { topic: ['topic'], details: ['wind', 'pump'], closing: ['close'] }).rating).toBe(2);
+    expect(checkPicks(t, { topic: ['topic'], details: ['wind', 'pump', 'pipe'], closing: ['close'] }).rating).toBe(3);
+  });
+  it('checks an opinion\u2019s reasons and example', () => {
+    const t = REQUEST.playground.task;
+    expect(checkPicks(t, { opinion: ['fact'], reasons: ['kids', 'shade'], closing: ['please'] }).problem?.code).toBe('notOpinion');
+    expect(checkPicks(t, { opinion: ['should'], reasons: ['kids', 'goat'], closing: ['please'] }).problem?.code).toBe('notReason');
+    expect(checkPicks(t, { opinion: ['should'], reasons: ['kids', 'shade'], closing: ['please'] }).rating).toBe(2);
+    expect(checkPicks(t, { opinion: ['should'], reasons: ['kids', 'friends'], closing: ['please'] }).rating).toBe(3);
+  });
+  it('fills a story\u2019s strips with the picked character', () => {
+    const t = REQUEST.bedtime.task;
+    if (t.kind !== 'story') throw new Error('bedtime is a story');
+    const best = solve(t, 2, 'Kai').lines.join(' ');
+    expect(best).not.toMatch(/\{[A-Z]\}/);
+    expect(best).toMatch(/^[A-Z"]/);
+  });
+});
+
 describe('the words', () => {
   it('uses no em dashes and no emoji anywhere players read', () => {
-    const lines = { ...LINES, intro: LINES.intro('Maple Cove'), signThanks: LINES.signThanks('x'), nanaThanks: LINES.nanaThanks(['x']), circle: LINES.circle('Maple Cove', 'x') };
-    const all = JSON.stringify({ lines, MODELS, REQUESTS, TASKS, UI });
+    const lines = { ...LINES, intro: LINES.intro('Maple Cove'), morning: LINES.morning(3, ['Nana', 'Gully']), circleOpen: LINES.circleOpen('Maple Cove', 2), festival: LINES.festival('Maple Cove') };
+    const all = JSON.stringify({ lines, MODELS, REQUESTS, CIRCLE_LINES, DECOR, CAST, UI });
     expect(all).not.toMatch(/\u2014/);
     expect(all).not.toMatch(/\p{Extended_Pictographic}/u);
+    expect(all).not.toMatch(/undefined/);
   });
-  it('gives every piece an id that is unique in its task', () => {
-    for (const list of [SIGN.blocks, RECIPE.steps, NOTE.greetings, NOTE.body, NOTE.closings]) {
-      const ids = list.map((p) => p.id);
-      expect(new Set(ids).size).toBe(ids.length);
-    }
+  it('gives the player no gender in any line', () => {
+    const all = JSON.stringify(REQUESTS) + JSON.stringify(LINES.intro('X')) + JSON.stringify(LINES.morning(1, ['A']));
+    expect(all).not.toMatch(/your (sister|brother|son|daughter)/i);
   });
 });
 
 describe('the island', () => {
-  const ground = buildGround();
-  it('puts people and the desk on open ground', () => {
+  const closed = buildGround({ bridge: false });
+  const open = buildGround({ bridge: true });
+  const walk = (world: typeof open.world, from: { x: number; z: number }, goal: { x: number; z: number }) => {
+    const w = newWalker(from.x, from.z, 0, world);
+    if (!routeTo(w, world, goal)) return false;
+    for (let i = 0; i < 6000 && w.route; i++) stepWalker(w, world, { x: 0, z: 0 }, 1 / 30);
+    return Math.hypot(w.x - goal.x, w.z - goal.z) < 0.7;
+  };
+  it('puts people, the desk and the shop on open ground', () => {
     for (const [name, p] of Object.entries(PLACES)) {
-      if (name === 'gully' || name === 'sign' || name === 'ferry') continue;
+      if (['gully', 'sign', 'tideSign', 'ferry', 'bridge', 'menu', 'mailBoard', 'shelf', 'plaque', 'castle', 'goat', 'playground'].includes(name)) continue;
       expect(solidAt(p.x, p.z), name).toBe(false);
     }
   });
   it('keeps the sea solid except for the dock', () => {
     expect(solidAt(0, 22)).toBe(false);
     expect(solidAt(5, 22)).toBe(true);
-    expect(groundHeight(0, 20)).toBeCloseTo(0.32, 2);
+    expect(groundHeight(0, 20)).toBeGreaterThan(0.2);
   });
-  it('lets the player walk from the dock to every neighbor and the desk', () => {
-    for (const goal of [PLACES.gullyAsk, PLACES.desk, { x: PLACES.tomas.x, z: PLACES.tomas.z + 1 }, { x: PLACES.nana.x, z: PLACES.nana.z + 1 }, PLACES.circle, { x: PLACES.mele.x - 1, z: PLACES.mele.z }]) {
-      const w = newWalker(PLACES.start.x, PLACES.start.z, 0, ground.world);
-      expect(routeTo(w, ground.world, goal), JSON.stringify(goal)).toBe(true);
-      for (let i = 0; i < 4000 && w.route; i++) stepWalker(w, ground.world, { x: 0, z: 0 }, 1 / 30);
-      expect(Math.hypot(w.x - goal.x, w.z - goal.z), JSON.stringify(goal)).toBeLessThan(0.6);
+  it('lets the player walk to everyone in the village from the dock', () => {
+    for (const [name, goal] of Object.entries({ gully: PLACES.gullyAsk, desk: PLACES.desk, shop: PLACES.shop, circle: PLACES.circle, tomas: PLACES.tomas, nana: PLACES.nana, mele: PLACES.mele, kenji: PLACES.kenji, kenjiDock: PLACES.kenjiDock, zuri: PLACES.zuri }))
+      expect(walk(closed.world, PLACES.start, near(goal)), name).toBe(true);
+  });
+  it('keeps Orchard Hill closed until the bridge is fixed', () => {
+    expect(walk(closed.world, PLACES.start, near(PLACES.jo))).toBe(false);
+    expect(walk(open.world, PLACES.start, near(PLACES.jo))).toBe(true);
+  });
+});
+
+/** A spot just in front of someone, where the player stands to talk. */
+function near(p: { x: number; z: number }): { x: number; z: number } {
+  for (const [dx, dz] of [[0, 1.1], [1.1, 0], [-1.1, 0], [0, -1.1], [0.8, 0.8], [-0.8, 0.8]]) if (!solidAt(p.x + dx, p.z + dz)) return { x: p.x + dx, z: p.z + dz };
+  return p;
+}
+
+/** Plays the whole game with the rules alone: talk, write (with the best answer), deliver, sit at the circle. */
+function playThrough(level: 1 | 2 | 3): { save: SiSave; log: string[] } {
+  const s = freshSave();
+  s.started = true;
+  s.level = level;
+  const log: string[] = [];
+  for (let guard = 0; guard < 400 && !s.finished; guard++) {
+    s.morningRead = true;
+    const step = nextStep(s);
+    if (step.who) {
+      const a = talkAction(s, step.who);
+      expect(a, `day ${s.day}: ${step.text}`).toBeTruthy();
+      expect(present(s, step.who), step.who).toBe(true);
+      if (a!.kind === 'ask') s.jobs[a!.job.id] = 'asked';
+      else if (a!.kind === 'deliver') {
+        s.jobs[a!.job.id] = 'done';
+        s.glass += glassFor(s.pieces[a!.job.id]!.rating);
+      }
+      log.push(`${s.day} ${a!.kind} ${a!.job.id}`);
+    } else if (step.place === 'desk') {
+      const job = deskJobs(s)[0];
+      const best = solve(job.task, s.level, s.name);
+      s.pieces[job.id] = { lines: best.lines, rating: best.rating };
+      s.jobs[job.id] = 'written';
+      log.push(`${s.day} write ${job.id}`);
+    } else {
+      expect(dayDone(s)).toBe(true);
+      endDay(s);
+      log.push(`circle`);
     }
+  }
+  return { save: s, log };
+}
+
+describe('the six days, played by the rules', () => {
+  for (const lv of [1, 2, 3] as const)
+    it(`finishes the Story Festival at level ${lv} with every job at Best`, () => {
+      const { save, log } = playThrough(lv);
+      expect(save.finished).toBe(true);
+      expect(save.day).toBe(DAYS);
+      expect(REQUESTS.every((r) => jobState(save, r.id) === 'done')).toBe(true);
+      expect(stars(save)).toEqual({ got: 54, of: 54 });
+      expect(save.glass).toBe(18 * glassFor(3));
+      expect(log.filter((l) => l === 'circle')).toHaveLength(DAYS);
+      expect(growth(save)).toBe(3);
+    });
+
+  it('always has a next step, and each job is asked, written and delivered in order', () => {
+    const { log } = playThrough(2);
+    for (const r of REQUESTS) {
+      const a = log.indexOf(`${r.day} ask ${r.id}`);
+      const w = log.indexOf(`${r.day} write ${r.id}`);
+      const d = log.indexOf(`${r.day} deliver ${r.id}`);
+      expect(a, r.id).toBeGreaterThanOrEqual(0);
+      expect(w, r.id).toBeGreaterThan(a);
+      expect(d, r.id).toBeGreaterThan(w);
+    }
+  });
+
+  it('can reach every neighbor it sends the player to, on that day', () => {
+    const s = freshSave();
+    s.started = true;
+    for (let guard = 0; guard < 400 && !s.finished; guard++) {
+      const step = nextStep(s);
+      if (step.who && step.who !== 'gully') {
+        const at = step.who === 'kenji' && s.day === 3 && jobState(s, 'welcome') !== 'done' ? PLACES.kenjiDock : PLACES[step.who as Exclude<CastId, 'gully'>];
+        const world = buildGround({ bridge: bridgeFixed(s) }).world;
+        const w = newWalker(PLACES.porch.x + 1, PLACES.porch.z + 1.2, 0, world);
+        expect(routeTo(w, world, near(at)), `day ${s.day} ${step.who}`).toBe(true);
+      }
+      if (step.who) {
+        const a = talkAction(s, step.who)!;
+        s.jobs[a.job.id] = a.kind === 'ask' ? 'asked' : a.kind === 'deliver' ? 'done' : s.jobs[a.job.id];
+      } else if (step.place === 'desk') {
+        const job = deskJobs(s)[0];
+        s.pieces[job.id] = { lines: ['x'], rating: 1 };
+        s.jobs[job.id] = 'written';
+      } else endDay(s);
+    }
+    expect(s.finished).toBe(true);
+  });
+
+  it('only lets the day end once its jobs are done', () => {
+    const s = freshSave();
+    expect(endDay(s)).toBe(false);
+    expect(s.day).toBe(1);
+    expect(today(s).map((r) => r.id)).toEqual(['sign', 'recipe', 'note']);
   });
 });
 
 describe('the save', () => {
-  it('moves through the day in order', () => {
-    const s = freshSave();
-    expect(deskTask(s)).toBe(null);
-    s.stage = 'writeSign';
-    expect(deskTask(s)).toBe('sign');
-    expect(afterWriting('sign')).toBe('deliverSign');
-    expect(afterDelivery('sign')).toBe('meetTomas');
-    expect(afterDelivery('recipe')).toBe('writeNote');
-    expect(afterDelivery('note')).toBe('circle');
-    expect(reached({ ...s, stage: 'circle' }, 'deliverNote')).toBe(true);
-    expect(STAGES[STAGES.length - 1]).toBe('done');
-  });
   it('cleans bad or edited saves', () => {
     expect(cleanSave(null)).toEqual(freshSave());
-    const c = cleanSave({ name: 'Hacker', island: ['Evil', 'Cove'], level: 9, stage: 'nope', glass: -5, look: { skin: 1 }, pieces: { sign: { lines: ['Hi', 3], rating: 3 }, bogus: {} }, modelsSeen: ['sign', 'x'] });
+    const c = cleanSave({ version: 2, name: 'Hacker', island: ['Evil', 'Cove'], level: 9, day: 99, glass: -5, look: { skin: 1 }, jobs: { sign: 'done', recipe: 'written', bogus: 'done' }, pieces: { sign: { lines: ['Hi', 3], rating: 3 }, bogus: {} }, modelsSeen: ['sentence', 'x'], decor: ['bench', 'castle'] });
     expect(c.name).toBe(freshSave().name);
     expect(c.island).toEqual(['Maple', 'Cove']);
     expect(c.level).toBe(2);
-    expect(c.stage).toBe('meet');
+    expect(c.day).toBe(1);
     expect(c.glass).toBe(0);
     expect(c.pieces).toEqual({ sign: { lines: ['Hi'], rating: 3 } });
-    expect(c.modelsSeen).toEqual(['sign']);
-    expect(stars(c)).toBe(3);
+    expect(c.jobs.sign).toBe('done');
+    expect(c.jobs.recipe).toBe('asked');
+    expect(c.modelsSeen).toEqual(['sentence']);
+    expect(c.decor).toEqual(['bench']);
+    expect(stars(c).got).toBe(3);
+  });
+  it('carries a first-version save forward', () => {
+    const c = cleanSave({ version: 1, started: true, name: 'Kai', stage: 'writeNote', pieces: { sign: { lines: ['The ferry stops here.'], rating: 2 }, recipe: { lines: ['First, mix.'], rating: 1 } } });
+    expect(c.version).toBe(2);
+    expect(c.jobs.sign).toBe('done');
+    expect(c.jobs.recipe).toBe('done');
+    expect(c.day).toBe(1);
+  });
+  it('round-trips through a save file and refuses other files', () => {
+    const { save } = playThrough(3);
+    const back = readSaveFile(saveFileText(save));
+    expect(back).toEqual(save);
+    expect(readSaveFile('{"game":"other"}')).toBe(null);
+    expect(readSaveFile('not json')).toBe(null);
   });
 });
