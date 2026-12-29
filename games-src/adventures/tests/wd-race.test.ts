@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { startDash } from '../src/games/word-dash/race';
+import { GATE_ITEMS } from '../src/games/word-dash/content';
+import { startDash, type DashResult } from '../src/games/word-dash/race';
 
 /**
  * A smoke test of the Word Dash race screen in a fake browser (no WebGL
@@ -26,6 +27,9 @@ vi.mock('../src/kit/render/lowpolyRenderer', () => {
     }
     start() {}
     stop() {}
+    dispose() {
+      this.renderer.domElement.remove();
+    }
     centerShadows() {}
     toScreen() {
       return { x: 10, y: 10, visible: true };
@@ -87,5 +91,63 @@ describe('the Word Dash race screen', () => {
     expect(ui.querySelectorAll('.wd-review li.clean')).toHaveLength(2);
     race.destroy();
     expect(ui.children).toHaveLength(0);
+  });
+
+  it('runs a practice lap with just one missed gate, and keeps every result from the moment the child finishes', { timeout: 30000 }, async () => {
+    frames.length = 0;
+    const stage = document.createElement('div');
+    const ui = document.createElement('div');
+    document.body.append(stage, ui);
+    const item = GATE_ITEMS.find((g) => g.kind === 'meaning' && g.level === 1)!;
+    let got: DashResult | null = null;
+    const race = startDash(stage, ui, { level: 1, lighting: {} as never, seed: 5, items: [item], buttons: [{ id: 'hub', label: 'Back', main: true }], onDone: (r) => (got = r) });
+    expect(race.sim.gates).toHaveLength(1);
+    expect(race.sim.runners).toHaveLength(1);
+    race.start();
+    tick(3);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    tick(90, () => {
+      if (!race.finished && race.gate !== null && race.right !== null) race.pick(race.right);
+    });
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' }));
+    expect(race.finished).toBe(true);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(ui.querySelectorAll('.wd-review li')).toHaveLength(1);
+    (ui.querySelector('.wd-finish [data-action="hub"]') as HTMLButtonElement).click();
+    expect(got!.practice).toBe(true);
+    expect(got!.passed.map((g) => g.id)).toEqual([item.id]);
+    race.destroy();
+  });
+
+  it('gives the same show results however long the finish card stays open', { timeout: 30000 }, async () => {
+    const run = async (wait: number) => {
+      frames.length = 0;
+      const stage = document.createElement('div');
+      const ui = document.createElement('div');
+      document.body.append(stage, ui);
+      let got: DashResult | null = null;
+      const race = startDash(stage, ui, { level: 1, lighting: {} as never, seed: 8, onDone: (r) => (got = r) });
+      race.start();
+      tick(3);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+      let last: number | null = null;
+      tick(120, () => {
+        if (race.finished) return;
+        if (race.gate !== null && race.gate !== last && race.right !== null) {
+          last = race.gate;
+          race.pick(race.right);
+        }
+      });
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' }));
+      await new Promise((r) => setTimeout(r, 1500));
+      // The other runners keep running behind the finish card.
+      tick(wait);
+      (ui.querySelector('.wd-finish .wd-btn-main') as HTMLButtonElement).click();
+      race.destroy();
+      return got!.all;
+    };
+    const soon = await run(0);
+    const late = await run(40);
+    expect(late).toEqual(soon);
   });
 });

@@ -37,6 +37,10 @@ vi.mock('../src/kit/render/lowpolyRenderer', () => {
     stop() {
       this.running = false;
     }
+    dispose() {
+      this.running = false;
+      this.renderer.domElement.remove();
+    }
     centerShadows() {}
   }
   return { LowpolyRenderer, LIGHTING: { day: {}, evening: {} } };

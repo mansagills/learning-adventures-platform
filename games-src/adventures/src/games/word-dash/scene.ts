@@ -384,7 +384,8 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
   }
 
   // ── The gates ──
-  const gateObjs = c.gates.map((gs, gi) => {
+  // Only the gates in play (a practice lap uses just the first few).
+  const gateObjs = c.gates.slice(0, gates.length).map((gs, gi) => {
     const look = gates[gi];
     const root = new THREE.Group();
     root.position.copy(point(gs.s));
@@ -521,7 +522,7 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
   if (c.theme === 'docks') scene.add(lh);
 
   const tiltLift = (s: number, x: number, t: number) => (bridge && s > bridge.from && s < bridge.to ? -x * Math.sin(bridgeTilt(t)) : 0);
-  const glow: Array<number | null> = c.gates.map(() => null);
+  const glow: Array<number | null> = gateObjs.map(() => null);
 
   return {
     point,

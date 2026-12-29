@@ -341,6 +341,16 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
   const showFinish = () => {
     finishShown = true;
     const me = player(sim)!;
+    // Every runner's result as it stands the moment the child crosses the line,
+    // so show points never depend on how long the finish card stays open.
+    const all: RunnerResult[] = standings(sim).map((r, i) => ({
+      id: r.id,
+      name: r.name,
+      player: r.player,
+      place: r.place ?? i + 1,
+      firstTry: r.tries.filter((t, k) => t === 0 && r.passed[k]).length,
+      finished: r.finished !== null,
+    }));
     const stars = starsFor(sim, me);
     const firstTry = me.tries.filter((t, i) => t === 0 && me.passed[i]).length;
     const review = h(
@@ -363,15 +373,6 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
       const el = h('button', { class: `wd-btn${b.main ? ' wd-btn-main' : ''}`, type: 'button', 'data-action': b.id }, iconEl(b.id === 'again' ? 'again' : b.id === 'next' ? 'play' : b.id === 'practice' ? 'door' : 'flag'), b.label);
       el.addEventListener('click', () => {
         stopSpeaking();
-        const order = standings(sim);
-        const all: RunnerResult[] = order.map((r, i) => ({
-          id: r.id,
-          name: r.name,
-          player: r.player,
-          place: r.place ?? i + 1,
-          firstTry: r.tries.filter((t, k) => t === 0 && r.passed[k]).length,
-          finished: r.finished !== null,
-        }));
         opts.onDone?.({
           course: course.id,
           place: me.place!,
@@ -450,9 +451,9 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
           });
         }
       });
-      lp.renderer.dispose();
       lp.renderer.forceContextLoss();
-      lp.renderer.domElement.remove();
+      // The renderer's own clean-up also lets go of its resize watcher and listeners.
+      lp.dispose();
       ui.replaceChildren();
       if (window.__wd === debug) delete window.__wd;
     },
