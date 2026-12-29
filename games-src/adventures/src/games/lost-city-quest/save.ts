@@ -54,6 +54,17 @@ export function cleanProgress(raw: unknown): Progress {
   p.bag = GOODS.includes(v.bag as Good) ? (v.bag as Good) : null;
   p.unlocksSeen = list(v.unlocksSeen, LOOK_UNLOCKS.map((u) => u.stars));
   if (p.hasLens && !p.tools.includes('lens')) p.tools.push('lens');
+  // Tools that come with a milestone. A save made in the middle of the talk that gives
+  // one could hold the milestone without the tool, which would block the next step.
+  const owed: Array<[boolean, ToolId]> = [
+    [p.talks.includes('mosque'), 'trowel'],
+    [p.tradeAsked, 'pouch'],
+    [p.tradeMapDone, 'tradeMap'],
+    [p.palaceIn, 'lantern'],
+    [p.talks.includes('palace'), 'tideChart'],
+    [p.talks.includes('harbor'), 'boat'],
+  ];
+  for (const [due, tool] of owed) if (due && !p.tools.includes(tool)) p.tools.push(tool);
   return p;
 }
 
