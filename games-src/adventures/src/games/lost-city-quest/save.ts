@@ -23,7 +23,7 @@ export function freshSave(): LcqSave {
   return { version: 1, progress: newProgress(), look: { ...DEFAULT_LOOK }, hour: 12, pos: null, lowDetail: false };
 }
 
-const TOOLS: ToolId[] = ['trowel', 'lens', 'pouch', 'tradeMap', 'lantern', 'tideChart'];
+const TOOLS: ToolId[] = ['trowel', 'lens', 'pouch', 'tradeMap', 'lantern', 'tideChart', 'boat'];
 const GOODS: Good[] = ['coins', 'fish', 'poles', 'bowls'];
 const AREAS = Object.keys(AREA_NAMES) as AreaId[];
 const unlockValues = (part: 'hat' | 'outfit' | 'pack') => LOOK_UNLOCKS.filter((u) => u.part === part).map((u) => u.value);
@@ -46,7 +46,7 @@ export function cleanLook(raw: unknown): ExplorerLook {
 export function cleanProgress(raw: unknown): Progress {
   const v = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const p = newProgress();
-  for (const k of ['looked', 'tideLow', 'domeSolved', 'hasLens', 'sawPast', 'tradeAsked', 'tradeDone', 'tradeMapDone', 'thicketSeen', 'cliffLow', 'palaceIn', 'planDone', 'palacePast', 'halfDoneSeen'] as const) p[k] = bool(v[k]);
+  for (const k of ['looked', 'tideLow', 'domeSolved', 'hasLens', 'sawPast', 'tradeAsked', 'tradeDone', 'tradeMapDone', 'thicketSeen', 'cliffLow', 'palaceIn', 'planDone', 'palacePast', 'halfDoneSeen', 'seasonDone', 'sailed', 'houseDone', 'songoPast', 'homeAgain', 'battutaDone', 'museumDone', 'endSeen'] as const) p[k] = bool(v[k]);
   p.clues = list(v.clues, Object.keys(CLUES) as ClueId[]);
   p.talks = list(v.talks, AREAS);
   p.tools = list(v.tools, TOOLS);

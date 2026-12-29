@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 /**
- * A smoke test of all of Lost City Quest half 1 in a fake browser, with the
- * 3D drawing stubbed out (there is no WebGL here): make your explorer, the
+ * A smoke test of all of Lost City Quest in a fake browser, with the 3D
+ * drawing stubbed out (there is no WebGL here): make your explorer, the
  * beach clues, the tide chart, the reef, the dome, the Story Lens, the old
  * town's digs, the market trade, the trade map, the thicket, the sea stair
- * at low tide, the palace clues, the palace plan, and the end of half 1,
- * with the game saved along the way.
+ * at low tide, the palace clues and plan, the harbor and the wind
+ * calendar, the boat trip, Songo Mnara and its house plan, Ibn Battuta's
+ * questions, and the museum display, with the game saved along the way.
  */
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
@@ -39,8 +40,8 @@ vi.mock('../src/kit/render/lowpolyRenderer', () => {
 vi.mock('../src/kit/world/lowpoly/portrait', () => ({ portrait: () => 'data:image/png;base64,' }));
 
 import { startGame } from '../src/games/lost-city-quest/play';
-import { CLUES, PLAN, TALKS, TRADE_MAP, UI, type AreaId } from '../src/games/lost-city-quest/content';
-import { PLACES, REEF, spotsFor, TOWN } from '../src/games/lost-city-quest/island';
+import { BATTUTA_QUESTIONS, CLUES, HOUSE, MUSEUM, PLAN, TALKS, TRADE_MAP, UI, type AreaId } from '../src/games/lost-city-quest/content';
+import { onSongo, PLACES, REEF, SONGO, spotsFor, TOWN } from '../src/games/lost-city-quest/island';
 import type { ClueId } from '../src/games/lost-city-quest/content';
 import type { LcqSave } from '../src/games/lost-city-quest/save';
 
@@ -57,7 +58,7 @@ const flush = async (n = 6) => {
 const byText = (text: string, root: ParentNode = document) =>
   [...root.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) as HTMLButtonElement | undefined;
 
-const ALL_RIGHT = [...Object.values(CLUES).map((c) => c.question), ...Object.values(TALKS).map((t) => t.question)].map((q) => q.options.find((o) => o.correct)!.text);
+const ALL_RIGHT = [...Object.values(CLUES).map((c) => c.question), ...Object.values(TALKS).map((t) => t.question), ...BATTUTA_QUESTIONS].map((q) => q.options.find((o) => o.correct)!.text);
 
 /** Click through talk lines, answering any question right when it shows. */
 async function clearTalk() {
@@ -72,8 +73,8 @@ async function clearTalk() {
   await flush(4);
 }
 
-describe('Lost City Quest half 1 (smoke test)', () => {
-  it('plays from the beach to the end of half 1', async () => {
+describe('Lost City Quest (smoke test)', () => {
+  it('plays from the beach to the museum at the end', async () => {
     const host = document.createElement('div');
     document.body.append(host);
     let saved: LcqSave | null = null;
@@ -224,13 +225,91 @@ describe('Lost City Quest half 1 (smoke test)', () => {
     expect(area.progress.palacePast).toBe(true);
     await useLens();
     expect(star('palace')).toBe(true);
-    expect(document.querySelector('.lcq-done')).toBeTruthy();
-    byText(UI.keepExploring)!.click();
-    await flush();
     expect(area.progress.tools).toContain('tideChart');
-    // Saved along the way, with all twelve stars.
     expect(saved).not.toBeNull();
     expect(saved!.progress.halfDoneSeen).toBe(true);
     expect(saved!.progress.clues.length).toBe(12);
+
+    // The harbor: the boat on the beach and the wind flag on the pier.
+    await look('boat');
+    await look('wind');
+    // Nahodha Salim in 1331, and his trip planned with the monsoon winds.
+    goTo(PLACES.salimHarbor.x, PLACES.salimHarbor.z + 1);
+    await useLens();
+    await talkTo('salim', PLACES.salimHarbor);
+    expect(document.querySelector('.lcq-season')).toBeTruthy();
+    byText('Jun')!.click();
+    expect(area.progress.seasonDone).toBe(false);
+    byText('Apr')!.click();
+    byText('Jan')!.click();
+    byText('Done')!.click();
+    await clearTalk();
+    expect(area.progress.seasonDone).toBe(true);
+    await useLens();
+    expect(star('harbor')).toBe(true);
+    expect(area.progress.tools).toContain('boat');
+
+    // The boat trip to Songo Mnara.
+    const sail = async (label: string, at: { x: number; z: number }) => {
+      goTo(at.x, at.z + 0.3);
+      expect(act.textContent).toBe(label);
+      act.click();
+      await flush();
+      tick(80, 0.1);
+      await clearTalk();
+    };
+    await sail(UI.action.sail, PLACES.harborPier);
+    expect(area.progress.sailed).toBe(true);
+    expect(onSongo(area.player.x, area.player.z)).toBe(true);
+    await look('court');
+    await look('niche', 0.4);
+    await look('cache', -0.4);
+    await talkTo('zawadi', PLACES.zawadiSongo);
+    expect(document.querySelector('.lcq-match')).toBeTruthy();
+    (['court', 'front', 'main', 'inner'] as const).forEach((r, i) => {
+      byText(HOUSE.rooms[r].label)!.click();
+      (document.querySelectorAll('.lcq-target')[i] as HTMLButtonElement).click();
+    });
+    byText('Done')!.click();
+    await clearTalk();
+    expect(area.progress.houseDone).toBe(true);
+    goTo((SONGO.house.x0 + SONGO.house.x1) / 2, 53);
+    await useLens();
+    expect(area.progress.songoPast).toBe(true);
+    expect(document.querySelector('.lcq-year')!.textContent).toBe(UI.year.songo);
+    await useLens();
+    expect(star('songo')).toBe(true);
+
+    // Home again, and Ibn Battuta at the harbor in 1331.
+    await sail(UI.action.sailBack, PLACES.songoPier);
+    expect(area.progress.homeAgain).toBe(true);
+    expect(onSongo(area.player.x, area.player.z)).toBe(false);
+    goTo(PLACES.battuta.x, PLACES.battuta.z + 1.5);
+    await useLens();
+    await talkTo('battuta', PLACES.battuta);
+    expect(area.progress.battutaDone).toBe(true);
+    await useLens();
+    await clearTalk();
+    expect(star('finale')).toBe(true);
+    // Dr. Zawadi walks along the beach to the museum cases.
+    goTo(PLACES.museum.x, PLACES.museum.z + 1.5);
+    tick(30 * 25);
+
+    // The museum display, and the end.
+    await talkTo('zawadi', PLACES.museum);
+    expect(document.querySelector('.lcq-match')).toBeTruthy();
+    for (const f of MUSEUM.finds) {
+      byText(CLUES[f.id].title)!.click();
+      (document.querySelector(`.lcq-target[aria-label="${MUSEUM.cases[f.case]}"]`) as HTMLButtonElement).click();
+    }
+    byText('Done')!.click();
+    await clearTalk();
+    expect(area.progress.museumDone).toBe(true);
+    expect(document.querySelector('.lcq-done')).toBeTruthy();
+    byText(UI.keepExploring)!.click();
+    await flush();
+    expect(saved!.progress.endSeen).toBe(true);
+    expect(saved!.progress.clues.length).toBe(17);
+    expect(area.progress.talks.length).toBe(7);
   });
 });

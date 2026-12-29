@@ -499,3 +499,63 @@ body {
     top: 140px;
   }
 }
+
+/* Half 2: the wind calendar and the museum display */
+.lcq-season-key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  font-weight: 600;
+  margin: 4px 0 8px;
+}
+.lcq-wind {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.lcq-months {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+@media (max-width: 420px) {
+  .lcq-months {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.lcq-month {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 2px;
+  border: 2px solid var(--paper-3);
+  border-radius: 12px;
+  background: #fff;
+  font: 700 14px var(--lcq-display);
+  color: var(--lcq-ink);
+  cursor: pointer;
+}
+.lcq-month:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.lcq-month.out {
+  border-color: #2c5aa6;
+  background: #e3ecfa;
+}
+.lcq-month.home {
+  border-color: var(--lcq-sea);
+  background: #dff3f1;
+}
+.lcq-season-ask {
+  font-weight: 700;
+  margin: 10px 0 0;
+}
+.lcq-case-find {
+  font: 700 9px var(--lcq-body);
+  fill: var(--lcq-ink);
+}

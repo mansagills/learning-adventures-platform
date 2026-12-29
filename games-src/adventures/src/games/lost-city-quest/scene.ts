@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { mat, rand } from '../../kit/world/lowpoly/shapes';
 import { lensPiece } from './lens';
-import { BEACH_RUIN, CLIFF, groundHeight, HEAD_X, HILL, MAX_X, MAX_Z, MIN_X, MIN_Z, MOSQUE, PALACE, palaceSegs, PLACES, PLATFORM, REEF, ROCKS, SEA_HIGH, shoreZ, spotsFor, STAIR, THICKET, TOWN, townSegs, type ClueSpot, type Rect, type Seg } from './island';
-import { blockPile, brokenWall, C, column, coralBlock, dhow, digMound, flatRock, grassTuft, limeKiln, mangrove, octPool, palm, plasteredWall, poleHoles, reefCoral, roofDome, rubble, scaffold, sherd, sparkle, stall, thornBush, tidePost, vault, wallRuns, type Piece } from './models';
+import { BEACH_RUIN, CLIFF, groundHeight, HARBOR, HEAD_X, HILL, MAX_X, MAX_Z, MIN_X, MIN_Z, MOSQUE, PALACE, palaceSegs, PIER_TOP, PLACES, PLATFORM, REEF, ROCKS, SEA_HIGH, shoreZ, SONGO, songoSegs, spotsFor, STAIR, THICKET, TOWN, townSegs, type ClueSpot, type Rect, type Seg } from './island';
+import { blockPile, boatFrame, hut, brokenWall, C, column, coralBlock, dhow, digMound, flatRock, grassTuft, limeKiln, mangrove, museumCase, nicheWall, octPool, palm, pier, plasteredWall, poleHoles, reefCoral, roofDome, rubble, scaffold, sherd, sparkle, stall, thornBush, tidePost, vault, wallRuns, windFlag, type Piece } from './models';
 
 /**
  * Builds the test area's 3D world into a scene: the ground and the sea, the
@@ -30,6 +30,12 @@ export interface World {
   thicket: THREE.Object3D[];
   /** The dig mounds, by clue id (hidden once dug). */
   mounds: Map<string, THREE.Object3D>;
+  /** The boat that carries the explorer between Kilwa and Songo Mnara. */
+  ferry: THREE.Object3D;
+  /** The museum cases on the beach, shown once the display is being set up. */
+  museum: THREE.Object3D;
+  /** The flag on the harbor pier, which flaps in the wind. */
+  flag: THREE.Object3D;
   update(dt: number, t: number): void;
 }
 
@@ -41,7 +47,7 @@ interface Host {
 function ground(low: boolean): THREE.Mesh {
   const w = MAX_X - MIN_X + 40;
   const d = MAX_Z - MIN_Z + 40;
-  const geo = new THREE.PlaneGeometry(w, d, low ? 130 : 250, low ? 96 : 180);
+  const geo = new THREE.PlaneGeometry(w, d, low ? 130 : 250, low ? 120 : 240);
   geo.rotateX(-Math.PI / 2);
   geo.translate((MIN_X + MAX_X) / 2, 0, (MIN_Z + MAX_Z) / 2);
   const pos = geo.getAttribute('position') as THREE.BufferAttribute;
@@ -59,7 +65,9 @@ function ground(low: boolean): THREE.Mesh {
     const plat = MOSQUE.platform;
     const pal = PALACE.outer;
     const sd = shoreZ(x) - z;
+    const inR = (r: Rect, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && z >= r.z0 - pad && z <= r.z1 + pad;
     if (x >= plat.x0 && x <= plat.x1 && z >= plat.z0 && z <= plat.z1) col.set(0xd9cdb0);
+    else if (inR(SONGO.house) || inR(SONGO.palace) || SONGO.mosques.some((m) => inR(m))) col.set(0xd2c6a6);
     else if (x >= pal.x0 && x <= pal.x1 && z >= pal.z0 && z <= pal.z1) col.set(0xcfc2a2);
     else if (x >= STAIR.x0 && x <= STAIR.x3 && sd >= 1 && sd < 4) col.set(0xb9a880);
     else if (x >= HEAD_X - 1 && sd >= -1 && sd < 4 && y > 0.15 && y < CLIFF - 0.15) col.set(0x9c8a6a);
@@ -74,6 +82,8 @@ function ground(low: boolean): THREE.Mesh {
     if (x >= mk.x0 && x <= mk.x1 && z >= mk.z0 && z <= mk.z1) col.lerp(pick.set(0xc9b98a), 0.45);
     if (x > -14 && x < -8.5 && z > -24 && z < -14) col.lerp(pick.set(0xd8c495), 0.55);
     if (x > 13 && x < 44 && Math.abs(z - (-7 + 1.2 * Math.sin(x * 0.15))) < 1.1) col.lerp(pick.set(0xd8c495), 0.6);
+    // Songo Mnara's lanes: from the pier through the gate, and along the middle of the town.
+    if (y > 0.2 && z > 44 && ((Math.abs(x) < 1.1 && z < 68) || (Math.abs(z - 47.6) < 0.8 && x > -11.5 && x < 11.5))) col.lerp(pick.set(0xd8c495), 0.55);
     const jitter = (rand(Math.floor(x * 7 + 1000) * 31 + Math.floor(z * 7 + 1000))() - 0.5) * 0.06;
     col.offsetHSL(0, 0, jitter);
     for (let k = 0; k < 3; k++) col.toArray(colors, (i + k) * 3);
@@ -361,6 +371,55 @@ function palace(out: { ruin: Piece[]; built: Piece[] }, roofs: World['roofs']): 
   out.ruin.push(piece(rubble(912, 1.1), 46, -1.5, base, 1.2));
 }
 
+/**
+ * Songo Mnara: a low town wall, a family house with a stepped court and
+ * long rooms, the palace, three of the mosques, and the outlines of
+ * earth-and-wood houses that left only low rubble.
+ */
+function songo(out: { ruin: Piece[]; built: Piece[] }, roofs: World['roofs']): void {
+  const base = SONGO.top - 0.02;
+  songoSegs().forEach((sg, i) => {
+    let n = 0;
+    for (const [a, b] of wallRuns(sg.from - sg.thick / 2, sg.to + sg.thick / 2, sg.gaps)) {
+      const len = b - a;
+      const mid = (a + b) / 2;
+      const x = sg.axis === 'x' ? mid : sg.at;
+      const z = sg.axis === 'x' ? sg.at : mid;
+      const seed = 1200 + i * 11 + n++;
+      // The town wall is low in both times; houses and mosques stand taller in the past.
+      const tall = sg.low ? 1.4 : 2.6;
+      const left = sg.low ? 0.7 : 1.5;
+      out.built.push(piece(plasteredWall(len, tall, sg.thick, sg.axis), x, z, base, tall + 0.6));
+      out.ruin.push(piece(brokenWall(len, left, sg.thick, sg.axis, seed), x, z, base, left + 0.4));
+    }
+  });
+  for (const r of [SONGO.house, SONGO.palace, ...SONGO.mosques]) {
+    const roof = flatRoof(r);
+    out.built.push(piece(roof, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, base + 2.7, 3.2));
+    roofs.push({ area: r, obj: roof, past: true });
+  }
+  // The stepped court: low steps down from the door, in both times.
+  const h0 = SONGO.house;
+  for (const t of [0, 1]) {
+    const steps = new THREE.Group();
+    for (let i = 0; i < 3; i++) {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.32), mat(t ? C.plaster : C.coralOld));
+      st.position.set(0, 0.04 + (2 - i) * 0.07, i * 0.34);
+      st.receiveShadow = true;
+      steps.add(st);
+    }
+    (t ? out.built : out.ruin).push(piece(steps, (h0.x0 + h0.x1) / 2 + 2.6, h0.z0 + 0.5, base, 0.6));
+  }
+  // The niches in the main room's east wall: empty today, with bowls in the past.
+  out.ruin.push(piece(nicheWall(false), h0.x1 - 0.24, 55.8, base, 2));
+  out.built.push(piece(nicheWall(true), h0.x1 - 0.24, 55.8, base, 2.6));
+  // Earth-and-wood houses outside the wall: only low mounds are left today.
+  SONGO.huts.forEach((u, i) => {
+    out.ruin.push(piece(rubble(1310 + i, 0.9), u.x, u.z, base, 1));
+    out.built.push(piece(hut(1320 + i), u.x, u.z, base, 2.4));
+  });
+}
+
 export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
   const low = !!opts.low;
   const scene = lp.scene;
@@ -374,6 +433,7 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
   beachHouse(pieces, roofs);
   town(scene, pieces, roofs, low);
   palace(pieces, roofs);
+  songo(pieces, roofs);
 
   // Palms along the top of the beach, mangroves at the water's edge on the west, grass up the hill.
   const r = rand(11);
@@ -386,7 +446,8 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
     scene.add(p);
   }
   for (let i = 0; i < (low ? 5 : 9); i++) {
-    const x = -30 + i * 2.2 + r();
+    // West of the harbor, and between the harbor and the landing beach.
+    const x = i < 4 ? -31.5 + i * 1.3 + r() * 0.5 : -15 + (i - 4) * 1.6 + r() * 0.5;
     const z = shoreZ(x) + 0.6 + r() * 1.2;
     const m = mangrove(200 + i);
     m.position.set(x, at(x, z), z);
@@ -418,6 +479,43 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
     scene.add(p);
   }
 
+  // Palms on Songo Mnara.
+  for (const [x, z, sd] of [
+    [-19, 56.5, 1],
+    [-6, 44.5, 2],
+    [19.5, 59, 3],
+    [6, 68.5, 4],
+    [-13.2, 64, 5],
+  ]) {
+    const p = palm(170 + sd, 3.6 + (sd % 3) * 0.4);
+    p.position.set(x, at(x, z), z);
+    scene.add(p);
+  }
+
+  // The piers, the half-built boat on the harbor beach, and the wind flag.
+  const harborPier = pier(HARBOR.pier.z1 - HARBOR.pier.z0, HARBOR.pier.x1 - HARBOR.pier.x0, 'z');
+  harborPier.position.set((HARBOR.pier.x0 + HARBOR.pier.x1) / 2, PIER_TOP - 0.04, (HARBOR.pier.z0 + HARBOR.pier.z1) / 2);
+  scene.add(harborPier);
+  const songoPier = pier(SONGO.pier.z1 - SONGO.pier.z0, SONGO.pier.x1 - SONGO.pier.x0, 'z');
+  songoPier.position.set((SONGO.pier.x0 + SONGO.pier.x1) / 2, PIER_TOP - 0.04, (SONGO.pier.z0 + SONGO.pier.z1) / 2);
+  scene.add(songoPier);
+  const flag = windFlag();
+  flag.position.set(HARBOR.pier.x1 + 0.08, PIER_TOP, HARBOR.flagZ);
+  scene.add(flag);
+  const ferry = dhow(0.75);
+  ferry.position.set(PLACES.harborBoat.x, SEA_HIGH - 0.15, PLACES.harborBoat.z);
+  scene.add(ferry);
+  const museum = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const c = museumCase(1400 + i);
+    const x = PLACES.museum.x + 1.4 + i * 1.6;
+    const z = PLACES.museum.z - 1.6;
+    c.position.set(x, at(x, z), z);
+    museum.add(c);
+  }
+  museum.visible = false;
+  scene.add(museum);
+
   // The thicket over the palace road.
   const thicket: THREE.Object3D[] = [];
   for (let z = MIN_Z + 1; z < shoreZ((THICKET.x0 + THICKET.x1) / 2); z += 1.3) {
@@ -443,9 +541,10 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
   place(sherd(), spot('bowl').x, spot('bowl').z, 1.1);
   place(tidePost(), spot('tide').x, spot('tide').z - 0.6, 0);
   place(tidePost(), spot('tide2').x, spot('tide2').z - 0.6, 0);
+  place(boatFrame(), spot('boat').x - 0.6, spot('boat').z - 0.2, 1.3);
   const mounds = new Map<string, THREE.Object3D>();
-  for (const id of ['coin', 'bead']) {
-    const m = digMound(id === 'coin' ? 31 : 32);
+  for (const id of ['coin', 'bead', 'cache']) {
+    const m = digMound(id === 'coin' ? 31 : id === 'bead' ? 32 : 33);
     place(m, spot(id).x, spot(id).z, 0.6);
     mounds.set(id, m);
   }
@@ -479,6 +578,9 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
     [-14, 22, 1.2, 1.4],
     [6, 24, -0.6, 1.6],
     [54, 14, 0.4, 1.3],
+    [-27.5, 13.5, -0.3, 1.2],
+    [-18, 15, 0.9, 1.3],
+    [5.5, 39.5, 1.4, 1.1],
   ]) {
     const d = dhow(s);
     d.rotation.y = ry;
@@ -491,7 +593,7 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
   // Sparkles over every clue.
   const sparkles = new Map<string, THREE.Object3D>();
   for (const s of spots) {
-    if (s.id === 'tide' || s.id === 'tide2' || s.id === 'thicket') continue;
+    if (s.id === 'tide' || s.id === 'tide2' || s.id === 'thicket' || s.id === 'sail' || s.id === 'sailBack') continue;
     const sp = sparkle();
     sp.position.set(s.x, s.y + (s.id === 'dome' ? 0.6 : s.id === 'poles' ? 1.4 : 0), s.z);
     scene.add(sp);
@@ -523,6 +625,9 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
     roofs,
     thicket,
     mounds,
+    ferry,
+    museum,
+    flag,
     showTime,
     applyLens(t, from, toPast, reduced) {
       const move = (p: Piece, k: number) => {
@@ -538,6 +643,8 @@ export function buildWorld(lp: Host, opts: { low?: boolean } = {}): World {
       sea.position.y = y + Math.sin(t * 0.9) * 0.004;
       boat.position.y = sea.position.y - 0.15 + Math.sin(t * 1.3) * 0.03;
       boat.rotation.z = Math.sin(t * 1.1) * 0.03;
+      const cloth = flag.children[1];
+      if (cloth) cloth.scale.x = 0.85 + Math.sin(t * 5) * 0.15;
       for (const sp of sparkles.values()) {
         const gem = sp.getObjectByName('gem');
         if (gem) {

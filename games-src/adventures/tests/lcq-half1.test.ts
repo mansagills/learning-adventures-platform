@@ -118,7 +118,7 @@ describe('Lost City Quest half 1: the steps, the market and the stars', () => {
     p.palacePast = true;
     expect(nextStep(p)).toBe('palaceTalk');
     p.talks.push('palace');
-    expect(nextStep(p)).toBe('done');
+    expect(nextStep(p)).toBe('harbor');
     expect(totalStars(p)).toBe(12);
     expect(areaStars(p, 'town')).toEqual({ finds: true, puzzle: true, talk: true });
   });

@@ -24,6 +24,8 @@ export const CAST = {
   juma: { name: 'Juma', role: 'Mangrove pole cutter, 1331', voice: 190 },
   salim: { name: 'Nahodha Salim', role: 'Ship captain and trader, 1331', voice: 160 },
   halima: { name: 'Bi Halima', role: 'Keeper of the palace stores, 1331', voice: 230 },
+  mwana: { name: 'Bi Mwana', role: 'Head of a family, Songo Mnara', voice: 225 },
+  battuta: { name: 'Ibn Battuta', role: 'Traveler from Morocco, 1331', voice: 150 },
 } as const;
 export type CastId = keyof typeof CAST;
 
@@ -79,7 +81,19 @@ export const LINES = {
     plan: 'Come and help me read the palace plan.',
     palaceLens: 'Use the Story Lens here in the palace.',
     palaceTalk: 'Use the Story Lens to come back to today, then come and talk to me.',
-    done: 'The whole island is yours to explore. Use the Story Lens anywhere.',
+    harbor: 'The harbor is at the west end of the beach. Look at the boat on the sand and the flag on the pier.',
+    harborLens: 'Use the Story Lens here. Nahodha Salim should be by his dhow on the pier.',
+    harborTalk: 'Use the Story Lens to come back to today, then come and talk to me.',
+    sail: 'Walk to the end of the harbor pier. Kasa will show the way to Songo Mnara.',
+    songo: 'Look around the family house: the court by the door, the niches in the main room, and dig in the back room.',
+    house: 'Come and help me name the rooms of the house.',
+    songoLens: 'Use the Story Lens here on Songo Mnara.',
+    songoTalk: 'Use the Story Lens to come back to today, then come and talk to me.',
+    sailHome: 'Walk to the end of the pier to sail back to Kilwa.',
+    traveler: 'Go to the harbor and use the Story Lens. The traveler is just arriving.',
+    finaleTalk: 'Use the Story Lens to come back to today, then come and talk to me.',
+    museum: 'Come and find me by the museum cases on the beach.',
+    done: 'Both islands are yours to explore. Use the Story Lens anywhere.',
   },
   amani: [
     'Hello! You look lost. I am Amani. I help the masons cut coral from the reef.',
@@ -138,6 +152,59 @@ export const LINES = {
   halfDone: [
     'You have seen the beach, the mosque, the town and the palace. You read every clue like a real archaeologist.',
     'Take your own tide chart, so you can check the tide anywhere.',
+    'Next, the harbor, at the west end of the beach. Kilwa grew rich from the sea, and the harbor is where it all came in.',
+  ],
+
+  // ── The harbor ──
+  harborClues: 'You found both clues at the harbor. Now use the Story Lens here, and see the harbor in 1331.',
+  salimHarbor: [
+    'You again, my friend! The poles are loaded. My dhow is ready.',
+    'But a captain cannot just sail away. The wind decides when we go. Help me plan my trip to India and back.',
+  ],
+  salimDone: 'A good plan! I will sail with the wind, and be back when it turns. Safe travels to you too.',
+  boatGive: [
+    'You planned a trip across the ocean! Now let us make a short one.',
+    'Songo Mnara is a smaller town on an island close by. Kasa knows the way through the reefs. Walk to the end of the pier when you are ready.',
+  ],
+  sailing: 'Kasa swims ahead and shows the way.',
+  // ── Songo Mnara ──
+  songoArrive: [
+    'This is Songo Mnara. People from Kilwa built this town in the 1300s.',
+    'It was planned and built quickly, with stone houses, a palace and several mosques. Most of it is in ruins now.',
+    'Let us look inside a family house, room by room.',
+  ],
+  songoClues: 'You found every clue in the house. Come and help me name its rooms.',
+  songoPlanDone: 'Now use the Story Lens and see the town when it was busy, in the late 1300s.',
+  mwana: [
+    'Welcome to our home! Come up the steps into the court. This is where we greet guests.',
+    'Traders from Kilwa and from far away sit here and talk business with my family.',
+    'The bowls in the niches came from China. They show our guests that we do well.',
+  ],
+  songoBack: 'Use the Story Lens to come back to today, then come and talk to me.',
+  sailBack: 'Walk to the end of the pier to sail back to Kilwa.',
+  // ── The finale ──
+  travelerNews: [
+    'One more thing. In 1331, a famous traveler came to Kilwa. His name was Ibn Battuta, and he came from Morocco.',
+    'He wrote a book about his travels, and his words about Kilwa still help historians today.',
+    'Go to the harbor and use the Story Lens. You can be the one who shows him around.',
+  ],
+  battutaHello: [
+    'Peace be with you! I am Ibn Battuta. I have traveled from Morocco across many lands, and now down this coast by ship.',
+    'They tell me you know this town well. I write down everything I learn. Will you answer my questions?',
+  ],
+  battutaDone: [
+    'Thank you! I will write that Kilwa is a very fine town, well built, and that your sultan is known for his gifts and his generosity.',
+  ],
+  battutaNote: 'What Ibn Battuta says here is based on his own book about his travels, put in simple words.',
+  battutaAfter: 'Thank you again, my friend. I will remember Kilwa.',
+  museumIntro: [
+    'You showed Ibn Battuta around Kilwa! Now let us share what you found with everyone.',
+    'Help me set up a small museum display. Put each find in the right case.',
+  ],
+  ending: [
+    'Wonderful. Visitors will learn so much from your display.',
+    'You found the clues, read them carefully, and checked them against each other. That is exactly what archaeologists and historians do.',
+    'The whole island is yours to explore, today and long ago. Asante sana. That means thank you very much.',
   ],
 } as const;
 
@@ -174,7 +241,7 @@ export const TRADERS: Record<TraderId, { has: Good; wants: Good; ask: string; de
   },
 };
 
-export type ClueId = 'coral' | 'lime' | 'bowl' | 'reef' | 'dome' | 'coin' | 'bead' | 'poles' | 'stair' | 'pool' | 'unfinished' | 'store';
+export type ClueId = 'coral' | 'lime' | 'bowl' | 'reef' | 'dome' | 'coin' | 'bead' | 'poles' | 'stair' | 'pool' | 'unfinished' | 'store' | 'boat' | 'wind' | 'court' | 'niche' | 'cache';
 
 export interface Clue {
   id: ClueId;
@@ -367,13 +434,90 @@ export const CLUES: Record<ClueId, Clue> = {
       hints: ['What does a busy trading town need lots of?', 'Goods arrive by ship and wait to be sold. Where do you keep them?', 'The answer is: storing goods for trade.'],
     },
   },
+  boat: {
+    id: 'boat',
+    title: 'A wooden boat on the beach',
+    card: 'Boat builders are making this wooden boat by hand, plank by plank. People on this coast have built boats and sailed them for hundreds of years.',
+    know: 'Sailing skills on this coast are very old, and people still use them today.',
+    question: {
+      text: 'People here still build and sail wooden boats, like long ago. What does that tell us?',
+      options: [
+        { text: 'Sailing skills were passed down through many generations', correct: true, feedback: 'Yes. Grandparents taught parents, and parents taught children, for hundreds of years.' },
+        { text: 'Nobody here knows about modern boats', feedback: 'People here know modern boats too. Wooden boats are still useful and well made.', misconception: 'old-means-behind' },
+        { text: 'The boat was left here in 1331', feedback: 'A wooden boat would rot away in 700 years. This one is new. The skill is what is old.', misconception: 'old-boat' },
+      ],
+      hints: ['Is the boat old, or is the skill old?', 'Think of something your family has done the same way for a long time.', 'The answer is: sailing skills were passed down through many generations.'],
+    },
+  },
+  wind: {
+    id: 'wind',
+    title: 'The wind flag',
+    card: 'This flag shows which way the wind blows. Here, the wind changes with the seasons. From about December to March it blows from the northeast. From about June to September it blows from the southwest.',
+    know: 'Seasonal winds called monsoons carried ships between Africa, Arabia and India.',
+    question: {
+      text: 'From December to March, the wind blows from the northeast, from India toward Africa. Which trip is easy then?',
+      options: [
+        { text: 'Sailing from India to East Africa', correct: true, feedback: 'Right. The wind pushes ships from India toward Africa at that time of year.' },
+        { text: 'Sailing from East Africa to India', feedback: 'That would mean sailing straight into the wind. Ships waited for the wind to turn.', misconception: 'against-wind' },
+        { text: 'Any trip at all', feedback: 'Sailing ships need the wind behind them. The direction matters.', misconception: 'any-time' },
+      ],
+      hints: ['The wind blows from India toward Africa. Which way does a sail get pushed?', 'A sail is pushed the same way the wind is going.', 'The answer is: sailing from India to East Africa.'],
+    },
+  },
+  court: {
+    id: 'court',
+    title: 'The stepped court',
+    card: 'Just inside the door is a sunken court with steps. Families in Songo Mnara greeted their guests here, often traders who came to do business.',
+    know: 'The front court of a stone house was a place to welcome visitors, especially traveling merchants.',
+    question: {
+      text: 'The first room inside the door is an open court with steps, near the street. Who was it most likely for?',
+      options: [
+        { text: 'Guests and visitors, like traders', correct: true, feedback: 'Yes. Guests were welcomed at the front, and the private rooms were further in.' },
+        { text: 'Only the family, for sleeping', feedback: 'Sleeping rooms were deeper inside the house, away from the door.', misconception: 'sleeping' },
+        { text: 'Animals', feedback: 'There is no sign of animals. This court has steps and fine plaster, made for people.', misconception: 'animals' },
+      ],
+      hints: ['Where would you meet someone who is not part of your family?', 'This room is right by the door, the easiest place for a visitor to reach.', 'The answer is: guests and visitors, like traders.'],
+    },
+  },
+  niche: {
+    id: 'niche',
+    title: 'Carved wall niches',
+    card: 'Little arched shelves are cut into the wall of the main room. Doorways and niches like these were carved from big blocks of coral.',
+    know: 'Families showed fine things, like bowls from China, in carved niches on their walls.',
+    question: {
+      text: 'The main room has carved niches, and bowls from China were found nearby. Why put bowls in the niches?',
+      options: [
+        { text: 'To show them off, like a display shelf', correct: true, feedback: 'That is what archaeologists think. Fine bowls on show told guests the family did well.' },
+        { text: 'To keep rain off the bowls', feedback: 'The niches are inside a room with a roof. They were for showing, not for shelter.', misconception: 'rain' },
+        { text: 'To hide the bowls from the family', feedback: 'Niches are open shelves. Anything in them is easy to see.', misconception: 'hide' },
+      ],
+      hints: ['Are the niches open or closed?', 'Think of how people show special things at home today.', 'The answer is: to show them off, like a display shelf.'],
+    },
+  },
+  cache: {
+    id: 'cache',
+    title: 'Coins under the floor',
+    card: 'A small pot of coins, buried under the floor when the house was built. Some stone houses here had coins placed in their foundations.',
+    know: 'Coins from Kilwa are found in Songo Mnara houses, in stone houses and in earth houses too.',
+    question: {
+      text: 'These coins carry the names of Kilwa\'s sultans. Coins were buried when the house was built. What can that help archaeologists find out?',
+      options: [
+        { text: 'About when the house was built', correct: true, feedback: 'Yes. If we know when a sultan ruled, his coins help date the building, just like the bowls in the dome.' },
+        { text: 'The name of the family\'s pet', feedback: 'The coins carry sultans\' names, not pets\' names!', misconception: 'pet' },
+        { text: 'Nothing, coins are just money', feedback: 'Money is a great clue. It carries names and dates we can check.', misconception: 'no-evidence' },
+      ],
+      hints: ['What is written on the coins?', 'Remember the bowls in the Great Dome. A thing with a known date helps date the building around it.', 'The answer is: about when the house was built.'],
+    },
+  },
 };
 
 export const BEACH_CLUES: ClueId[] = ['coral', 'lime', 'bowl'];
 export const TOWN_CLUES: ClueId[] = ['coin', 'bead', 'poles'];
 export const PALACE_CLUES: ClueId[] = ['stair', 'pool', 'unfinished', 'store'];
+export const HARBOR_CLUES: ClueId[] = ['boat', 'wind'];
+export const SONGO_CLUES: ClueId[] = ['court', 'niche', 'cache'];
 /** Clues found by digging with the trowel and brush. */
-export const DIG_CLUES: ClueId[] = ['coin', 'bead'];
+export const DIG_CLUES: ClueId[] = ['coin', 'bead', 'cache'];
 /** Where to look for each clue, for the Field Journal's empty pages. */
 export const WHERE: Record<ClueId, string> = {
   coral: 'On the beach, by the old house.',
@@ -388,6 +532,11 @@ export const WHERE: Record<ClueId, string> = {
   pool: 'In the palace, by the pool.',
   unfinished: 'In the east wing of the palace.',
   store: 'In a dark room of the palace.',
+  boat: 'On the beach at the harbor.',
+  wind: 'On the harbor pier.',
+  court: 'Just inside a house on Songo Mnara.',
+  niche: 'In the main room of a house on Songo Mnara.',
+  cache: 'Dig in the back room of a house on Songo Mnara.',
 };
 
 /** The dome puzzle: the three parts of the Great Dome, in building order. */
@@ -411,8 +560,16 @@ export const DOME = {
 };
 
 /** The talk-it-through question at the end of each area: Dr. Zawadi asks for a reason, not just an answer. */
-export type AreaId = 'beach' | 'mosque' | 'town' | 'palace';
-export const AREA_NAMES: Record<AreaId, string> = { beach: 'The Landing Beach', mosque: 'The Great Mosque', town: 'The old town and market', palace: 'Husuni Kubwa' };
+export type AreaId = 'beach' | 'mosque' | 'town' | 'palace' | 'harbor' | 'songo' | 'finale';
+export const AREA_NAMES: Record<AreaId, string> = {
+  beach: 'The Landing Beach',
+  mosque: 'The Great Mosque',
+  town: 'The old town and market',
+  palace: 'Husuni Kubwa',
+  harbor: 'The harbor',
+  songo: 'Songo Mnara',
+  finale: 'The traveler',
+};
 export const TALKS: Record<AreaId, { lead: string; question: Question }> = {
   beach: {
     lead: 'Before we go up the hill, a question to think about.',
@@ -462,6 +619,139 @@ export const TALKS: Record<AreaId, { lead: string; question: Question }> = {
       hints: ['Did we find a clue that tells us why work stopped?', 'Sometimes the honest answer is that we do not know yet.', 'The answer is: not for sure. We say what the clues show and keep asking.'],
     },
   },
+  harbor: {
+    lead: 'Think about what the winds meant for traders.',
+    question: {
+      text: 'Ships could only cross the ocean when the wind blew the right way. What did that mean for traders?',
+      options: [
+        { text: 'They planned ahead, and often stayed in Kilwa for months', correct: true, feedback: 'Yes. Traders waited for the wind to turn, so towns like Kilwa were full of visitors, news and business.' },
+        { text: 'They could leave whenever they liked', feedback: 'Sailing ships depended on the wind. Leaving at the wrong time meant sailing into it.', misconception: 'any-time' },
+        { text: 'Nobody ever crossed the ocean', feedback: 'Many ships crossed every year. They just chose the right season.', misconception: 'no-crossing' },
+      ],
+      hints: ['Could a ship leave on any day it wanted?', 'If you must wait months for the wind, where do you stay meanwhile?', 'The answer is: they planned ahead, and often stayed in Kilwa for months.'],
+    },
+  },
+  songo: {
+    lead: 'Here is a puzzle that historians really argue about.',
+    question: {
+      text: 'An old book, the Kilwa Chronicle, says Kilwa was started by people from Persia. Archaeologists found African homes here from long before, and Swahili is an African language. What is the best way to put this together?',
+      options: [
+        { text: 'African people built Kilwa. Some families may have had links across the sea', correct: true, feedback: 'That fits all the evidence. Stories of faraway founders can be a family\'s pride, while the town itself grew from African roots.' },
+        { text: 'People from Persia built everything', feedback: 'The digs show African homes long before. One old book does not outweigh all that evidence.', misconception: 'outsiders-built' },
+        { text: 'The book is useless, so throw it away', feedback: 'Old books still teach us things. We check them against other evidence instead of throwing them out.', misconception: 'throw-away' },
+      ],
+      hints: ['Do the book and the digs agree?', 'When two sources disagree, look for an answer that fits all the evidence.', 'The answer is: African people built Kilwa. Some families may have had links across the sea.'],
+    },
+  },
+  finale: {
+    lead: 'One last question, and it is a real puzzle for historians.',
+    question: {
+      text: 'Ibn Battuta wrote that the buildings of Kilwa were made of wood. But we found stone mosques, houses and a palace. What is the best explanation?',
+      options: [
+        { text: 'Both can be true. Many homes were wood and earth, which rot away, and the stone buildings lasted', correct: true, feedback: 'Yes. Most people lived in homes of wood and earth, which do not last. The stone ones are what we see today. Two kinds of evidence together tell the whole story.' },
+        { text: 'Ibn Battuta was never in Kilwa', feedback: 'His description of the town and its sultan fits what we know, so most historians think he was there.', misconception: 'never-there' },
+        { text: 'The stone buildings were built after 1331', feedback: 'The Great Mosque was begun long before 1331. Stone and wood were both there.', misconception: 'later' },
+      ],
+      hints: ['Which lasts longer, wood or stone?', 'What would be left of a wooden house after 700 years?', 'The answer is: both can be true. Many homes were wood and earth, which rot away, and the stone buildings lasted.'],
+    },
+  },
+};
+
+/** The monsoon puzzle: Nahodha Salim's trip to India and back. */
+export const SEASON = {
+  title: 'Plan a trip with the wind',
+  intro: 'From about June to September the wind blows from the southwest, toward India. From about December to March it blows from the northeast, back toward Africa.',
+  months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  monthNames: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  /** 1 = southwest (toward India), -1 = northeast (toward Africa), 0 = changing. */
+  wind: [-1, -1, -1, 0, 0, 1, 1, 1, 1, 0, 0, -1],
+  legs: [
+    { ask: 'When should Nahodha Salim set sail from Kilwa to India?', good: [3, 4, 7] },
+    { ask: 'When should he sail home from India to Kilwa?', good: [11, 0, 1, 2] },
+  ],
+  storm: 'The wind blows the right way, but in June and July it is so strong and stormy that most ships stayed in port. Try a month just before or just after.',
+  wrongWay: 'The wind blows the wrong way for this trip that month. Look at the arrows.',
+  changing: 'The winds are changing that month and can blow either way. Pick a month with a steady wind.',
+  goodOut: 'Good choice! Ships left for India in April and May, or in August, with the southwest wind.',
+  goodHome: 'Good choice! The northeast wind blows ships home from December to March.',
+  done: 'Your trip is planned: out on the southwest wind, home on the northeast wind.',
+};
+
+/** The house puzzle at Songo Mnara: name each room. */
+export type RoomId = 'court' | 'front' | 'main' | 'inner';
+export const HOUSE = {
+  title: 'Name the rooms',
+  intro: 'Swahili stone houses had long rooms, one behind the other. The further in you go, the more private it gets. Label each room.',
+  rooms: {
+    court: { label: 'The court for guests', clue: 'Right by the street door, with steps.' },
+    front: { label: 'The front room', clue: 'The first long room, between the court and the main room.' },
+    main: { label: 'The main room with niches', clue: 'The middle of the house, where fine bowls were shown.' },
+    inner: { label: 'The inner room', clue: 'The furthest from the door, the most private.' },
+  } as Record<RoomId, { label: string; clue: string }>,
+  pick: 'Pick a label, then the room it goes with.',
+  wrong: 'Not that room. Think about how far it is from the door.',
+  done: 'That is the house: guests at the front, the family further in.',
+};
+
+/** Ibn Battuta's questions in the finale, one about each place you know. */
+export const BATTUTA_QUESTIONS: Question[] = [
+  {
+    text: 'I have seen many towns. What are the fine white walls of Kilwa made of?',
+    options: [
+      { text: 'Coral blocks, held together and coated with lime', correct: true, feedback: 'Coral from the sea! How clever. I have not seen that in Morocco.' },
+      { text: 'Bricks of gold', feedback: 'Gold is for trade, my friend, not for walls!', misconception: 'gold-walls' },
+      { text: 'Ice from the mountains', feedback: 'Ice would melt in this warm sun!', misconception: 'ice' },
+    ],
+    hints: ['Remember the beach and the reef.', 'Builders cut blocks from the reef and burned coral to make lime.', 'The answer is: coral blocks, held together and coated with lime.'],
+  },
+  {
+    text: 'Your market is full of gold. Where does it come from?',
+    options: [
+      { text: 'From inland Africa, through the port of Sofala', correct: true, feedback: 'From the great lands to the south! So that is why Kilwa is so rich.' },
+      { text: 'From China', feedback: 'China sends bowls. The gold comes from Africa.', misconception: 'gold-china' },
+      { text: 'It is dug up in the market square', feedback: 'You dig up coins there, perhaps, but the gold comes from far away.', misconception: 'gold-local' },
+    ],
+    hints: ['Remember the trade map.', 'The gold comes from the south, from the lands of Great Zimbabwe.', 'The answer is: from inland Africa, through the port of Sofala.'],
+  },
+  {
+    text: 'My ship will need a wind to carry me on toward India and Arabia. When does it come?',
+    options: [
+      { text: 'The southwest wind, from around April', correct: true, feedback: 'Then I shall plan my trip by the wind, like every good captain.' },
+      { text: 'Any day I like', feedback: 'If only! Sailing ships must wait for the right wind.', misconception: 'any-time' },
+      { text: 'The northeast wind, in January', feedback: 'That wind blows the other way, toward Africa.', misconception: 'against-wind' },
+    ],
+    hints: ['Remember Nahodha Salim and the wind calendar.', 'To go toward India, the wind must come from the southwest.', 'The answer is: the southwest wind, from around April.'],
+  },
+  {
+    text: 'The new dome on your mosque has blue and white bowls in it. What are they?',
+    options: [
+      { text: 'Bowls from China, pressed into the plaster', correct: true, feedback: 'From China, all the way across the ocean! Kilwa is connected to the whole world.' },
+      { text: 'Pieces of the sky that fell down', feedback: 'They are blue, but they are bowls! Traders brought them.', misconception: 'sky' },
+      { text: 'Stones from the reef', feedback: 'They are made by potters, far away in China.', misconception: 'stones' },
+    ],
+    hints: ['Remember the room of the Great Dome, and Amani\'s trade.', 'Nahodha Salim traded them for mangrove poles.', 'The answer is: bowls from China, pressed into the plaster.'],
+  },
+];
+
+/** The museum display at the end: put each find in the right case. */
+export type CaseId = 'build' | 'trade' | 'sea';
+export const MUSEUM = {
+  title: 'Set up the museum display',
+  intro: 'Three glass cases, three stories. Put each find in the case that tells its story best.',
+  cases: { build: 'How they built', trade: 'Trade across the ocean', sea: 'Life by the sea' } as Record<CaseId, string>,
+  finds: [
+    { id: 'coral', case: 'build' as CaseId },
+    { id: 'lime', case: 'build' as CaseId },
+    { id: 'poles', case: 'build' as CaseId },
+    { id: 'bowl', case: 'trade' as CaseId },
+    { id: 'bead', case: 'trade' as CaseId },
+    { id: 'coin', case: 'trade' as CaseId },
+    { id: 'boat', case: 'sea' as CaseId },
+    { id: 'wind', case: 'sea' as CaseId },
+  ] as Array<{ id: ClueId; case: CaseId }>,
+  pick: 'Pick a find, then the case it goes in.',
+  wrong: 'That find tells a different story. Read its note again.',
+  done: 'Your display is ready for visitors!',
 };
 
 /** The trade map: where each good in the market came from, or went to. */
@@ -524,7 +814,19 @@ export const OBJECTIVES = {
   plan: 'Talk to Dr. Zawadi in the palace courtyard',
   palaceLens: 'Use the Story Lens in the palace',
   palaceTalk: 'Come back to today and talk to Dr. Zawadi',
-  done: 'Explore Kilwa, today and in 1331',
+  harbor: (n: number) => `Find the clues at the harbor, at the west end of the beach (${n} of 2)`,
+  harborLens: 'Use the Story Lens at the harbor and find Nahodha Salim',
+  harborTalk: 'Come back to today and talk to Dr. Zawadi',
+  sail: 'Walk to the end of the harbor pier and sail to Songo Mnara',
+  songo: (n: number) => `Find the clues in the family house on Songo Mnara (${n} of 3)`,
+  house: 'Talk to Dr. Zawadi by the house',
+  songoLens: 'Use the Story Lens on Songo Mnara',
+  songoTalk: 'Come back to today and talk to Dr. Zawadi',
+  sailHome: 'Sail back to Kilwa from the Songo Mnara pier',
+  traveler: 'Use the Story Lens at the harbor and meet the traveler',
+  finaleTalk: 'Come back to today and talk to Dr. Zawadi',
+  museum: 'Set up the museum display with Dr. Zawadi on the beach',
+  done: 'Explore Kilwa, today and long ago',
 } as const;
 
 /** Stars open new looks for your explorer. */
@@ -533,6 +835,9 @@ export const LOOK_UNLOCKS: Array<{ stars: number; part: 'hat' | 'outfit' | 'pack
   { stars: 6, part: 'outfit', value: 0xe07b2c, label: 'a sunset orange outfit' },
   { stars: 9, part: 'pack', value: 0x6d3f9e, label: 'a purple backpack' },
   { stars: 12, part: 'outfit', value: 0xc9a227, label: 'a gold outfit' },
+  { stars: 15, part: 'pack', value: 0xd24d38, label: 'a red backpack' },
+  { stars: 18, part: 'outfit', value: 0x2c5aa6, label: 'an ocean blue outfit' },
+  { stars: 21, part: 'pack', value: 0xc9a227, label: 'a gold backpack' },
 ];
 
 export const UI = {
@@ -561,19 +866,27 @@ export const UI = {
     salim: 'Talk to Nahodha Salim',
     halima: 'Talk to Bi Halima',
     builder: 'Talk to the builder',
+    boat: 'Look at the boat',
+    wind: 'Look at the wind flag',
+    court: 'Look at the court',
+    niche: 'Look at the niches',
+    cache: 'Dig here',
+    sail: 'Sail to Songo Mnara',
+    sailBack: 'Sail back to Kilwa',
+    mwana: 'Talk to Bi Mwana',
+    battuta: 'Talk to Ibn Battuta',
+    museum: 'Set up the museum display',
   } as Record<string, string>,
   journal: 'Field Journal',
   journalEmpty: 'Your finds go here. Look for sparkles!',
   lens: 'Story Lens',
   lensToPast: 'See 1331',
   lensToToday: 'Back to today',
-  year: { today: 'Today', past: 'The year 1331' },
   tideTitle: 'Tide chart',
   tideClose: 'Close',
-  doneTitle: 'Test area finished',
-  doneText: 'This is the end of the test area: the Landing Beach and the Great Mosque. The full game adds the town and market, the cliff-top palace, the harbor, a second island and a famous visitor.',
-  halfTitle: 'Half 1 finished',
-  halfText: 'You explored the Landing Beach, the Great Mosque, the old town and market, and Husuni Kubwa. The rest of the game adds the harbor, a second island town, and a famous traveler who visited Kilwa in 1331. Your game is saved, and the whole island stays open to explore.',
+  endTitle: 'You finished Lost City Quest!',
+  endText: (stars: number) => `You explored Kilwa Kisiwani and Songo Mnara, today and long ago, and showed Ibn Battuta around. Stars: ${stars} of 21. Your game is saved, and both islands stay open to explore. Any clues you missed are listed in the Field Journal.`,
+  year: { today: 'Today', past: 'The year 1331', songo: 'Songo Mnara, late 1300s' },
   keepExploring: 'Keep exploring',
   map: 'Map',
   mapTitle: 'Kilwa Kisiwani',
@@ -594,7 +907,7 @@ export const UI = {
   subtitle: 'Kilwa Kisiwani, today and in 1331',
   intro: [
     'Explore the real ruins of Kilwa Kisiwani, an island town off the coast of Tanzania. Find clues like an archaeologist, solve puzzles, and use the Story Lens to see the town as it was in 1331.',
-    'Grades 3 to 5. Half 1: the Landing Beach, the Great Mosque, the old town and market, and Husuni Kubwa, the palace on the cliff.',
+    'Grades 3 to 5. Explore the beach, the Great Mosque, the old town and market, the palace on the cliff and the harbor, sail to Songo Mnara, and show a famous traveler around in 1331.',
   ],
   lookTitle: 'Make your explorer',
   lookGo: 'Start exploring',

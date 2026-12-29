@@ -21,7 +21,7 @@ export const CELL = 0.5;
 export const MIN_X = -32;
 export const MAX_X = 70;
 export const MIN_Z = -36;
-export const MAX_Z = 28;
+export const MAX_Z = 74;
 
 /** Height of the flat hilltop the town and mosque stand on. */
 export const HILL = 1.2;
@@ -179,7 +179,24 @@ export function segSolid(sg: Seg, x: number, z: number, pad = 0): boolean {
   return !sg.gaps.some(([a, b]) => along >= a && along <= b);
 }
 
-const ALL_SEGS = [...townSegs(), ...palaceSegs()];
+/** Songo Mnara's walls: the low town wall, the family house and its rooms, the palace and the mosques. */
+export function songoSegs(): Seg[] {
+  const S = SONGO;
+  const out: Seg[] = rectSegs(S.wall, { north: S.gates.north, south: S.gates.south }, 0.4, true);
+  out.push(...rectSegs(S.house, { north: [S.door] }, 0.4));
+  for (const r of S.rooms) out.push({ axis: 'x', at: r.at, from: S.house.x0, to: S.house.x1, gaps: [r.door], thick: 0.3 });
+  out.push(...rectSegs(S.palace, { north: [[-8, -6]] }, 0.45));
+  S.mosques.forEach((m, i) => {
+    const d = S.mosqueDoors[i];
+    const mid = d === 'north' ? (m.x0 + m.x1) / 2 : (m.z0 + m.z1) / 2;
+    out.push(...rectSegs(m, { [d]: [[mid - 1, mid + 1]] }, 0.35));
+  });
+  return out;
+}
+
+let allSegs: Seg[] | null = null;
+/** Every wall, built on first use (the layouts are defined further down). */
+const ALL_SEGS = () => (allSegs ??= [...townSegs(), ...palaceSegs(), ...songoSegs()]);
 
 /** Is a point inside the eight-sided pool (or its low rim)? */
 export function poolSolid(x: number, z: number, pad = 0): boolean {
@@ -194,7 +211,8 @@ export function poolSolid(x: number, z: number, pad = 0): boolean {
 /** Is a point inside the walls of the town or the palace, or the pool? */
 export function structSolid(x: number, z: number, pad = 0): boolean {
   if (poolSolid(x, z, pad)) return true;
-  return ALL_SEGS.some((sg) => segSolid(sg, x, z, pad));
+  if (SONGO.huts.some((u) => Math.abs(x - u.x) <= 0.95 + pad && Math.abs(z - u.z) <= 0.85 + pad)) return true;
+  return ALL_SEGS().some((sg) => segSolid(sg, x, z, pad));
 }
 
 function inRect(r: Rect, x: number, z: number): boolean {
@@ -234,9 +252,78 @@ function headlandHeight(x: number, z: number, d: number): number | null {
   return null;
 }
 
+/** Height of the two wooden piers: always above the water. */
+export const PIER_TOP = 0.28;
+
+/**
+ * The harbor on the west of the beach, with a pier out into the bay, and
+ * Songo Mnara, the smaller island town to the south across the water, with
+ * its own pier. The sea between them is too deep to walk: you cross by boat.
+ */
+export const HARBOR = {
+  area: { x0: -31, x1: -15, z0: 2, z1: 16 } as Rect,
+  pier: { x0: -24.2, x1: -22.6, z0: 6, z1: 15.5 } as Rect,
+  /** The wind flag on its pole, at the edge of the pier. */
+  flagZ: 12.2,
+};
+export const SONGO = {
+  c: { x: 0, z: 56.5 },
+  rx: 24,
+  rz: 14.5,
+  top: 0.9,
+  pier: { x0: -0.8, x1: 0.8, z0: 38.5, z1: 43 } as Rect,
+  wall: { x0: -12, x1: 12, z0: 46, z1: 66 } as Rect,
+  gates: { north: [[-1.4, 1.4]] as Array<[number, number]>, south: [[-1.4, 1.4]] as Array<[number, number]> },
+  /** The family house: a stepped court by the street door, then long rooms one behind the other. */
+  house: { x0: 2, x1: 11, z0: 49, z1: 60 } as Rect,
+  /** The street door (x range) in the house's north wall. */
+  door: [3, 5] as [number, number],
+  /** The z of the walls between the house's rooms, and the doorway (x range) in each. */
+  rooms: [
+    { at: 51.8, door: [5.6, 7.6] as [number, number] },
+    { at: 54.4, door: [3, 5] as [number, number] },
+    { at: 57.2, door: [8, 10] as [number, number] },
+  ],
+  palace: { x0: -11, x1: -3, z0: 49, z1: 56 } as Rect,
+  /** Earth-and-wood houses outside the town wall: low mounds today, small houses with thatch in the past. */
+  huts: [
+    { x: -17, z: 52 },
+    { x: -16.5, z: 57 },
+    { x: -16, z: 62 },
+    { x: 16, z: 52 },
+    { x: 16.5, z: 57 },
+    { x: 16, z: 62 },
+  ],
+  mosques: [
+    { x0: -11, x1: -7.5, z0: 59.5, z1: 63 },
+    { x0: -5.5, x1: -2.2, z0: 59.5, z1: 63 },
+    { x0: 3.6, x1: 7.6, z0: 61.4, z1: 64.8 },
+  ] as Rect[],
+  /** Which side each mosque's door is on (the last one faces the lane). */
+  mosqueDoors: ['north', 'north', 'west'] as Array<'north' | 'west'>,
+};
+
+/** The Songo Mnara island's ground, or null away from it. */
+function songoHeight(x: number, z: number): number | null {
+  const dx = (x - SONGO.c.x) / SONGO.rx;
+  const dz = (z - SONGO.c.z) / SONGO.rz;
+  const e = 1 - Math.sqrt(dx * dx + dz * dz);
+  if (e < -0.25) return null;
+  const d = e * Math.min(SONGO.rx, SONGO.rz);
+  return d >= 0 ? Math.min(SONGO.top, d * 0.45) + (d > 3 ? 0.03 * Math.sin(x * 0.7) * Math.sin(z * 0.6) : 0) : Math.max(-1.6, d * 0.3);
+}
+
+/** Is a point on Songo Mnara (or its pier)? */
+export function onSongo(_x: number, z: number): boolean {
+  return z > 33;
+}
+
 /** The ground's height at a world point (the sea floor where it is under water). */
 export function groundHeight(x: number, z: number): number {
   if (inRect(MOSQUE.platform, x, z)) return HILL + PLATFORM;
+  if (inRect(HARBOR.pier, x, z) || inRect(SONGO.pier, x, z)) return PIER_TOP;
+  const songo = songoHeight(x, z);
+  if (songo !== null && songo > -1.6) return songo;
   const d = shoreZ(x) - z;
   const head = headlandHeight(x, z, d);
   if (head !== null) return head;
@@ -408,11 +495,25 @@ export const PLACES = {
   tidePost2: { x: 34.6, z: 5.2 },
   /** The top of the stair from the sea, just outside the palace's south gate. */
   stairTop: { x: 61, z: 3.0 },
+  // Half 2.
+  zawadiHarbor: { x: -19.5, z: 5.4 },
+  salimHarbor: { x: -23.4, z: 10.2 },
+  battuta: { x: -20.6, z: 7.0 },
+  harborBoat: { x: -23.4, z: 16.6 },
+  harborPier: { x: -23.4, z: 14.4 },
+  songoBoat: { x: 0, z: 37.3 },
+  songoPier: { x: 0, z: 40.2 },
+  songoLand: { x: 0, z: 44.5 },
+  zawadiSongo: { x: 1.6, z: 47.5 },
+  mwana: { x: 7.8, z: 50.5 },
+  museum: { x: 3.2, z: 4.4 },
 };
 
 /** Which part of the island a point is in (for the map and the music). */
-export type AreaId = 'beach' | 'mosque' | 'town' | 'palace';
+export type AreaId = 'beach' | 'mosque' | 'town' | 'palace' | 'harbor' | 'songo';
 export function areaAt(x: number, z: number): AreaId {
+  if (onSongo(x, z)) return 'songo';
+  if (inRect(HARBOR.area, x, z)) return 'harbor';
   if (x >= RAMP_X + 4) return 'palace';
   if (inRect(TOWN.area, x, z)) return 'town';
   if (z < shoreZ(x) - 13) return 'mosque';
@@ -451,5 +552,14 @@ export function spotsFor(): ClueSpot[] {
     s('pool', PALACE.pool.x, PALACE.pool.z + PALACE.pool.r + 0.9, 1.7),
     s('unfinished', 57.2, -5.6, 1.7),
     s('store', 53, -14.2, 1.4),
+    // The harbor.
+    s('boat', -28.2, 7.4, 1.8),
+    s('wind', -23.0, 12.2, 1.3),
+    // Songo Mnara.
+    s('court', 4.6, 50.4, 1.6),
+    s('niche', 9.6, 55.8, 1.5),
+    s('cache', 5, 58.6, 1.4),
+    s('sail', PLACES.harborPier.x, PLACES.harborPier.z, 1.8),
+    s('sailBack', PLACES.songoPier.x, PLACES.songoPier.z, 1.8),
   ];
 }

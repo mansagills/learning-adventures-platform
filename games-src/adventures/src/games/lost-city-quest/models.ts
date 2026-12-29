@@ -609,3 +609,77 @@ export function blockPile(seed: number): THREE.Group {
   for (let i = 0; i < 6; i++) b.box(C.plasterShade, 0.4, 0.22, 0.3, { x: (i % 3) * 0.42 - 0.42, y: 0.11 + Math.floor(i / 3) * 0.22, z: (r() - 0.5) * 0.1, ry: (r() - 0.5) * 0.2 });
   return b.build();
 }
+
+// ── Half 2: the harbor, Songo Mnara and the finale ───────────────────────
+
+/** A wooden pier on posts. */
+export function pier(len: number, width: number, axis: 'x' | 'z'): THREE.Group {
+  const b = new ModelBuilder();
+  const n = Math.max(2, Math.round(len / 0.5));
+  for (let i = 0; i < n; i++) {
+    const c = -len / 2 + (len / n) * (i + 0.5);
+    b.box(i % 2 ? C.wood : C.woodDark, axis === 'x' ? len / n - 0.03 : width, 0.08, axis === 'x' ? width : len / n - 0.03, axis === 'x' ? { x: c } : { z: c });
+  }
+  for (let i = 0; i <= Math.round(len / 2); i++) {
+    const c = -len / 2 + (len / Math.round(len / 2)) * i;
+    for (const side of [-1, 1]) b.cyl(C.woodDark, 0.07, 0.07, 1.6, 6, axis === 'x' ? { x: c, z: (side * width) / 2, y: -0.75 } : { z: c, x: (side * width) / 2, y: -0.75 });
+  }
+  return b.build();
+}
+
+/** A boat half built on the beach: a keel and ribs, and planks on one side. */
+export function boatFrame(): THREE.Group {
+  const b = new ModelBuilder();
+  b.box(C.woodDark, 0.16, 0.16, 4.2, { y: 0.2 });
+  for (let i = 0; i < 7; i++) {
+    const z = -1.8 + i * 0.6;
+    const w = 1.4 * Math.sin(((i + 0.5) / 7) * Math.PI);
+    b.add(C.wood, new THREE.TorusGeometry(w / 2 + 0.05, 0.04, 4, 10, Math.PI), { z, y: 0.9, rz: Math.PI });
+  }
+  for (let i = 0; i < 3; i++) b.box(C.wood, 0.06, 0.18, 3.2, { x: 0.45 + i * 0.03, y: 0.45 + i * 0.2, rz: -0.6 });
+  for (const z of [-1.6, 1.6]) b.box(C.woodDark, 0.2, 0.5, 0.2, { x: 0.7, z, y: 0.25 });
+  return b.build();
+}
+
+/** A flag on a pole that shows the wind. */
+export function windFlag(): THREE.Group {
+  const b = new ModelBuilder();
+  b.cyl(C.woodDark, 0.05, 0.06, 3, 6, { y: 1.5 });
+  b.add(C.red, new THREE.BoxGeometry(0.9, 0.5, 0.03), { x: 0.47, y: 2.7 });
+  return b.build();
+}
+
+export function museumCase(seed: number): THREE.Group {
+  const b = new ModelBuilder();
+  const r = rand(seed);
+  b.box(C.woodDark, 1.3, 0.8, 0.7, { y: 0.4 });
+  b.add(0xcfe9ef, new THREE.BoxGeometry(1.2, 0.7, 0.6), { y: 1.15 });
+  b.box(C.wood, 1.32, 0.06, 0.72, { y: 1.52 });
+  for (let i = 0; i < 3; i++) b.box([C.coralOld, C.porcelain, C.gold][i], 0.18, 0.12 + r() * 0.1, 0.18, { x: -0.38 + i * 0.38, y: 0.88 });
+  return b.build();
+}
+
+/** A wall panel with three carved, arched niches; bowls stand in them when `bowls` is set. Faces west. */
+export function nicheWall(bowls: boolean): THREE.Group {
+  const b = new ModelBuilder();
+  for (let i = 0; i < 3; i++) {
+    const z = -0.9 + i * 0.9;
+    b.box(C.coralOldDark, 0.1, 0.62, 0.5, { z, y: 1.35, x: -0.02 });
+    b.add(C.coralOldDark, new THREE.CylinderGeometry(0.25, 0.25, 0.1, 10, 1, false, 0, Math.PI), { z, y: 1.66, x: -0.02, rz: Math.PI / 2, rx: Math.PI / 2 });
+    if (bowls) b.add(C.porcelain, new THREE.SphereGeometry(0.15, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), { z, y: 1.22, x: -0.1, rx: Math.PI });
+  }
+  return b.build();
+}
+
+/** A small house of earth on a wooden frame, with a thatched roof. */
+export function hut(seed: number): THREE.Group {
+  const b = new ModelBuilder();
+  const r = rand(seed);
+  b.box(0xb98a5a, 1.8, 1.3, 1.6, { y: 0.65 });
+  b.box(0x5e3c24, 0.5, 0.95, 0.06, { y: 0.48, z: 0.81 });
+  b.add(C.palmLeaf, new THREE.ConeGeometry(1.45, 1.1, 4), { y: 1.85, ry: Math.PI / 4 + (r() - 0.5) * 0.1, sx: 1.05, sz: 0.95 });
+  return b.build();
+}
+
+export const battuta = () => person({ skin: SKINS[3], top: C.white, outfit: 'kanzu', hat: 'wrap', hatColor: C.white, carry: 'clipboard', scale: 1.2 });
+export const mwana = () => person({ skin: SKINS[1], top: C.yellow, trim: C.purple, outfit: 'kanga', hat: 'wrap', hatColor: C.yellow, scale: 1.14 });

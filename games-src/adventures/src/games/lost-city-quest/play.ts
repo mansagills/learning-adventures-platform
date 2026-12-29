@@ -11,12 +11,12 @@ import { mountToasts, toast } from '../../kit/ui/hud';
 import { Talk, type Speaker } from '../../kit/ui/talk';
 import { portrait } from '../../kit/world/lowpoly/portrait';
 import { mat } from '../../kit/world/lowpoly/shapes';
-import { BEACH_CLUES, CAST, CLUES, DIG_CLUES, GOODS, LINES, PALACE_CLUES, TALKS, TOWN_CLUES, TRADERS, UI, type AreaId, type CastId, type ClueId, type TraderId } from './content';
-import { areaAt, buildIsland, clearThicket, inPalace, inStores, PLACES, REEF, setSea, shoreZ, TOWN, walkable } from './island';
+import { BATTUTA_QUESTIONS, BEACH_CLUES, CAST, CLUES, DIG_CLUES, GOODS, HARBOR_CLUES, LINES, PALACE_CLUES, SONGO_CLUES, TALKS, TOWN_CLUES, TRADERS, UI, type AreaId, type CastId, type ClueId, type TraderId } from './content';
+import { areaAt, buildIsland, clearThicket, inPalace, inStores, onSongo, PLACES, REEF, setSea, shoreZ, SONGO, TOWN, walkable } from './island';
 import { lensDone, ringRadius } from './lens';
-import { amani, carried, DEFAULT_LOOK, explorer, kasa, mason, person, SKINS, swimPose, townsfolk, walkPose, zawadi, C, type ExplorerLook, type Person } from './models';
-import { cityMapCard, digCard, domeCard, halfDoneCard, journalCard, loadLook, lookCard, planCard, saveLook, tideCard, tradeMapCard } from './panels';
-import { addClue, addTool, beachCount, clueOpen, giveBowls, newProgress, newUnlocks, nextStep, objective, palaceCount, reached, totalStars, townCount, trade, type Progress, type Step } from './progress';
+import { amani, battuta as makeBattuta, carried, DEFAULT_LOOK, explorer, kasa, mason, mwana as makeMwana, person, SKINS, swimPose, townsfolk, walkPose, zawadi, C, type ExplorerLook, type Person } from './models';
+import { cityMapCard, digCard, domeCard, endCard, houseCard, journalCard, loadLook, lookCard, museumCard, planCard, saveLook, seasonCard, tideCard, tradeMapCard } from './panels';
+import { addClue, addTool, beachCount, clueOpen, giveBowls, harborCount, newProgress, newUnlocks, nextStep, objective, palaceCount, reached, songoCount, totalStars, townCount, trade, type Progress, type Step } from './progress';
 import { buildWorld } from './scene';
 import { registerSongs } from './music';
 import { clock, reefOpen, seaAt, tideWord, type TideTime } from './tide';
@@ -24,9 +24,10 @@ import type { LcqSave } from './save';
 
 /**
  * Lost City Quest on Kilwa Kisiwani: the Landing Beach, the Great Mosque,
- * the old town and market, and Husuni Kubwa on its cliff. Walk with the
+ * the old town and market, Husuni Kubwa on its cliff and the harbor, then
+ * a boat trip to Songo Mnara and a visit from Ibn Battuta. Walk with the
  * keys, the thumb stick or a click; find the clues; set the tide; work out
- * the puzzles; and use the Story Lens to see each place in 1331.
+ * the puzzles; and use the Story Lens to see each place long ago.
  */
 
 /** Light for 1331: the same sun, a touch warmer. */
@@ -44,7 +45,7 @@ export interface GameHandle {
 /** The earlier name, kept for the look preview page. */
 export type TestArea = GameHandle;
 
-export type StartAt = 'beach' | 'mosque' | 'town' | 'market' | 'palace';
+export type StartAt = 'beach' | 'mosque' | 'town' | 'market' | 'palace' | 'harbor' | 'songo' | 'finale';
 
 export interface GameOptions {
   low?: boolean;
@@ -92,6 +93,22 @@ export function progressAt(at: StartAt): Progress {
   addTool(p, 'pouch');
   addTool(p, 'tradeMap');
   p.thicketSeen = p.cliffLow = true;
+  if (at === 'palace') return p;
+  p.palaceIn = p.planDone = p.palacePast = p.halfDoneSeen = true;
+  for (const c of PALACE_CLUES) addClue(p, c);
+  p.talks.push('palace');
+  addTool(p, 'lantern');
+  addTool(p, 'tideChart');
+  if (at === 'harbor') return p;
+  for (const c of HARBOR_CLUES) addClue(p, c);
+  p.seasonDone = true;
+  p.talks.push('harbor');
+  addTool(p, 'boat');
+  p.sailed = true;
+  if (at === 'songo') return p;
+  for (const c of SONGO_CLUES) addClue(p, c);
+  p.houseDone = p.songoPast = p.homeAgain = true;
+  p.talks.push('songo');
   return p;
 }
 
@@ -152,6 +169,10 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
   addNpc('salim', makeSalim(), PLACES.salim, Math.PI, 'past');
   addNpc('halima', makeHalima(), PLACES.halima, Math.PI * 0.8, 'past');
   addNpc('builder', mason(), PLACES.builder, -Math.PI / 2, 'past');
+  addNpc('mwana', makeMwana(), PLACES.mwana, Math.PI, 'past');
+  addNpc('battuta', makeBattuta(), PLACES.battuta, Math.PI * 0.6, 'past');
+  /** Some people only turn up once the story reaches them. */
+  const present = (id: Npc['id']) => (id === 'battuta' ? reached(progress, 'traveler') : true);
   // Townspeople in 1331 walk between two points, just to make the lanes busy.
   const routes: Array<[{ x: number; z: number }, { x: number; z: number }]> = [
     [
@@ -199,6 +220,8 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     juma: () => makeJuma().group,
     salim: () => makeSalim().group,
     halima: () => makeHalima().group,
+    mwana: () => makeMwana().group,
+    battuta: () => makeBattuta().group,
   };
   const speaker = (id: CastId): Speaker => ({
     name: CAST[id].name,
@@ -255,6 +278,8 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     const s = nextStep(progress);
     if (s === 'market' && past) return 'Talk to Amani in the market';
     if (s === 'trade' && progress.bag === 'bowls') return 'Take the bowls to Amani';
+    if (s === 'harborLens' && past) return 'Talk to Nahodha Salim on the harbor pier';
+    if (s === 'traveler' && past) return 'Talk to Ibn Battuta on the beach by the harbor';
     return objective(progress);
   };
 
@@ -273,6 +298,8 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
       for (const b of world.thicket) b.visible = false;
     }
     for (const [id, m] of world.mounds) m.visible = !progress.clues.includes(id as ClueId) && progress.tools.includes('trowel');
+    world.museum.visible = reached(progress, 'museum');
+    placeSalim();
   };
 
   // Where Dr. Zawadi waits, by step. She walks there, or appears there if it is far or cut off.
@@ -281,15 +308,18 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     const s = nextStep(progress);
     // She stays where she is while she asks about the beach, then walks up to the mosque.
     if (s === 'beachTalk') return;
-    const at = reached(progress, 'palaceFinds')
-      ? PLACES.zawadiPalace
-      : reached(progress, 'palace')
-        ? PLACES.zawadiThicket
-        : reached(progress, 'town')
-          ? PLACES.zawadiTown
-          : reached(progress, 'mosque')
-            ? PLACES.zawadiMosque
-            : PLACES.zawadi;
+    // The furthest step reached decides where she waits.
+    const stops: Array<[Step, { x: number; z: number }]> = [
+      ['museum', PLACES.museum],
+      ['traveler', PLACES.zawadiHarbor],
+      ['songo', PLACES.zawadiSongo],
+      ['harbor', PLACES.zawadiHarbor],
+      ['palaceFinds', PLACES.zawadiPalace],
+      ['palace', PLACES.zawadiThicket],
+      ['town', PLACES.zawadiTown],
+      ['mosque', PLACES.zawadiMosque],
+    ];
+    const at = stops.find(([st]) => reached(progress, st))?.[1] ?? PLACES.zawadi;
     const key = `${at.x},${at.z}`;
     if (key === zawadiGoal) return;
     zawadiGoal = key;
@@ -300,6 +330,18 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
       w.z = at.z;
       w.y = island.world.height(at.x, at.z);
       w.route = null;
+    }
+  }
+  /** Nahodha Salim moves to his dhow at the harbor once his trade is done and the harbor is open. */
+  function placeSalim(): void {
+    const w = npc('salim').walker;
+    const at = reached(progress, 'harbor') && progress.tradeDone ? PLACES.salimHarbor : PLACES.salim;
+    if (Math.hypot(w.x - at.x, w.z - at.z) > 1) {
+      w.x = at.x;
+      w.z = at.z;
+      w.y = island.world.height(at.x, at.z);
+      w.route = null;
+      w.facing = at === PLACES.salimHarbor ? 0 : Math.PI;
     }
   }
   function placeAmani(): void {
@@ -315,7 +357,7 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
   const setPast = (p: boolean) => {
     past = p;
     world.showTime(p);
-    year.textContent = p ? UI.year.past : UI.year.today;
+    year.textContent = p ? (onSongo(player.x, player.z) ? UI.year.songo : UI.year.past) : UI.year.today;
     lensBtn.textContent = p ? UI.lensToToday : UI.lensToPast;
     lp.setLighting(p ? PAST_LIGHT : LIGHTING.day);
     audio.play(p ? 'lcq-1331' : 'lcq-today');
@@ -382,7 +424,7 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
   }
 
   const spot = (id: string) => world.spots.find((p) => p.id === id)!;
-  const ALL_CLUES: ClueId[] = ['coral', 'lime', 'bowl', 'reef', 'dome', ...TOWN_CLUES, ...PALACE_CLUES];
+  const ALL_CLUES: ClueId[] = ['coral', 'lime', 'bowl', 'reef', 'dome', ...TOWN_CLUES, ...PALACE_CLUES, ...HARBOR_CLUES, ...SONGO_CLUES];
 
   const clueUse = (id: ClueId): Use | null => {
     const s = world.spots.find((p) => p.id === id);
@@ -401,8 +443,11 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     if (!past) out.push({ ...spot('tide'), label: UI.action.tide, go: () => readTide('beach') });
     if (!past) out.push({ ...spot('tide2'), label: UI.action.tide2, go: () => readTide('cliff') });
     if (!past && !progress.palaceIn) out.push({ ...spot('thicket'), label: UI.action.thicket, go: () => seeThicket() });
+    const onIsle = onSongo(player.x, player.z);
+    if (!past && progress.tools.includes('boat') && !onIsle) out.push({ ...spot('sail'), label: UI.action.sail, go: () => sailTo('songo') });
+    if (!past && onIsle) out.push({ ...spot('sailBack'), label: UI.action.sailBack, go: () => sailTo('kilwa') });
     for (const n of npcs) {
-      if ((n.when === 'past') !== past) continue;
+      if ((n.when === 'past') !== past || !present(n.id)) continue;
       if (n.id === 'amani' && step === 'market' && !past) continue;
       out.push({ id: n.id, x: n.walker.x, z: n.walker.z, r: 1.7, label: UI.action[n.id], go: () => talkTo(n.id) });
     }
@@ -432,7 +477,7 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     }
     if (DIG_CLUES.includes(id)) {
       talk.end();
-      await digCard(ui, id as 'coin' | 'bead');
+      await digCard(ui, id as 'coin' | 'bead' | 'cache');
       world.mounds.get(id)!.visible = false;
     }
     audio.hint();
@@ -448,6 +493,8 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     }
     if (TOWN_CLUES.includes(id) && townCount(progress) === TOWN_CLUES.length) await talk.say(SPEAK.zawadi, LINES.townClues);
     if (PALACE_CLUES.includes(id) && palaceCount(progress) === PALACE_CLUES.length) await talk.say(SPEAK.zawadi, LINES.palaceClues);
+    if (HARBOR_CLUES.includes(id) && harborCount(progress) === HARBOR_CLUES.length && !progress.seasonDone) await talk.say(SPEAK.zawadi, LINES.harborClues);
+    if (SONGO_CLUES.includes(id) && songoCount(progress) === SONGO_CLUES.length) await talk.say(SPEAK.zawadi, LINES.songoClues);
     if (id === 'dome') await solveDome();
   }
 
@@ -519,6 +566,16 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
       if (step === 'townTalk') return townWrapUp();
       if (step === 'plan') return palacePlan();
       if (step === 'palaceTalk') return palaceWrapUp();
+      if (step === 'harborTalk') return harborWrapUp();
+      if (step === 'house') return songoHouse();
+      if (step === 'songoTalk') return songoWrapUp();
+      if (step === 'finaleTalk') return finaleWrapUp();
+      if (step === 'museum') return museumFinale();
+      if (step === 'done' && progress.museumDone) {
+        talk.end();
+        await museumCard(ui, true);
+        return;
+      }
       if (step === 'palace' && Math.hypot(player.x - PLACES.zawadiThicket.x, player.z - PLACES.zawadiThicket.z) < 4) return seeThicket();
       if (step === 'mosque') return talk.say(SPEAK.zawadi, LINES.mosqueHello);
       return talk.say(SPEAK.zawadi, LINES.zawadiHint[step]);
@@ -545,7 +602,10 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
       return talk.say(SPEAK.amani, [...LINES.amani]);
     }
     if (id === 'mason') return talk.say(SPEAK.mason, [...LINES.mason]);
+    if (id === 'salim' && reached(progress, 'harbor') && progress.tradeDone) return salimTrip();
     if (id === 'rehema' || id === 'juma' || id === 'salim') return tradeWith(id);
+    if (id === 'mwana') return talk.say(SPEAK.mwana, [...LINES.mwana]);
+    if (id === 'battuta') return battutaVisit();
     if (id === 'halima') return talk.say(SPEAK.halima, [...LINES.halima]);
     if (id === 'builder') return talk.say(BUILDER, LINES.builder);
   }
@@ -594,11 +654,112 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     await ask('palace');
     await talk.say(SPEAK.zawadi, [...LINES.halfDone], 'proud');
     addTool(progress, 'tideChart');
+    progress.halfDoneSeen = true;
+    toast('You got a tide chart. Press Tide to read it anywhere.', 'reward');
+  }
+
+  // ── The harbor, Songo Mnara and the finale ──
+
+  async function salimTrip(): Promise<void> {
+    if (progress.seasonDone) return talk.say(SPEAK.salim, LINES.salimDone);
+    await talk.say(SPEAK.salim, [...LINES.salimHarbor]);
     talk.end();
-    if (!progress.halfDoneSeen) {
-      progress.halfDoneSeen = true;
+    await seasonCard(ui);
+    progress.seasonDone = true;
+    toast(`Star earned: ${UI.stars} ${totalStars(progress)}`, 'reward');
+    await talk.say(SPEAK.salim, LINES.salimDone, 'proud');
+  }
+
+  async function harborWrapUp(): Promise<void> {
+    await ask('harbor');
+    await talk.say(SPEAK.zawadi, [...LINES.boatGive]);
+    addTool(progress, 'boat');
+  }
+
+  /** The boat trip between the harbor and Songo Mnara. */
+  let voyage: { from: THREE.Vector3; mid: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; done: () => void } | null = null;
+  const bezier = (v: NonNullable<typeof voyage>, k: number, out: THREE.Vector3) => {
+    const a = (1 - k) * (1 - k);
+    const b = 2 * (1 - k) * k;
+    const c = k * k;
+    return out.set(a * v.from.x + b * v.mid.x + c * v.to.x, 0, a * v.from.z + b * v.mid.z + c * v.to.z);
+  };
+  async function sailTo(dest: 'songo' | 'kilwa'): Promise<void> {
+    const home = { x: PLACES.harborBoat.x, z: PLACES.harborBoat.z };
+    const isle = { x: PLACES.songoBoat.x, z: PLACES.songoBoat.z };
+    const [a, b] = dest === 'songo' ? [home, isle] : [isle, home];
+    toast(LINES.sailing, 'hint');
+    audio.hint();
+    await new Promise<void>((resolve) => {
+      voyage = {
+        from: new THREE.Vector3(a.x, 0, a.z),
+        mid: new THREE.Vector3(-16, 0, 31),
+        to: new THREE.Vector3(b.x, 0, b.z),
+        t: 0,
+        dur: settings.reducedMotion ? 1.2 : 5,
+        done: resolve,
+      };
+    });
+    voyage = null;
+    if (dest === 'songo') {
+      placePlayer(PLACES.songoPier.x, PLACES.songoPier.z + 1.2, Math.PI);
+      if (!progress.sailed) {
+        progress.sailed = true;
+        placeZawadi(true);
+        await talk.say(SPEAK.zawadi, [...LINES.songoArrive]);
+      }
+    } else {
+      placePlayer(PLACES.harborPier.x, PLACES.harborPier.z - 1.2, 0);
+      if (!progress.homeAgain && reached(progress, 'sailHome')) {
+        progress.homeAgain = true;
+        placeZawadi(true);
+        await talk.say(SPEAK.zawadi, [...LINES.travelerNews]);
+      }
+    }
+    cam.yaw = -player.facing;
+    cam.snap();
+  }
+
+  async function songoHouse(): Promise<void> {
+    talk.end();
+    await houseCard(ui);
+    progress.houseDone = true;
+    toast(`Star earned: ${UI.stars} ${totalStars(progress)}`, 'reward');
+    await talk.say(SPEAK.zawadi, LINES.songoPlanDone);
+  }
+
+  async function songoWrapUp(): Promise<void> {
+    await ask('songo');
+    await talk.say(SPEAK.zawadi, LINES.sailBack);
+  }
+
+  async function battutaVisit(): Promise<void> {
+    if (progress.battutaDone) return talk.say(SPEAK.battuta, LINES.battutaAfter);
+    await talk.say(SPEAK.battuta, [...LINES.battutaHello]);
+    for (const q of BATTUTA_QUESTIONS) await talk.ask(SPEAK.battuta, q);
+    await talk.say(SPEAK.battuta, [...LINES.battutaDone], 'proud');
+    progress.battutaDone = true;
+    toast(LINES.battutaNote, 'hint');
+    toast(`Star earned: ${UI.stars} ${totalStars(progress)}`, 'reward');
+  }
+
+  async function finaleWrapUp(): Promise<void> {
+    await ask('finale');
+    await talk.say(SPEAK.zawadi, LINES.zawadiHint.museum);
+  }
+
+  async function museumFinale(): Promise<void> {
+    await talk.say(SPEAK.zawadi, [...LINES.museumIntro]);
+    talk.end();
+    await museumCard(ui);
+    progress.museumDone = true;
+    toast(`Star earned: ${UI.stars} ${totalStars(progress)}`, 'reward');
+    await talk.say(SPEAK.zawadi, [...LINES.ending], 'proud');
+    talk.end();
+    if (!progress.endSeen) {
+      progress.endSeen = true;
       persist();
-      await halfDoneCard(ui);
+      await endCard(ui, totalStars(progress));
     }
   }
 
@@ -632,6 +793,13 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     } else if (lensToPast && step === 'palaceLens' && inPalace(player.x, player.z)) {
       progress.palacePast = true;
       void run(() => talk.say(SPEAK.halima, [...LINES.halima]));
+    } else if (lensToPast && step === 'songoLens' && onSongo(player.x, player.z)) {
+      progress.songoPast = true;
+      void run(() => talk.say(SPEAK.mwana, [...LINES.mwana]));
+    } else if (lensToPast && step === 'harborLens' && areaAt(player.x, player.z) === 'harbor') {
+      toast('Nahodha Salim is by his dhow on the pier.', 'hint');
+    } else if (lensToPast && step === 'traveler' && areaAt(player.x, player.z) === 'harbor') {
+      toast('A ship has just come in. Ibn Battuta is on the beach by the pier.', 'hint');
     } else if (lensToPast && step === 'market' && areaAt(player.x, player.z) !== 'town') {
       toast('The market is in the old town, west of the mosque.', 'hint');
     } else if (!lensToPast) {
@@ -641,6 +809,9 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
       });
       else if (step === 'tradeBack') void run(townWrapUp);
       else if (step === 'palaceTalk') void run(palaceWrapUp);
+      else if (step === 'harborTalk') void run(harborWrapUp);
+      else if (step === 'songoTalk') void run(songoWrapUp);
+      else if (step === 'finaleTalk') void run(finaleWrapUp);
       else void run(() => talk.say(SPEAK.zawadi, LINES.backToToday));
     }
     refreshGoal();
@@ -671,6 +842,18 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
       palaceFinds: firstMissing(PALACE_CLUES) ? spot(firstMissing(PALACE_CLUES)!) : null,
       plan: PLACES.zawadiPalace,
       palaceLens: PLACES.zawadiPalace,
+      harbor: firstMissing(HARBOR_CLUES) ? spot(firstMissing(HARBOR_CLUES)!) : null,
+      harborLens: PLACES.salimHarbor,
+      harborTalk: PLACES.zawadiHarbor,
+      sail: PLACES.harborPier,
+      songo: firstMissing(SONGO_CLUES) ? spot(firstMissing(SONGO_CLUES)!) : null,
+      house: PLACES.zawadiSongo,
+      songoLens: { x: (SONGO.house.x0 + SONGO.house.x1) / 2, z: (SONGO.house.z0 + SONGO.house.z1) / 2 },
+      songoTalk: PLACES.zawadiSongo,
+      sailHome: PLACES.songoPier,
+      traveler: PLACES.battuta,
+      finaleTalk: PLACES.zawadiHarbor,
+      museum: PLACES.museum,
     };
     return where[s] ?? null;
   };
@@ -745,7 +928,7 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     const grid = island.world.grid;
     grid.clearDynamic();
     for (const n of npcs) {
-      const shown = (n.when === 'past') === past;
+      const shown = (n.when === 'past') === past && present(n.id);
       n.person.group.visible = shown;
       if (!shown && n.id !== 'zawadi') continue;
       stepWalker(n.walker, island.world, { x: 0, z: 0 }, dt);
@@ -756,7 +939,7 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
       placePerson(n.person, n.walker, t);
     }
     for (const n of npcs)
-      if ((n.when === 'past') === past) {
+      if ((n.when === 'past') === past && present(n.id)) {
         const g = toGrid(island.world, n.walker.x, n.walker.z);
         grid.setBlocker(n.id, g.gx, g.gy, 0.45 / island.world.cell);
       }
@@ -779,7 +962,29 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     const free = !busy && !stackTop() && lensT < 0;
     const dir = free ? cameraRelative(input.direction(), cam.yaw) : { x: 0, z: 0 };
     if (!free) player.route = null;
-    stepWalker(player, island.world, dir, dt);
+    if (voyage) {
+      // On the boat: the ferry follows a curve round the reefs, with the explorer on deck.
+      voyage.t += dt;
+      const k = Math.min(1, voyage.t / voyage.dur);
+      const e = k * k * (3 - 2 * k);
+      const p0 = bezier(voyage, e, new THREE.Vector3());
+      const p1 = bezier(voyage, Math.min(1, e + 0.02), new THREE.Vector3());
+      const sea = world.sea.position.y;
+      world.ferry.position.set(p0.x, sea - 0.15 + Math.sin(t * 1.4) * 0.04, p0.z);
+      if (p1.distanceToSquared(p0) > 1e-6) world.ferry.rotation.y = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+      player.x = p0.x;
+      player.z = p0.z;
+      player.y = sea + 0.25;
+      player.facing = Math.PI - world.ferry.rotation.y;
+      player.moving = false;
+      if (k >= 1) voyage.done();
+    } else {
+      stepWalker(player, island.world, dir, dt);
+      // The boat waits at whichever pier the explorer is near.
+      const dock = onSongo(player.x, player.z) ? PLACES.songoBoat : PLACES.harborBoat;
+      world.ferry.position.set(dock.x, world.sea.position.y - 0.15 + Math.sin(t * 1.3) * 0.03, dock.z);
+      world.ferry.rotation.y = onSongo(player.x, player.z) ? Math.PI : 0;
+    }
     placePerson(me, player, t);
     holding.position.set(player.x + Math.sin(player.facing) * 0.35, player.y + 0.75, player.z - Math.cos(player.facing) * 0.35);
     holding.rotation.y = Math.PI - player.facing;
@@ -793,6 +998,10 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
       progress.palacePast = true;
       refreshGoal();
     }
+    if (past && free && nextStep(progress) === 'songoLens' && onSongo(player.x, player.z)) {
+      progress.songoPast = true;
+      refreshGoal();
+    }
 
     // The lantern lights the storerooms.
     const lit = progress.tools.includes('lantern') && inStores(player.x, player.z);
@@ -800,12 +1009,26 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     glow.position.set(player.x, player.y + 1.4, player.z);
 
     // Kasa swims along the shore near the explorer, or beside the rocks.
-    const onRocks = player.z > shoreZ(player.x) - 0.5;
-    const wantX = onRocks ? player.x + 1.6 : THREE.MathUtils.clamp(player.x, -28, 66);
-    const wantZ = onRocks ? player.z + 0.6 : Math.max(shoreZ(wantX) + 1.6, Math.min(player.z + 4, wantX > 30 ? shoreZ(wantX) + 3 : REEF.z - REEF.r - 1));
+    let wantX: number;
+    let wantZ: number;
+    if (voyage) {
+      // Kasa swims ahead of the boat and shows the way.
+      const ahead = bezier(voyage, Math.min(1, voyage.t / voyage.dur + 0.12), new THREE.Vector3());
+      wantX = ahead.x;
+      wantZ = ahead.z;
+    } else if (onSongo(player.x, player.z)) {
+      // Off the north shore of Songo Mnara.
+      wantX = THREE.MathUtils.clamp(player.x, -14, 14);
+      const f = Math.max(0, 1 - (wantX / SONGO.rx) ** 2);
+      wantZ = SONGO.c.z - SONGO.rz * Math.sqrt(f) - 2;
+    } else {
+      const onRocks = player.z > shoreZ(player.x) - 0.5;
+      wantX = onRocks ? player.x + 1.6 : THREE.MathUtils.clamp(player.x, -28, 66);
+      wantZ = onRocks ? player.z + 0.6 : Math.max(shoreZ(wantX) + 1.6, Math.min(player.z + 4, wantX > 30 ? shoreZ(wantX) + 3 : REEF.z - REEF.r - 1));
+    }
     tmp.set(wantX, 0, wantZ);
     const before = kasaPos.clone();
-    kasaPos.lerp(tmp, Math.min(1, dt * 0.9));
+    kasaPos.lerp(tmp, Math.min(1, dt * (voyage ? 3 : 0.9)));
     const sea = world.sea.position.y;
     turtle.group.position.set(kasaPos.x, sea - 0.12 + Math.sin(t * 1.6) * 0.03, kasaPos.z);
     const moved = kasaPos.clone().sub(before);
@@ -883,8 +1106,17 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
       return;
     }
     if (opts.startAt && opts.startAt !== 'beach') {
-      const at = { mosque: { x: PLACES.mosqueDoor.x, z: PLACES.mosqueDoor.z + 1.5 }, town: { x: PLACES.zawadiTown.x - 1.5, z: PLACES.zawadiTown.z }, market: { x: -21.5, z: -21 }, palace: { x: PLACES.zawadiThicket.x - 1.5, z: PLACES.zawadiThicket.z + 1 } }[opts.startAt];
-      placePlayer(at.x, at.z, opts.startAt === 'town' || opts.startAt === 'market' ? -Math.PI / 2 : opts.startAt === 'palace' ? Math.PI / 2 : 0);
+      const at = {
+        mosque: { x: PLACES.mosqueDoor.x, z: PLACES.mosqueDoor.z + 1.5 },
+        town: { x: PLACES.zawadiTown.x - 1.5, z: PLACES.zawadiTown.z },
+        market: { x: -21.5, z: -21 },
+        palace: { x: PLACES.zawadiThicket.x - 1.5, z: PLACES.zawadiThicket.z + 1 },
+        harbor: { x: PLACES.zawadiHarbor.x - 1.5, z: PLACES.zawadiHarbor.z + 0.5 },
+        songo: { x: PLACES.songoLand.x, z: PLACES.songoLand.z },
+        finale: { x: PLACES.zawadiHarbor.x - 1.5, z: PLACES.zawadiHarbor.z + 0.5 },
+      }[opts.startAt];
+      const face: Partial<Record<StartAt, number>> = { town: -Math.PI / 2, market: -Math.PI / 2, palace: Math.PI / 2, songo: Math.PI, harbor: -Math.PI / 2, finale: -Math.PI / 2 };
+      placePlayer(at.x, at.z, face[opts.startAt] ?? 0);
       if (opts.startAt === 'palace' && opts.past) {
         // Straight into the palace in 1331, with its clues done.
         progress.palaceIn = true;

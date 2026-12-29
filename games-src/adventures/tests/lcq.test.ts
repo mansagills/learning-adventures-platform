@@ -116,7 +116,7 @@ describe('Lost City Quest: the island', () => {
     const island = buildIsland();
     setSea(island, SEA_LOW);
     for (const s of spotsFor()) expect(walkable(island, s.x, s.z), s.id).toBe(true);
-    for (const [name, p] of Object.entries(PLACES)) if (name !== 'boat') expect(walkable(island, p.x, p.z), name).toBe(true);
+    for (const [name, p] of Object.entries(PLACES)) if (name !== 'boat' && !name.endsWith('Boat')) expect(walkable(island, p.x, p.z), name).toBe(true);
   });
 
   it('only lets you reach the reef at low tide', () => {
@@ -265,7 +265,7 @@ describe('Lost City Quest: the 3D pieces', () => {
       expect(badPoints(lp.scene)).toBe(0);
       expect(world.ruin.length).toBeGreaterThan(20);
       expect(world.built.length).toBeGreaterThan(20);
-      expect(world.sparkles.size).toBe(12);
+      expect(world.sparkles.size).toBe(17);
       expect(world.built.every((p) => !p.obj.visible)).toBe(true);
       world.applyLens(LENS_SECONDS + 1, { x: 0, z: 0 }, true, false);
       // The sweep reaches everything nearby; farther places switch when it ends (showTime).

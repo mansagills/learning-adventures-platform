@@ -9,7 +9,7 @@ import { LIGHTING, LowpolyRenderer } from '../kit/render/lowpolyRenderer';
 import { h } from '../kit/ui/dom';
 import { ModelBuilder } from '../kit/world/lowpoly/shapes';
 import { CAST } from '../games/lost-city-quest/content';
-import { amani, DEFAULT_LOOK, dhow, explorer, kasa, mason, townsfolk, zawadi } from '../games/lost-city-quest/models';
+import { amani, DEFAULT_LOOK, dhow, explorer, kasa, mason, townsfolk, zawadi, battuta, mwana } from '../games/lost-city-quest/models';
 import { startTestArea, type TestArea } from '../games/lost-city-quest/play';
 
 /**
@@ -23,6 +23,9 @@ import { startTestArea, type TestArea } from '../games/lost-city-quest/play';
  *   #play-market   start in the market square, ready for the Story Lens
  *   #play-palace   start on the palace road, at the thicket
  *   #play-palace-1331  start inside the palace in 1331
+ *   #play-harbor   start at the harbor, ready for its clues
+ *   #play-songo    start on Songo Mnara, just off the boat
+ *   #play-finale   start at the harbor, ready to meet Ibn Battuta
  *   #cast          the cast
  * Flags: -low is the low-detail mode, -quick skips the explorer card and the opening talk.
  */
@@ -35,6 +38,9 @@ const PAGES: Array<[string, string]> = [
   ['play-market', 'Start in the market'],
   ['play-palace', 'Start on the palace road'],
   ['play-palace-1331', 'The palace in 1331'],
+  ['play-harbor', 'Start at the harbor'],
+  ['play-songo', 'Start on Songo Mnara'],
+  ['play-finale', 'Start for the finale'],
   ['cast', 'The cast'],
 ];
 
@@ -88,10 +94,12 @@ function showCast(): void {
     [CAST.mason.name, mason().group],
     ['Town in 1331', townsfolk(0).group],
     ['Town in 1331', townsfolk(1).group],
+    [CAST.mwana.name, mwana().group],
+    [CAST.battuta.name, battuta().group],
   ];
   const tags: Array<{ el: HTMLElement; at: THREE.Vector3 }> = [];
   cast.forEach(([label, obj], i) => {
-    obj.position.set(-5 + i * 2, 0, 1.2);
+    obj.position.set(-6.3 + i * 1.8, 0, 1.2);
     lp.scene.add(obj);
     const el = h('div', { class: 'lcq-tag', text: label });
     ui.append(el);
@@ -122,7 +130,7 @@ function showCast(): void {
 
 if (view === 'cast') showCast();
 else {
-  const startAt = flags.has('palace') ? 'palace' : flags.has('market') ? 'market' : flags.has('town') ? 'town' : flags.has('mosque') || flags.has('1331') ? 'mosque' : 'beach';
+  const startAt = flags.has('finale') ? 'finale' : flags.has('songo') ? 'songo' : flags.has('harbor') ? 'harbor' : flags.has('palace') ? 'palace' : flags.has('market') ? 'market' : flags.has('town') ? 'town' : flags.has('mosque') || flags.has('1331') ? 'mosque' : 'beach';
   const area = startTestArea(app, {
     low: flags.has('low'),
     quick: flags.has('quick'),

@@ -1,10 +1,10 @@
 import { audio } from '../../kit/systems/audio';
 import { speak } from '../../kit/systems/speech';
 import { h, Modal } from '../../kit/ui/dom';
-import { AREA_NAMES, CLUES, DOME, DOME_STEPS, LOOK_UNLOCKS, PLAN, TRADE_MAP, UI, WHERE, type AreaId, type ClueId, type DomeStepId, type PlaceId, type PlanZone } from './content';
-import { MAX_X, MAX_Z, MIN_X, MIN_Z, MOSQUE, PALACE, shoreZ, TOWN, type Rect } from './island';
+import { AREA_NAMES, CLUES, DOME, DOME_STEPS, HOUSE, LOOK_UNLOCKS, MUSEUM, PLAN, SEASON, TRADE_MAP, UI, WHERE, type AreaId, type CaseId, type ClueId, type DomeStepId, type PlaceId, type PlanZone, type RoomId } from './content';
+import { HARBOR, MAX_X, MAX_Z, MIN_X, MIN_Z, MOSQUE, PALACE, shoreZ, SONGO, TOWN, type Rect } from './island';
 import { DEFAULT_LOOK, HATS, OUTFITS, PACKS, SKINS, type ExplorerLook } from './models';
-import { AREAS, areaStars, domeSolved, lookOpen, matchSolved, newDomePuzzle, newMatch, pickDomePart, pickMatch, restored, totalStars, type Progress } from './progress';
+import { AREAS, areaStars, domeSolved, lookOpen, matchSolved, newDomePuzzle, newMatch, pickDomePart, pickMatch, restored, seasonPick, totalStars, type Progress } from './progress';
 import { clock, reefOpen, TIDE_TIMES, tideCurve, tideWord, type TideTime } from './tide';
 
 /**
@@ -255,7 +255,7 @@ export function journalCard(host: HTMLElement, found: ClueId[], show: ClueId[] =
 // ── Digging ──
 
 /** Brush away three layers of sand to show the find under them. */
-export function digCard(host: HTMLElement, find: 'coin' | 'bead'): Promise<void> {
+export function digCard(host: HTMLElement, find: 'coin' | 'bead' | 'cache'): Promise<void> {
   return new Promise((resolve) => {
     const { root, body } = card(UI.dig.title, 'lcq-dig');
     const svgNs = 'http://www.w3.org/2000/svg';
@@ -270,7 +270,15 @@ export function digCard(host: HTMLElement, find: 'coin' | 'bead'): Promise<void>
       return el;
     };
     add('rect', { x: '0', y: '0', width: '200', height: '120', fill: '#a8916a' });
-    if (find === 'coin') {
+    if (find === 'cache') {
+      add('path', { d: 'M80 50 Q78 86 100 88 Q122 86 120 50 Z', fill: '#8a5a3a', stroke: '#5e3c24', 'stroke-width': '3' });
+      for (const [x, y] of [
+        [90, 48],
+        [102, 45],
+        [112, 50],
+      ])
+        add('circle', { cx: `${x}`, cy: `${y}`, r: '7', fill: '#5f8f74', stroke: '#3f6b55', 'stroke-width': '2' });
+    } else if (find === 'coin') {
       add('circle', { cx: '100', cy: '62', r: '20', fill: '#5f8f74', stroke: '#3f6b55', 'stroke-width': '3' });
       add('text', { x: '100', y: '68', 'text-anchor': 'middle', 'font-size': '14', fill: '#2f4f3f', 'font-family': 'serif' }).textContent = '~ ~';
     } else {
@@ -524,11 +532,13 @@ export function cityMapCard(host: HTMLElement, p: Progress, me: { x: number; z: 
   const H = Math.round((MAX_Z - MIN_Z) * sx);
   const px = (x: number) => (x - MIN_X) * sx;
   const pz = (z: number) => (z - MIN_Z) * sx;
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'lcq-city-svg', role: 'img', 'aria-label': 'A map of the island. The Landing Beach is along the south, the Great Mosque on the hill above it, the old town to the west, and Husuni Kubwa on the cliff to the east.' });
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'lcq-city-svg', role: 'img', 'aria-label': 'A map of the island. The Landing Beach is along the south, the Great Mosque on the hill above it, the old town to the west, Husuni Kubwa on the cliff to the east, and the harbor at the west end of the beach. Songo Mnara is a small island across the water to the south.' });
   svgEl('rect', { x: '0', y: '0', width: `${W}`, height: `${H}`, fill: '#9fd6dc' }, svg);
   let pts = '';
   for (let x = MIN_X; x <= MAX_X; x += 2) pts += `${px(x).toFixed(1)},${pz(shoreZ(x)).toFixed(1)} `;
   svgEl('polygon', { points: `0,0 ${pts} ${W},0`, fill: '#e9d9ad' }, svg);
+  svgEl('ellipse', { cx: `${px(SONGO.c.x)}`, cy: `${pz(SONGO.c.z)}`, rx: `${SONGO.rx * sx}`, ry: `${SONGO.rz * sx}`, fill: '#e9d9ad' }, svg);
+  for (const r of [HARBOR.pier, SONGO.pier]) svgEl('rect', { x: `${px(r.x0)}`, y: `${pz(r.z0)}`, width: `${(r.x1 - r.x0) * sx}`, height: `${(r.z1 - r.z0) * sx}`, fill: '#9a7a52' }, svg);
   const area = (r: Rect, a: AreaId) => {
     const on = restored(p, a);
     svgEl('rect', { x: `${px(r.x0)}`, y: `${pz(r.z0)}`, width: `${(r.x1 - r.x0) * sx}`, height: `${(r.z1 - r.z0) * sx}`, fill: on ? '#f5f0e3' : '#c7c2b6', stroke: on ? '#2a8f86' : '#8f8a7e', 'stroke-width': '2', rx: '3' }, svg);
@@ -539,6 +549,8 @@ export function cityMapCard(host: HTMLElement, p: Progress, me: { x: number; z: 
   area(MOSQUE.platform, 'mosque');
   area(TOWN.area, 'town');
   area(PALACE.outer, 'palace');
+  area({ x0: -31, x1: -17, z0: 3, z1: 8 }, 'harbor');
+  area(SONGO.wall, 'songo');
   if (goal) svgEl('circle', { cx: `${px(goal.x)}`, cy: `${pz(goal.z)}`, r: '6', fill: 'none', stroke: '#d24d38', 'stroke-width': '2.5', 'stroke-dasharray': '3 2' }, svg);
   svgEl('circle', { cx: `${px(me.x)}`, cy: `${pz(me.z)}`, r: '5', fill: '#ffd36b', stroke: '#1b140f', 'stroke-width': '1.5' }, svg);
   const starRows = h(
@@ -551,6 +563,7 @@ export function cityMapCard(host: HTMLElement, p: Progress, me: { x: number; z: 
     }),
   );
   const view = h('div', { class: 'lcq-map-view' }, svg);
+  const stars = h('p', { class: 'lcq-intro', text: `${UI.stars} ${totalStars(p)} of ${AREAS.length * 3}` });
   const tabs = h('div', { class: 'lcq-map-tabs' });
   if (p.tools.includes('tradeMap'))
     tabs.append(
@@ -564,25 +577,198 @@ export function cityMapCard(host: HTMLElement, p: Progress, me: { x: number; z: 
         },
       }),
     );
-  body.append(view, h('p', { class: 'lcq-intro', text: UI.mapNote }), starRows, tabs, h('button', { class: 'btn lcq-wide', 'data-autofocus': true, text: 'Close', onclick: () => modal.close() }));
+  body.append(view, h('p', { class: 'lcq-intro', text: UI.mapNote }), stars, starRows, tabs, h('button', { class: 'btn lcq-wide', 'data-autofocus': true, text: 'Close', onclick: () => modal.close() }));
   const modal = new Modal(host, root);
 }
 
 // ── The end cards ──
 
-export function halfDoneCard(host: HTMLElement): Promise<void> {
+// ── Half 2: the wind calendar, the house plan, the museum and the end ──
+
+/** An arrow for a month's wind: up-right toward India, down-left toward Africa, a wiggle when it changes. */
+function windArrow(w: number): SVGSVGElement {
+  const svg = svgEl('svg', { viewBox: '0 0 24 24', class: 'lcq-wind', 'aria-hidden': 'true' }) as SVGSVGElement;
+  if (w === 0) svgEl('path', { d: 'M3 12 Q7 6 12 12 T21 12', fill: 'none', stroke: '#7a6a4c', 'stroke-width': '2.5' }, svg);
+  else {
+    const g = svgEl('g', { transform: `rotate(${w > 0 ? -45 : 135} 12 12)` }, svg);
+    svgEl('path', { d: 'M3 12 H18 M13 6 L19 12 L13 18', fill: 'none', stroke: w > 0 ? '#2c5aa6' : '#2a8f86', 'stroke-width': '2.8', 'stroke-linecap': 'round' }, g);
+  }
+  return svg;
+}
+
+/** Nahodha Salim's trip: pick a month to sail out to India, then a month to sail home. Returns the number of wrong picks. */
+export function seasonCard(host: HTMLElement): Promise<number> {
   return new Promise((resolve) => {
-    const { root, body } = card(UI.halfTitle, 'lcq-done');
-    body.append(h('p', { text: UI.halfText }), h('button', { class: 'btn primary lcq-wide', 'data-autofocus': true, text: UI.keepExploring, onclick: () => modal.close() }));
-    const modal = new Modal(host, root, () => resolve());
+    const { root, body } = card(SEASON.title, 'lcq-season');
+    let leg: 0 | 1 = 0;
+    let misses = 0;
+    const ask = h('p', { class: 'lcq-season-ask', text: SEASON.legs[0].ask });
+    const say = h('p', { class: 'lcq-match-say', 'aria-live': 'polite', text: '' });
+    const done = h('button', { class: 'btn primary lcq-wide', text: 'Done', hidden: true, onclick: () => modal.close() });
+    const grid = h('div', { class: 'lcq-months', role: 'group', 'aria-label': 'Months of the year' });
+    const windName = (w: number) => (w > 0 ? 'wind toward India' : w < 0 ? 'wind toward Africa' : 'winds changing');
+    SEASON.months.forEach((m, i) => {
+      const w = SEASON.wind[i];
+      const b = h(
+        'button',
+        {
+          type: 'button',
+          class: 'lcq-month',
+          'aria-label': `${SEASON.monthNames[i]}, ${windName(w)}`,
+          onclick: () => {
+            if (!done.hidden) return;
+            const r = seasonPick(leg, i, SEASON.wind, SEASON.legs[leg].good);
+            if (r === 'good') {
+              audio.correct();
+              b.classList.add(leg === 0 ? 'out' : 'home');
+              const line = leg === 0 ? SEASON.goodOut : `${SEASON.goodHome} ${SEASON.done}`;
+              say.textContent = line;
+              speak(line);
+              if (leg === 0) {
+                leg = 1;
+                ask.textContent = SEASON.legs[1].ask;
+              } else {
+                done.hidden = false;
+                done.focus();
+              }
+            } else {
+              misses++;
+              audio.retry();
+              const line = SEASON[r];
+              say.textContent = line;
+              speak(line);
+            }
+          },
+        },
+        h('b', { text: m }),
+        windArrow(w),
+      );
+      grid.append(b);
+    });
+    const key = h(
+      'p',
+      { class: 'lcq-season-key' },
+      windArrow(1),
+      h('span', { text: ' toward India   ' }),
+      windArrow(-1),
+      h('span', { text: ' toward Africa   ' }),
+      windArrow(0),
+      h('span', { text: ' changing' }),
+    );
+    body.append(h('p', { class: 'lcq-intro', text: SEASON.intro }), key, grid, ask, say, done);
+    const modal = new Modal(host, root, () => resolve(misses), { closeOnBackdrop: false, escapeCloses: false });
   });
 }
 
+/** The Songo Mnara house from above: the court by the door, then three long rooms. */
+export function houseCard(host: HTMLElement, solved = false): Promise<number> {
+  const W = 300;
+  const H = 240;
+  const ids: RoomId[] = ['court', 'front', 'main', 'inner'];
+  // Drawn with the street door at the top, like walking in.
+  const rows: Record<RoomId, [number, number]> = { court: [30, 78], front: [78, 126], main: [126, 174], inner: [174, 222] };
+  const zones = ids.map((id, i) => ({ id, x: 150, y: (rows[id][0] + rows[id][1]) / 2, label: `Room ${'ABCD'[i]}, ${['nearest the door', 'second from the door', 'third from the door', 'furthest from the door'][i]}` }));
+  return matchCard<RoomId, RoomId>(host, {
+    title: HOUSE.title,
+    intro: HOUSE.intro,
+    items: ids.map((id) => ({ id, label: HOUSE.rooms[id].label, hint: HOUSE.rooms[id].clue })),
+    answers: Object.fromEntries(ids.map((id) => [id, id])) as Record<RoomId, RoomId>,
+    pick: HOUSE.pick,
+    wrong: HOUSE.wrong,
+    done: HOUSE.done,
+    solved,
+    picture: (onPick) => {
+      const wrap = h('div', { class: 'lcq-pic-wrap' });
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'lcq-plan-svg', role: 'img', 'aria-label': 'A plan of a stone house from above. The street door is at the top. Room A, with steps, is just inside the door. Rooms B, C and D are long rooms, one behind the other, going further from the door.' });
+      svgEl('rect', { x: '0', y: '0', width: `${W}`, height: `${H}`, fill: '#dcd2b4' }, svg);
+      const line = { fill: 'none', stroke: '#6b5a3a', 'stroke-width': '4' };
+      svgEl('rect', { x: '40', y: '30', width: '220', height: '192', ...line }, svg);
+      for (const y of [78, 126, 174]) svgEl('line', { x1: '40', y1: `${y}`, x2: '260', y2: `${y}`, ...line }, svg);
+      // Doorways: the street door, then one in each inner wall, never in a straight line.
+      svgEl('rect', { x: '62', y: '24', width: '36', height: '12', fill: '#dcd2b4' }, svg);
+      svgEl('text', { x: '80', y: '18', 'text-anchor': 'middle', class: 'lcq-map-label' }, svg).textContent = 'Street door';
+      for (const [x, y] of [
+        [150, 78],
+        [82, 126],
+        [216, 174],
+      ])
+        svgEl('rect', { x: `${x - 16}`, y: `${y - 6}`, width: '32', height: '12', fill: '#dcd2b4' }, svg);
+      // The steps in the court and the niches in the main room.
+      for (let i = 0; i < 3; i++) svgEl('rect', { x: '196', y: `${40 + i * 10}`, width: '52', height: '6', fill: '#9c8a6a' }, svg);
+      for (let i = 0; i < 3; i++) svgEl('path', { d: `M${200 + i * 18} 170 v-12 a6 6 0 0 1 12 0 v12 z`, fill: '#9c8a6a' }, svg);
+      const marks = new Map<RoomId, Element>();
+      for (const z of zones) {
+        svgEl('circle', { cx: `${z.x}`, cy: `${z.y - 6}`, r: '10', fill: '#fff8e2', stroke: '#7a6a4c', 'stroke-width': '2' }, svg);
+        svgEl('text', { x: `${z.x}`, y: `${z.y - 2}`, 'text-anchor': 'middle', class: 'lcq-map-label' }, svg).textContent = 'ABCD'[zones.indexOf(z)];
+        marks.set(z.id, svgEl('text', { x: `${z.x}`, y: `${z.y + 16}`, 'text-anchor': 'middle', class: 'lcq-map-good' }, svg));
+      }
+      wrap.append(svg);
+      const buttons = targetButtons(wrap, zones, W, H, onPick);
+      return {
+        el: wrap,
+        buttons,
+        mark: (a, label) => {
+          const m = marks.get(a);
+          if (m) m.textContent = label;
+          buttons.get(a)?.classList.add('done');
+        },
+      };
+    },
+  });
+}
 
-export function doneCard(host: HTMLElement): Promise<void> {
+/** The museum display: eight finds, three glass cases. */
+export function museumCard(host: HTMLElement, solved = false): Promise<number> {
+  const W = 320;
+  const H = 170;
+  const caseIds = Object.keys(MUSEUM.cases) as CaseId[];
+  const spots = caseIds.map((id, i) => ({ id, x: 56 + i * 104, y: 92, label: MUSEUM.cases[id] }));
+  return matchCard<ClueId, CaseId>(host, {
+    title: MUSEUM.title,
+    intro: MUSEUM.intro,
+    items: MUSEUM.finds.map((f) => ({ id: f.id, label: CLUES[f.id].title, hint: CLUES[f.id].know })),
+    answers: Object.fromEntries(MUSEUM.finds.map((f) => [f.id, f.case])) as Record<ClueId, CaseId>,
+    pick: MUSEUM.pick,
+    wrong: MUSEUM.wrong,
+    done: MUSEUM.done,
+    solved,
+    picture: (onPick) => {
+      const wrap = h('div', { class: 'lcq-pic-wrap' });
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'lcq-plan-svg', role: 'img', 'aria-label': `Three glass museum cases in a row: ${caseIds.map((c) => MUSEUM.cases[c]).join(', ')}.` });
+      svgEl('rect', { x: '0', y: '0', width: `${W}`, height: `${H}`, fill: '#efe6cf' }, svg);
+      const lists = new Map<CaseId, string[]>();
+      const marks = new Map<CaseId, Element>();
+      for (const sp of spots) {
+        svgEl('rect', { x: `${sp.x - 46}`, y: '30', width: '92', height: '100', fill: '#d6eef2', stroke: '#6b5a3a', 'stroke-width': '3', rx: '4' }, svg);
+        svgEl('rect', { x: `${sp.x - 48}`, y: '128', width: '96', height: '26', fill: '#7a5a3a' }, svg);
+        const t = svgEl('text', { x: `${sp.x}`, y: '20', 'text-anchor': 'middle', class: 'lcq-map-label' }, svg);
+        t.textContent = MUSEUM.cases[sp.id];
+        marks.set(sp.id, svgEl('text', { x: `${sp.x}`, y: '146', 'text-anchor': 'middle', class: 'lcq-map-good' }, svg));
+        lists.set(sp.id, []);
+      }
+      wrap.append(svg);
+      const buttons = targetButtons(wrap, spots, W, H, onPick);
+      return {
+        el: wrap,
+        buttons,
+        mark: (a, label) => {
+          const l = lists.get(a)!;
+          l.push(label);
+          marks.get(a)!.textContent = `${l.length} ${l.length === 1 ? 'find' : 'finds'}`;
+          const y = 44 + (l.length - 1) * 26;
+          const tx = svgEl('text', { x: `${spots.find((s) => s.id === a)!.x}`, y: `${y}`, 'text-anchor': 'middle', class: 'lcq-case-find' }, svg);
+          tx.textContent = label.replace(/^(A|An|The) /, '').slice(0, 16);
+          if (l.length === MUSEUM.finds.filter((f) => f.case === a).length) buttons.get(a)?.classList.add('done');
+        },
+      };
+    },
+  });
+}
+
+export function endCard(host: HTMLElement, stars: number): Promise<void> {
   return new Promise((resolve) => {
-    const { root, body } = card(UI.doneTitle, 'lcq-done');
-    body.append(h('p', { text: UI.doneText }), h('button', { class: 'btn primary lcq-wide', 'data-autofocus': true, text: UI.keepExploring, onclick: () => modal.close() }));
+    const { root, body } = card(UI.endTitle, 'lcq-done');
+    body.append(h('p', { text: UI.endText(stars) }), h('button', { class: 'btn primary lcq-wide', 'data-autofocus': true, text: UI.keepExploring, onclick: () => modal.close() }));
     const modal = new Modal(host, root, () => resolve());
   });
 }
