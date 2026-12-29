@@ -139,4 +139,17 @@ describe('Lost City Quest half 2: the harbor and Songo Mnara', () => {
     expect(back.progress.talks).toContain('harbor');
     expect(back.progress.clues).toContain('cache');
   });
+
+  it('gives back a tool that a save made mid-talk missed, so the next step is never blocked', () => {
+    const s = freshSave();
+    const p = progressAt('harbor');
+    for (const c of HARBOR_CLUES) addClue(p, c);
+    p.seasonDone = true;
+    p.talks.push('harbor');
+    p.tools = p.tools.filter((t) => t !== 'boat' && t !== 'trowel' && t !== 'lantern');
+    s.progress = p;
+    const back = cleanSave(JSON.parse(JSON.stringify(s)));
+    expect(nextStep(back.progress)).toBe('sail');
+    for (const t of ['boat', 'trowel', 'lantern', 'tideChart'] as const) expect(back.progress.tools).toContain(t);
+  });
 });
