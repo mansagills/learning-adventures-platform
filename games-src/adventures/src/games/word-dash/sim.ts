@@ -1,6 +1,6 @@
 import { DEFAULT_RUN, newRun, respawn, stepRun, type RunInput, type RunState, type RunTuning } from '../../kit/runner/runner';
 import { DOORS, GATE_ITEMS, type GateItem, type GateKind, type Level, type RacerSpec } from './content';
-import { checkpointFor, doorAt, doorCenter, envAt, flipAt, hitAt, inkAt, padAt, type CourseSpec } from './course';
+import { BOUNCY_POWER, bouncyAt, checkpointFor, doorAt, doorCenter, envAt, flipAt, hitAt, inkAt, padAt, ramOut, type CourseSpec } from './course';
 
 /**
  * One race, as plain state and a step function (no drawing), so the race
@@ -56,6 +56,7 @@ export type SimEvent =
   | { kind: 'knock'; runner: string; what: string }
   | { kind: 'splash'; runner: string }
   | { kind: 'pad'; runner: string }
+  | { kind: 'boing'; runner: string }
   | { kind: 'jump'; runner: string }
   | { kind: 'land'; runner: string }
   | { kind: 'finish'; runner: string; place: number };
@@ -250,6 +251,13 @@ function botInput(sim: Sim, r: Runner): RunInput {
     r.holdFor -= 1 / 120;
   }
   if (onRamp && !(ng && ng.gate.s - run.s < SIGN_AHEAD)) target = run.x >= 0 ? 2.3 : -2.3;
+  // The foam rams: keep to the middle, where they can't reach, and wait if one is about to swing out across the path.
+  const nearGate = ng && ng.gate.s - run.s < SIGN_AHEAD * 0.6;
+  const rams = c.pushers.filter((p) => p.s - run.s > -2 && p.s - run.s < 9);
+  if (rams.length && !nearGate) {
+    target = 0;
+    if (Math.abs(run.x) > 1.4 && rams.some((p) => Math.abs(p.s - run.s) < 4 && Math.sign(run.x) === p.side && ramOut(p, sim.t + 0.3) > 0)) fwd = Math.min(fwd, 0.3);
+  }
   const wantJump = r.jumpFor > 0;
   r.jumpFor = Math.max(0, r.jumpFor - 1 / 120);
   return { fwd, side: steerTo(run.x, target), jump: wantJump, dive: false };
@@ -322,6 +330,13 @@ function stepRunner(sim: Sim, r: Runner, inp: RunInput, dt: number): void {
     run.air = true;
     if (pad.carry) run.v = Math.max(run.v, pad.carry);
     sim.events.push({ kind: 'pad', runner: r.id });
+  }
+
+  // Bouncy castle floors: every landing bounces you up again.
+  if (!pad && !run.air && !run.falling && bouncyAt(c, run.s)) {
+    run.vh = BOUNCY_POWER;
+    run.air = true;
+    sim.events.push({ kind: 'boing', runner: r.id });
   }
 
   // Obstacles.

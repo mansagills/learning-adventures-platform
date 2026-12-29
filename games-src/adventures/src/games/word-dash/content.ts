@@ -15,10 +15,13 @@ export const CAST = {
   zip: { name: 'Zip', role: 'A fast runner who guesses at the gates.' },
 } as const;
 
-/** The gate types. Punctuation Peak and Capital Castle (half 2) add more. */
-export type GateKind = 'spelling' | 'endmark' | 'fill' | 'meaning' | 'wordtype';
+/** The gate types. Punctuation Peak and Capital Castle (half 2) add commas, apostrophes and capitals. */
+export type GateKind = 'spelling' | 'endmark' | 'fill' | 'meaning' | 'wordtype' | 'comma' | 'apostrophe' | 'capital';
 
-export const GATE_KINDS: GateKind[] = ['spelling', 'endmark', 'fill', 'meaning', 'wordtype'];
+export const GATE_KINDS: GateKind[] = ['spelling', 'endmark', 'fill', 'meaning', 'wordtype', 'comma', 'apostrophe', 'capital'];
+
+/** Gate types whose doors show a phrase or a whole sentence (drawn smaller, on more lines). */
+export const LONG_KINDS: GateKind[] = ['comma', 'apostrophe', 'capital'];
 
 /** 1 fits grade 2, 2 fits grade 3, 3 fits grades 4 and 5. */
 export type Level = 1 | 2 | 3;
@@ -46,6 +49,9 @@ export const GATE_TITLE: Record<GateKind, string> = {
   fill: 'Fill the gap',
   meaning: 'Meaning door',
   wordtype: 'Word type door',
+  comma: 'Comma door',
+  apostrophe: 'Apostrophe door',
+  capital: 'Capital door',
 };
 
 /** The small line above the sign, saying what to look for. */
@@ -55,6 +61,9 @@ export const GATE_ASK: Record<GateKind, string> = {
   fill: 'Which word fits the gap?',
   meaning: 'Which word means this?',
   wordtype: 'What kind of word is the lit-up word?',
+  comma: 'Which one has the commas in the right places?',
+  apostrophe: 'Which one is written right?',
+  capital: 'Which one has the right capital letters?',
 };
 
 /** The name of each gate type's skill, for the grown-ups page. */
@@ -64,6 +73,9 @@ export const SKILL_NAMES: Record<GateKind, string> = {
   fill: 'Homophones and word forms',
   meaning: 'Word meaning',
   wordtype: 'Word types (noun, verb, adjective, adverb)',
+  comma: 'Commas',
+  apostrophe: 'Apostrophes',
+  capital: 'Capital letters',
 };
 
 /** End marks show big on the door, with their name under them. */
@@ -130,6 +142,39 @@ const wt = (id: string, level: Level, sentence: string, right: WordType, why: st
     why,
   };
 };
+
+/** A comma door: the sign shows the sentence with no commas, and each door puts them somewhere. */
+const cm = (id: string, level: Level, right: string, wrong: [string, string, string], why: string): GateItem => ({
+  id: `cm-${id}`,
+  kind: 'comma',
+  level,
+  sign: right.replace(/,/g, ''),
+  say: `${right.replace(/,/g, '')} Which one has the commas in the right places?`,
+  options: [right, ...wrong],
+  why,
+});
+
+/** An apostrophe door: the sign says what it means, the doors show ways to write it. */
+const ap = (id: string, level: Level, meaning: string, right: string, wrong: [string, string, string], why: string): GateItem => ({
+  id: `ap-${id}`,
+  kind: 'apostrophe',
+  level,
+  sign: meaning,
+  say: `${meaning.replace('Short for:', 'A short way to write').replace('Means: ', '')}. Which one is written right?`,
+  options: [right, ...wrong],
+  why,
+});
+
+/** A capital door: the sign shows the sentence in small letters, the doors show it with capitals in different places. */
+const cp = (id: string, level: Level, right: string, wrong: [string, string, string], why: string): GateItem => ({
+  id: `cp-${id}`,
+  kind: 'capital',
+  level,
+  sign: right.toLowerCase(),
+  say: `${right} Which one has the right capital letters?`,
+  options: [right, ...wrong],
+  why,
+});
 
 export const GATE_ITEMS: GateItem[] = [
   // ── Spelling, level 1 ──
@@ -277,6 +322,88 @@ export const GATE_ITEMS: GateItem[] = [
   wt('quietly', 3, 'He spoke *quietly*.', 'adverb', 'Quietly tells how he spoke. A word that tells how is an adverb.'),
   wt('idea', 3, 'Her *idea* was clever.', 'noun', 'Idea names a thought. Words for thoughts and ideas are nouns.'),
   wt('noisy', 3, 'The *noisy* parrot squawked.', 'adjective', 'Noisy describes the parrot. A describing word is an adjective.'),
+  // ── End marks, more of each level (Punctuation Peak and the Big Show) ──
+  em('ball', 1, 'Where did the ball go', '?', 'It asks something, so it ends with a question mark.'),
+  em('sun', 1, 'The sun is hot today', '.', 'It tells something, so it ends with a period.'),
+  em('goal', 2, 'What a goal that was', '!', 'It shows strong feeling, so it ends with an exclamation point.'),
+  em('bus', 2, 'When does the bus come', '?', 'It asks something, so it ends with a question mark.'),
+  em('wondered', 3, 'Dad wondered why the lights were off', '.', 'It tells what Dad wondered. It does not ask, so it ends with a period.'),
+  em('hold', 3, 'Could you please hold this', '?', 'It asks someone to do something. It is still a question, so it ends with a question mark.'),
+
+  // ── Commas, level 1: lists, dates and letters ──
+  cm('fruit', 1, 'We ate apples, pears, and plums.', ['We ate apples pears, and plums.', 'We ate, apples pears and plums.', 'We ate apples, pears and, plums.'], 'Commas go between the things in a list: apples, pears, and plums.'),
+  cm('colors', 1, 'I like red, blue, and green.', ['I like red blue, and green.', 'I like, red blue and green.', 'I, like red blue and green.'], 'Commas go between the things in a list: red, blue, and green.'),
+  cm('pets', 1, 'We have a cat, a dog, and a fish.', ['We have a cat a dog, and a fish.', 'We have, a cat a dog and a fish.', 'We, have a cat a dog and a fish.'], 'Commas go between the things in a list: a cat, a dog, and a fish.'),
+  cm('date', 1, 'The show is on May 4, 2027.', ['The show is on May, 4 2027.', 'The show, is on May 4 2027.', 'The show is on, May 4 2027.'], 'In a date, a comma goes between the day and the year: May 4, 2027.'),
+  cm('july', 1, 'We moved on July 9, 2026.', ['We moved on July, 9 2026.', 'We moved, on July 9 2026.', 'We, moved on July 9 2026.'], 'In a date, a comma goes between the day and the year: July 9, 2026.'),
+  cm('dear', 1, 'Dear Grandma,', ['Dear, Grandma', ',Dear Grandma', 'Dear Grand,ma'], 'A letter starts with a greeting. A comma goes after the name: Dear Grandma,'),
+  cm('love', 1, 'Love, Sam', ['Love Sam,', ',Love Sam', 'Lo,ve Sam'], 'A letter ends with a closing. A comma goes after the closing word: Love, Sam'),
+  // ── Commas, level 2: places, yes and no, names, first words ──
+  cm('city', 2, 'We live in Dallas, Texas.', ['We live in, Dallas Texas.', 'We live, in Dallas Texas.', 'We, live in Dallas Texas.'], 'A comma goes between a city and its state: Dallas, Texas.'),
+  cm('paris', 2, 'She flew to Paris, France.', ['She flew to, Paris France.', 'She flew, to Paris France.', 'She, flew to Paris France.'], 'A comma goes between a city and its country: Paris, France.'),
+  cm('yes', 2, 'Yes, I can come.', ['Yes I, can come.', 'Yes I can, come.', 'Yes I can come.'], 'Yes at the start of a sentence gets a comma after it: Yes, I can come.'),
+  cm('no', 2, 'No, thank you.', ['No thank, you.', 'No thank you.', ',No thank you.'], 'No at the start of a sentence gets a comma after it: No, thank you.'),
+  cm('maya', 2, 'Maya, come see this.', ['Maya come, see this.', 'Maya come see, this.', 'Maya come see this.'], 'When you talk to someone by name, a comma comes after the name: Maya, come see this.'),
+  cm('first', 2, 'First, mix the paint.', ['First mix, the paint.', 'First mix the, paint.', 'First mix the paint.'], 'Words like first and then at the start of a sentence get a comma after them.'),
+  cm('well', 2, 'Well, that was fun.', ['Well that, was fun.', 'Well that was, fun.', 'Well that was fun.'], 'Well at the start of a sentence gets a comma after it: Well, that was fun.'),
+  // ── Commas, level 3: joined sentences, opening parts, someone speaking ──
+  cm('but', 3, 'I was tired, but I kept running.', ['I was, tired but I kept running.', 'I was tired but, I kept running.', 'I was tired but I, kept running.'], 'Two whole sentences joined by but get a comma before but.'),
+  cm('so', 3, 'It was late, so we went home.', ['It was, late so we went home.', 'It was late so, we went home.', 'It was late so we, went home.'], 'Two whole sentences joined by so get a comma before so.'),
+  cm('or', 3, 'You can walk, or you can ride.', ['You can, walk or you can ride.', 'You can walk or, you can ride.', 'You can walk or you, can ride.'], 'Two whole sentences joined by or get a comma before or.'),
+  cm('rain', 3, 'When it rains, we stay inside.', ['When, it rains we stay inside.', 'When it rains we, stay inside.', 'When it, rains we stay inside.'], 'When a sentence starts with a when part, a comma comes after that part.'),
+  cm('after', 3, 'After the race, we ate lunch.', ['After, the race we ate lunch.', 'After the race we, ate lunch.', 'After the, race we ate lunch.'], 'When a sentence starts with an after part, a comma comes after that part.'),
+  cm('echo', 3, 'Echo, our parrot, reads the signs.', ['Echo our parrot, reads the signs.', 'Echo, our parrot reads the signs.', 'Echo our, parrot reads the signs.'], 'Our parrot tells more about Echo. Extra words like that get a comma on both sides.'),
+  cm('said', 3, 'Rosa said, "Go now!"', ['Rosa, said "Go now!"', 'Rosa said "Go, now!"', 'Rosa said "Go now!",'], 'A comma comes after said, just before the words someone says.'),
+
+  // ── Apostrophes, level 1: short forms ──
+  ap('dont', 1, 'Short for: do not', "don't", ['dont', "do'nt", 'don,t'], "Don't is short for do not. The apostrophe takes the place of the missing o."),
+  ap('cant', 1, 'Short for: can not', "can't", ['cant', "ca'nt", 'can,t'], "Can't is short for can not. The apostrophe takes the place of the missing letters."),
+  ap('its', 1, 'Short for: it is', "it's", ['its', "i'ts", 'it,s'], "It's is short for it is. The apostrophe takes the place of the missing i."),
+  ap('im', 1, 'Short for: I am', "I'm", ['Im', "Im'", 'I,m'], "I'm is short for I am. The apostrophe takes the place of the missing a."),
+  ap('isnt', 1, 'Short for: is not', "isn't", ['isnt', "is'nt", 'isn,t'], "Isn't is short for is not. The apostrophe goes where the o was."),
+  ap('were', 1, 'Short for: we are', "we're", ['were', "w'ere", 'we,re'], "We're is short for we are. Were with no apostrophe is a different word."),
+  ap('youll', 1, 'Short for: you will', "you'll", ['youll', "you'l", "yo'ull"], "You'll is short for you will. The apostrophe takes the place of the missing w and i."),
+  // ── Apostrophes, level 2: belongs to one ──
+  ap('dog', 2, 'Means: the bone that belongs to the dog', "the dog's bone", ['the dogs bone', "the dogs' bone", "the do'gs bone"], "One dog owns the bone, so you add an apostrophe and s: the dog's bone."),
+  ap('rosa', 2, 'Means: the whistle that belongs to Rosa', "Rosa's whistle", ['Rosas whistle', "Rosas' whistle", "Rosa's whistle's"], "Rosa owns the whistle, so you add an apostrophe and s: Rosa's whistle."),
+  ap('cat', 2, 'Means: the bed that belongs to the cat', "the cat's bed", ['the cats bed', "the cats' bed", "the ca'ts bed"], "One cat owns the bed, so you add an apostrophe and s: the cat's bed."),
+  ap('mom', 2, 'Means: the car that belongs to my mom', "my mom's car", ['my moms car', "my moms' car", "my mom's car's"], "Mom owns the car, so you add an apostrophe and s: my mom's car."),
+  ap('echo', 2, 'Means: the feathers that belong to Echo', "Echo's feathers", ['Echos feathers', "Echos' feathers", "Echo's feather's"], "Echo owns the feathers, so Echo gets an apostrophe and s. Feathers just means more than one, so it needs no apostrophe."),
+  ap('boy', 2, 'Means: the kite that belongs to the boy', "the boy's kite", ['the boys kite', "the boys' kite", "the bo'ys kite"], "One boy owns the kite, so you add an apostrophe and s: the boy's kite."),
+  ap('zip', 2, 'Means: the shoes that belong to Zip', "Zip's shoes", ['Zips shoes', "Zips' shoes", "Zip's shoe's"], "Zip owns the shoes, so Zip gets an apostrophe and s. Shoes just means more than one."),
+  // ── Apostrophes, level 3: belongs to more than one, and its or it's ──
+  ap('dogs', 3, 'Means: the bones that belong to the dogs (more than one dog)', "the dogs' bones", ["the dog's bones", 'the dogs bones', "the dogs's bones"], "Dogs already ends in s, so the apostrophe goes after the s: the dogs' bones."),
+  ap('girls', 3, 'Means: the team that belongs to the girls (many girls)', "the girls' team", ["the girl's team", 'the girls team', "the girls's team"], "Girls already ends in s, so the apostrophe goes after the s: the girls' team."),
+  ap('children', 3, 'Means: the books that belong to the children', "the children's books", ["the childrens' books", 'the childrens books', "the child's books"], "Children already means more than one, with no s. So you add an apostrophe and s: the children's books."),
+  ap('birds', 3, 'Means: the nests that belong to the birds (many birds)', "the birds' nests", ["the bird's nests", 'the birds nests', "the birds's nests"], "Birds already ends in s, so the apostrophe goes after the s: the birds' nests."),
+  ap('men', 3, 'Means: the coats that belong to the men', "the men's coats", ["the mens' coats", 'the mens coats', "the man's coats"], "Men already means more than one, with no s. So you add an apostrophe and s: the men's coats."),
+  ap('runners', 3, 'Means: the shoes that belong to the runners (many runners)', "the runners' shoes", ["the runner's shoes", 'the runners shoes', "the runners's shoes"], "Runners already ends in s, so the apostrophe goes after the s: the runners' shoes."),
+  ap('tree', 3, 'Means: the leaves that belong to it (the tree)', 'its leaves', ["it's leaves", "its' leaves", 'it is leaves'], "Its with no apostrophe means belongs to it. It's with an apostrophe means it is."),
+
+  // ── Capitals, level 1: starts of sentences, I, names, days and months ──
+  cp('rosa', 1, 'We met Rosa in May.', ['We met rosa in May.', 'we met Rosa in May.', 'We met Rosa in may.'], 'Names of people and months start with a capital letter: Rosa, May.'),
+  cp('i', 1, 'Kai and I ran fast.', ['Kai and i ran fast.', 'kai and I ran fast.', 'Kai And I ran fast.'], 'The word I is always a capital letter. Names like Kai are too.'),
+  cp('monday', 1, 'The race is on Monday.', ['The race is on monday.', 'the race is on Monday.', 'The Race is on Monday.'], 'Days of the week start with a capital letter: Monday.'),
+  cp('sam', 1, 'My dog is named Sam.', ['My dog is named sam.', 'my dog is named Sam.', 'My Dog is named Sam.'], 'A name starts with a capital letter, even a pet name: Sam.'),
+  cp('today', 1, 'Today we run.', ['today we run.', 'Today We run.', 'today We Run.'], 'A sentence always starts with a capital letter.'),
+  cp('june', 1, 'My birthday is in June.', ['My birthday is in june.', 'my birthday is in June.', 'My Birthday is in June.'], 'Months start with a capital letter: June.'),
+  cp('mila', 1, 'Mila swims on Friday.', ['mila swims on Friday.', 'Mila swims on friday.', 'Mila Swims on Friday.'], 'Names and days of the week start with a capital letter: Mila, Friday.'),
+  // ── Capitals, level 2: places, holidays, titles, languages ──
+  cp('texas', 2, 'We drove to Texas.', ['We drove to texas.', 'We Drove to Texas.', 'we drove to texas.'], 'Names of places, like states, start with a capital letter: Texas.'),
+  cp('thanksgiving', 2, 'We eat turkey on Thanksgiving.', ['We eat turkey on thanksgiving.', 'We eat Turkey on Thanksgiving.', 'we eat turkey on Thanksgiving.'], 'Holidays start with a capital letter: Thanksgiving. Foods like turkey do not.'),
+  cp('dr', 2, 'Dr. Lee checked my ears.', ['dr. Lee checked my ears.', 'Dr. lee checked my ears.', 'Dr. Lee checked my Ears.'], 'A title like Dr. and the name after it both start with capitals.'),
+  cp('street', 2, 'I live on Oak Street.', ['I live on oak street.', 'I live on Oak street.', 'I Live on Oak Street.'], 'The whole name of a street starts with capitals: Oak Street.'),
+  cp('spanish', 2, 'Ana speaks Spanish.', ['Ana speaks spanish.', 'ana speaks Spanish.', 'Ana Speaks Spanish.'], 'Names of languages start with a capital letter: Spanish.'),
+  cp('river', 2, 'We swam in the Red River.', ['We swam in the red river.', 'We swam in the Red river.', 'We Swam in the Red River.'], 'The whole name of a river starts with capitals: Red River.'),
+  cp('aunt', 2, 'Aunt Mae baked a pie.', ['aunt Mae baked a pie.', 'Aunt mae baked a pie.', 'Aunt Mae Baked a pie.'], 'Aunt is part of her name here, so it starts with a capital: Aunt Mae.'),
+  // ── Capitals, level 3: titles, speech, and words that stay small ──
+  cp('book', 3, 'The book is called The Big Race.', ['The book is called the big race.', 'The book is called The big race.', 'The Book Is Called The Big Race.'], 'A book title starts with a capital, and so do its main words: The Big Race.'),
+  cp('said', 3, 'Rosa said, "Read the sign."', ['Rosa said, "read the sign."', 'rosa said, "Read the sign."', 'Rosa Said, "Read the sign."'], 'The first word someone says starts with a capital letter, even in the middle of a sentence.'),
+  cp('mom', 3, 'I asked Mom for help.', ['I asked mom for help.', 'i asked Mom for help.', 'I Asked Mom for help.'], 'Mom is used as her name here, so it gets a capital. My mom would not.'),
+  cp('mymom', 3, 'My mom drives a van.', ['My Mom drives a van.', 'my mom drives a van.', 'My mom Drives a Van.'], 'After my, mom is not used as a name, so it has no capital.'),
+  cp('museum', 3, 'We went to the Space Museum.', ['We went to the space museum.', 'We went to the Space museum.', 'We Went to the Space Museum.'], 'The full name of a place, like a museum, starts with capitals: Space Museum.'),
+  cp('summer', 3, 'We swim every summer.', ['We swim every Summer.', 'we swim every summer.', 'We Swim every summer.'], 'Seasons like summer do not get a capital letter.'),
+  cp('south', 3, 'Birds fly south for the winter.', ['Birds fly South for the Winter.', 'Birds fly South for the winter.', 'birds fly south for the winter.'], 'Directions like south and seasons like winter have no capital in a sentence like this.'),
 ];
 
 /** What Coach Rosa and Echo say during a race. */
@@ -341,7 +468,7 @@ export interface RacerSpec {
   aim: number;
 }
 
-export type Crest = 'question' | 'exclaim' | 'a' | 'o' | 'comma' | 'z' | 't';
+export type Crest = 'question' | 'exclaim' | 'a' | 'o' | 'comma' | 'z' | 't' | 'apostrophe' | 'c';
 
 export const PLAYER_LOOK = { name: 'You', suit: 0x3f8cff, trim: 0xffd23f, crest: 'question' as Crest, skin: 0xa06b45 };
 
@@ -356,9 +483,11 @@ export const RACERS: RacerSpec[] = [
   { id: 'lin', name: 'Lin', suit: 0x223a70, trim: 0x9bd36a, crest: 'a', skin: 0xd9a47a, pace: 0.84, aim: 0.75 },
 ];
 
-/** The three courses of half 1, in the order they open. Half 2 adds Punctuation Peak, Capital Castle and the Big Show. */
-export type CourseId = 'splash-start' | 'page-turner' | 'homophone-hills';
-export const COURSE_IDS: CourseId[] = ['splash-start', 'page-turner', 'homophone-hills'];
+/** The five courses, in the order they open, and the Grand Stage (the last race of the Big Show). */
+export type CourseId = 'splash-start' | 'page-turner' | 'homophone-hills' | 'punctuation-peak' | 'capital-castle' | 'grand-stage';
+export const COURSE_IDS: CourseId[] = ['splash-start', 'page-turner', 'homophone-hills', 'punctuation-peak', 'capital-castle'];
+/** The Big Show, the finale: three night races in a row, every gate type mixed. */
+export const BIG_SHOW: CourseId[] = ['capital-castle', 'punctuation-peak', 'grand-stage'];
 
 export const COURSE_WORDS: Record<CourseId, { title: string; focus: string; blurb: string; intro: string; zipLine: string }> = {
   'splash-start': {
@@ -382,10 +511,38 @@ export const COURSE_WORDS: Record<CourseId, { title: string; focus: string; blur
     intro: 'Homophone Hills! Some words sound the same but mean different things, like there and their. Read the whole sentence first.',
     zipLine: 'I read every sign now. It really is faster!',
   },
+  'punctuation-peak': {
+    title: 'Punctuation Peak',
+    focus: 'End marks, commas and apostrophes',
+    blurb: 'A tall foam mountain. Climb past rolling foam dots, cross two wobble bridges and fight a belt that pushes you back.',
+    intro: 'Punctuation Peak! The gates ask about end marks, commas and apostrophes. Small marks, big changes. Look closely before you run.',
+    zipLine: 'Commas are tiny. I almost missed one! Now I look twice.',
+  },
+  'capital-castle': {
+    title: 'Capital Castle',
+    focus: 'Capital letters',
+    blurb: 'A giant bouncy castle. Bounce across the soft floor, dodge the foam rams that pop out of the walls, and cross the drawbridge.',
+    intro: 'Capital Castle! Every door shows the same sentence. Only one has the capital letters in the right places. Check names, days and the first word.',
+    zipLine: 'Capital letters are like little flags. I look for them now.',
+  },
+  'grand-stage': {
+    title: 'The Grand Stage',
+    focus: 'Every kind of gate',
+    blurb: 'The last race of the Big Show, under the lights at night. Every obstacle in Bounce Bay, and every kind of gate.',
+    intro: 'The Grand Stage! The last race of the Big Show. Every obstacle, every kind of gate. Read every sign, and you can win this!',
+    zipLine: 'I read every single sign now. Let us race for real!',
+  },
 };
 
 /** How sure Zip is at the gates on each course: Zip learns to read as the courses go on. */
-export const ZIP_AIM: Record<CourseId, number> = { 'splash-start': 0.4, 'page-turner': 0.55, 'homophone-hills': 0.72 };
+export const ZIP_AIM: Record<CourseId, number> = {
+  'splash-start': 0.4,
+  'page-turner': 0.55,
+  'homophone-hills': 0.72,
+  'punctuation-peak': 0.8,
+  'capital-castle': 0.85,
+  'grand-stage': 0.9,
+};
 
 /** Points by place in a show (nine runners), plus a bonus for every gate right the first time. */
 export const PLACE_POINTS = [10, 8, 6, 5, 4, 3, 2, 1, 1];
@@ -393,7 +550,17 @@ export const GATE_BONUS = 2;
 
 /** What Coach Rosa says around a show and on the hub. */
 export const SHOW_LINES = {
-  start: 'Welcome to the Word Dash show! Three races in a row: Splash Start, Page Turner and Homophone Hills. Points for every place, and 2 more for every gate you get right the first time.',
+  start: 'Welcome to the Word Dash show! Three races in a row on three of your courses. Points for every place, and 2 more for every gate you get right the first time.',
+  bigOpen: 'You have finished every course! Tonight is the Big Show: three races under the lights, with every kind of gate mixed in.',
+  bigStart: [
+    'Welcome to the Big Show! Three races at night: Capital Castle, Punctuation Peak, and the Grand Stage.',
+    'Every kind of gate can come up. Spelling, meanings, word types, homophones, end marks, commas, apostrophes and capitals.',
+    'Points for every place, and 2 more for every gate right the first time. Read every sign. Ready?',
+  ],
+  bigWin: 'You won the Big Show! You read every kind of gate under the lights. You are the Word Dash champion!',
+  bigPodium: (place: number) => `You came ${ordinal(place)} in the Big Show. A podium finish under the lights!`,
+  bigFinish: (place: number) => `You came ${ordinal(place)} in the Big Show. Race it again any night. The gates you missed are waiting in a practice lap.`,
+  bigZip: 'That was the best race of my life. And I read every sign!',
   between: (n: number) => `Race ${n} is done. Here are the points so far.`,
   winYou: 'You won the show! Careful reading wins races.',
   podiumYou: (place: number) => `You came ${ordinal(place)} in the show. What a run!`,
@@ -410,8 +577,8 @@ export const HUB_LINES = {
   echoHello: 'Squawk! I am Echo. I read every sign out loud. Press Hear it, or R, to hear one again.',
   zipHello: 'Hi! I am Zip, the fastest runner in the bay. Reading is slow. Running is fast!',
   firstRace: 'Start with Splash Start. When you finish it, the next course opens.',
-  allOpen: 'Every course is open! Try a whole show: three races in a row for show points.',
-  half: 'Punctuation Peak, Capital Castle and the Big Show are still being built. Come back soon!',
+  allOpen: 'Three courses are open! Try a whole show: three races in a row for show points.',
+  bigLocked: 'Finish all five courses to open the Big Show.',
 };
 
 export const GRADE_CHOICES = ['Grade 2', 'Grade 3', 'Grade 4 or 5'];

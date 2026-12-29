@@ -18,10 +18,10 @@ import type { CourseId, GateKind } from './content';
 export const HALF_WIDTH = 7;
 export const BRIDGE_HALF = 2.6;
 
-export type StretchKind = 'dock' | 'gap' | 'bridge' | 'ramp' | 'belt' | 'plaza' | 'flip';
+export type StretchKind = 'dock' | 'gap' | 'bridge' | 'ramp' | 'belt' | 'plaza' | 'flip' | 'bouncy';
 
-/** How a course looks: sunny docks, a giant book, or green hills. */
-export type Theme = 'docks' | 'book' | 'hills';
+/** How a course looks: sunny docks, a giant book, green hills, a foam mountain, a bouncy castle, or the stage at night. */
+export type Theme = 'docks' | 'book' | 'hills' | 'peak' | 'castle' | 'stage';
 
 /** A slow, sticky ink puddle on the floor. */
 export interface InkSpec {
@@ -34,6 +34,21 @@ export interface Stretch {
   kind: StretchKind;
   from: number;
   to: number;
+  /** A belt's push along the course (forward if positive, back if negative; 4 if not set). */
+  push?: number;
+}
+
+/** A foam ram that pops out of a side wall in turn and shoves runners toward the middle. */
+export interface PusherSpec {
+  s: number;
+  /** Which wall: -1 left, 1 right. */
+  side: -1 | 1;
+  /** Seconds for one push and back. */
+  every: number;
+  /** Seconds added to the clock, so rams in a row take turns. */
+  offset: number;
+  /** How far across it reaches when fully out. */
+  reach: number;
 }
 
 export interface PadSpec {
@@ -68,6 +83,8 @@ export interface BlockRun {
   every: number;
   speed: number;
   size: number;
+  /** Giant letter blocks (the default), or round foam dots and marks that roll down Punctuation Peak. */
+  look?: 'letter' | 'dot';
 }
 
 export interface CourseSpec {
@@ -85,6 +102,7 @@ export interface CourseSpec {
   blocks: BlockRun[];
   checkpoints: number[];
   inks: InkSpec[];
+  pushers: PusherSpec[];
   /** Height of the sea below the docks. */
   sea: number;
 }
@@ -131,6 +149,7 @@ export function splashStart(): CourseSpec {
     blocks: [{ top: 284, bottom: 208, lanes: [-4.6, 0, 4.6], every: 3.3, speed: 7, size: 1.5 }],
     checkpoints: [0, 52, 126, 172, 206, 290, 326],
     inks: [],
+    pushers: [],
     sea: -2.6,
   };
 }
@@ -184,6 +203,7 @@ export function pageTurner(): CourseSpec {
       { s: 356, x: 3.4, r: 1.8 },
       { s: 452, x: 0, r: 2.2 },
     ],
+    pushers: [],
     sea: -2.6,
   };
 }
@@ -228,6 +248,159 @@ export function homophoneHills(): CourseSpec {
     ],
     checkpoints: [0, 36, 110, 168, 206, 298, 362, 392, 450],
     inks: [],
+    pushers: [],
+    sea: -2.6,
+  };
+}
+
+/** Punctuation Peak: a tall foam mountain with rolling foam dots, two wobble bridges and a belt that pushes back. */
+export function punctuationPeak(): CourseSpec {
+  const points = [v3(0, 0, -6), v3(0, 0, 40), v3(6, 4, 100), v3(2, 6.5, 150), v3(-6, 6.5, 200), v3(-8, 8, 250), v3(-2, 9, 300), v3(6, 13, 360), v3(4, 15, 410), v3(-3, 15, 460), v3(0, 16, 500), v3(0, 16, 550)];
+  const graph = new TrackGraph('course', [{ id: 'course', points, width: HALF_WIDTH * 2, bank: points.map(() => 0), next: 'finish' }]);
+  return {
+    id: 'punctuation-peak',
+    title: 'Punctuation Peak',
+    theme: 'peak',
+    graph,
+    path: 'course',
+    start: 6,
+    finish: 516,
+    stretches: [
+      { kind: 'dock', from: 0, to: 40 },
+      { kind: 'ramp', from: 40, to: 124 },
+      { kind: 'dock', from: 124, to: 150 },
+      { kind: 'bridge', from: 150, to: 182 },
+      { kind: 'dock', from: 182, to: 200 },
+      { kind: 'gap', from: 200, to: 210 },
+      { kind: 'dock', from: 210, to: 252 },
+      { kind: 'belt', from: 252, to: 278, push: -3 },
+      { kind: 'dock', from: 278, to: 304 },
+      { kind: 'ramp', from: 304, to: 380 },
+      { kind: 'dock', from: 380, to: 392 },
+      { kind: 'bridge', from: 392, to: 420 },
+      { kind: 'dock', from: 420, to: 516 },
+      { kind: 'plaza', from: 516, to: graph.path('course').length },
+    ],
+    pads: [{ s: 196, power: 17, carry: 13.5 }],
+    gates: [
+      { s: 140, kind: 'comma' },
+      { s: 236, kind: 'endmark' },
+      { s: 296, kind: 'apostrophe' },
+      { s: 446, kind: 'comma' },
+      { s: 494, kind: 'apostrophe' },
+    ],
+    sweepers: [{ s: 470, arm: HALF_WIDTH + 0.6, spin: 1.55, height: 0.55 }],
+    blocks: [
+      { top: 116, bottom: 46, lanes: [-4.6, 0, 4.6], every: 3.5, speed: 6.5, size: 1.5, look: 'dot' },
+      { top: 372, bottom: 308, lanes: [-4.6, 0, 4.6], every: 3.3, speed: 7, size: 1.5, look: 'dot' },
+    ],
+    checkpoints: [0, 36, 124, 146, 186, 214, 254, 282, 302, 384, 424, 456, 478],
+    inks: [],
+    pushers: [],
+    sea: -2.6,
+  };
+}
+
+/** Capital Castle: a giant bouncy castle with soft bouncy floors, foam rams in the walls, a moat and a drawbridge. */
+export function capitalCastle(): CourseSpec {
+  const points = [v3(0, 0, -6), v3(0, 0, 60), v3(-6, 0, 120), v3(0, 0, 190), v3(5, 0, 250), v3(0, 0, 300), v3(-4, 4, 360), v3(2, 4, 420), v3(6, 4, 470), v3(0, 4, 510), v3(0, 4, 550)];
+  const graph = new TrackGraph('course', [{ id: 'course', points, width: HALF_WIDTH * 2, bank: points.map(() => 0), next: 'finish' }]);
+  return {
+    id: 'capital-castle',
+    title: 'Capital Castle',
+    theme: 'castle',
+    graph,
+    path: 'course',
+    start: 6,
+    finish: 504,
+    stretches: [
+      { kind: 'dock', from: 0, to: 36 },
+      { kind: 'bouncy', from: 36, to: 84 },
+      { kind: 'dock', from: 84, to: 200 },
+      { kind: 'gap', from: 200, to: 210 },
+      { kind: 'dock', from: 210, to: 218 },
+      { kind: 'bridge', from: 218, to: 246 },
+      { kind: 'dock', from: 246, to: 302 },
+      { kind: 'ramp', from: 302, to: 362 },
+      { kind: 'dock', from: 362, to: 392 },
+      { kind: 'bouncy', from: 392, to: 428 },
+      { kind: 'dock', from: 428, to: 432 },
+      { kind: 'belt', from: 432, to: 456 },
+      { kind: 'dock', from: 456, to: 504 },
+      { kind: 'plaza', from: 504, to: graph.path('course').length },
+    ],
+    pads: [{ s: 196, power: 17, carry: 13.5 }],
+    gates: [
+      { s: 116, kind: 'capital' },
+      { s: 266, kind: 'capital' },
+      { s: 378, kind: 'capital' },
+      { s: 478, kind: 'capital' },
+    ],
+    sweepers: [{ s: 292, arm: HALF_WIDTH + 0.6, spin: 1.5, height: 0.55 }],
+    blocks: [{ top: 356, bottom: 306, lanes: [-4.6, 0, 4.6], every: 3.4, speed: 6.5, size: 1.5 }],
+    checkpoints: [0, 30, 88, 140, 190, 212, 250, 304, 366, 386, 434, 460],
+    inks: [],
+    pushers: [
+      { s: 150, side: -1, every: 2.6, offset: 0, reach: 5 },
+      { s: 160, side: 1, every: 2.6, offset: 0.65, reach: 5 },
+      { s: 170, side: -1, every: 2.6, offset: 1.3, reach: 5 },
+      { s: 180, side: 1, every: 2.6, offset: 1.95, reach: 5 },
+    ],
+    sea: -2.6,
+  };
+}
+
+/** The Grand Stage: the last race of the Big Show, at night, with a little of every course. */
+export function grandStage(): CourseSpec {
+  const points = [v3(0, 0, -6), v3(0, 0, 60), v3(6, 0, 120), v3(0, 0, 180), v3(-6, 0, 240), v3(-2, 0, 300), v3(4, 4, 370), v3(0, 5, 420), v3(-5, 5, 470), v3(0, 5, 520), v3(0, 5, 580)];
+  const graph = new TrackGraph('course', [{ id: 'course', points, width: HALF_WIDTH * 2, bank: points.map(() => 0), next: 'finish' }]);
+  return {
+    id: 'grand-stage',
+    title: 'The Grand Stage',
+    theme: 'stage',
+    graph,
+    path: 'course',
+    start: 6,
+    finish: 548,
+    stretches: [
+      { kind: 'dock', from: 0, to: 30 },
+      { kind: 'gap', from: 30, to: 40 },
+      { kind: 'dock', from: 40, to: 100 },
+      { kind: 'flip', from: 100, to: 124 },
+      { kind: 'dock', from: 124, to: 150 },
+      { kind: 'bouncy', from: 150, to: 186 },
+      { kind: 'dock', from: 186, to: 286 },
+      { kind: 'bridge', from: 286, to: 316 },
+      { kind: 'dock', from: 316, to: 330 },
+      { kind: 'ramp', from: 330, to: 410 },
+      { kind: 'dock', from: 410, to: 440 },
+      { kind: 'belt', from: 440, to: 466 },
+      { kind: 'dock', from: 466, to: 548 },
+      { kind: 'plaza', from: 548, to: graph.path('course').length },
+    ],
+    pads: [{ s: 26, power: 17, carry: 13.5 }],
+    gates: [
+      { s: 76, kind: 'spelling' },
+      { s: 214, kind: 'capital' },
+      { s: 426, kind: 'comma' },
+      { s: 488, kind: 'fill' },
+      { s: 528, kind: 'apostrophe' },
+    ],
+    sweepers: [
+      { s: 140, arm: HALF_WIDTH + 0.6, spin: 1.6, height: 0.55 },
+      { s: 508, arm: HALF_WIDTH + 0.6, spin: 1.5, height: 0.55 },
+    ],
+    blocks: [{ top: 404, bottom: 336, lanes: [-4.6, 0, 4.6], every: 3.3, speed: 7, size: 1.5 }],
+    checkpoints: [0, 44, 96, 126, 146, 190, 240, 282, 318, 332, 412, 444, 470, 512],
+    inks: [
+      { s: 198, x: -3.6, r: 1.8 },
+      { s: 236, x: 3.4, r: 1.8 },
+    ],
+    pushers: [
+      { s: 252, side: 1, every: 2.6, offset: 0, reach: 5 },
+      { s: 262, side: -1, every: 2.6, offset: 0.85, reach: 5 },
+      { s: 272, side: 1, every: 2.6, offset: 1.7, reach: 5 },
+    ],
     sea: -2.6,
   };
 }
@@ -237,7 +410,28 @@ export const COURSES: Record<CourseId, () => CourseSpec> = {
   'splash-start': splashStart,
   'page-turner': pageTurner,
   'homophone-hills': homophoneHills,
+  'punctuation-peak': punctuationPeak,
+  'capital-castle': capitalCastle,
+  'grand-stage': grandStage,
 };
+
+/** How far a foam ram is out of its wall at time `t` (0 tucked in, 1 all the way out). It peeks out a little first, so you can see it coming. */
+export function ramOut(p: PusherSpec, t: number): number {
+  const ph = ((((t + p.offset) % p.every) + p.every) % p.every) / p.every;
+  if (ph < 0.42) return 0;
+  if (ph < 0.55) return ((ph - 0.42) / 0.13) * 0.15;
+  if (ph < 0.64) return 0.15 + ((ph - 0.55) / 0.09) * 0.85;
+  if (ph < 0.82) return 1;
+  return Math.max(0, 1 - (ph - 0.82) / 0.18);
+}
+
+/** The middle of the course, where the rams can't reach. */
+export const RAM_SAFE = 1.2;
+
+/** Is `s` on a bouncy floor (where every landing bounces you up again)? */
+export const bouncyAt = (c: CourseSpec, s: number): boolean => c.stretches.some((x) => x.kind === 'bouncy' && s >= x.from && s < x.to);
+/** How hard a bouncy floor bounces a runner up. */
+export const BOUNCY_POWER = 6.5;
 
 /** Which page of a flip floor is at `s` (or null), how far it is lifted (0 flat, up to about 1.7 radians), and whether it is up far enough to toss a runner. */
 export function flipAt(c: CourseSpec, s: number, t: number): { from: number; k: number; angle: number; open: boolean } | null {
@@ -280,7 +474,7 @@ export function envAt(c: CourseSpec, s: number, t: number, x = 0): RunEnv {
       // Narrow, no bumpers, and it tips: the runner slides toward the low side.
       return { ...OPEN_FLOOR, halfWidth: BRIDGE_HALF, walls: false, drift: bridgeTilt(t) * 26 };
     case 'belt':
-      return { ...OPEN_FLOOR, push: 4 };
+      return { ...OPEN_FLOOR, push: st.push ?? 4 };
     default:
       return { ...OPEN_FLOOR, halfWidth: HALF_WIDTH, slow: inkAt(c, s, x) ? 0.55 : 0 };
   }
@@ -331,7 +525,7 @@ export interface Knock {
   dvx: number;
   vh: number;
   stun: number;
-  what: 'sweeper' | 'block' | 'post' | 'page';
+  what: 'sweeper' | 'block' | 'post' | 'page' | 'ram';
 }
 
 /**
@@ -358,6 +552,14 @@ export function hitAt(c: CourseSpec, s: number, x: number, h: number, t: number,
       const way = Math.sign(along) || 1;
       return { dv: -dx * 7 * way, dvx: ds * 7 * way, vh: 4.5, stun: 0.55, what: 'sweeper' };
     }
+  }
+  for (const p of c.pushers) {
+    if (Math.abs(s - p.s) > 1.3 + radius || h > 1.8) continue;
+    const out = ramOut(p, t);
+    if (out < 0.3) continue;
+    // The ram's face, measured in from the wall.
+    const face = HALF_WIDTH - p.reach * out;
+    if (p.side * x > face - radius) return { dv: -1, dvx: -p.side * 9, vh: 3, stun: 0.45, what: 'ram' };
   }
   for (const b of blocksAt(c, t)) {
     if (b.rise < 0.6) continue;

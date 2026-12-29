@@ -67,7 +67,7 @@ describe('runner physics', () => {
 });
 
 describe('the courses', () => {
-  for (const id of COURSE_IDS) {
+  for (const id of Object.keys(COURSES) as Array<keyof typeof COURSES>) {
     const c = COURSES[id]();
     const len = c.graph.path(c.path).length;
 
@@ -222,14 +222,14 @@ describe('the gate words', () => {
 });
 
 describe('a whole race', () => {
-  const race = (level: Level, seed: number, accuracy: number | null, maxT = 200, id: (typeof COURSE_IDS)[number] = 'splash-start') => {
+  const race = (level: Level, seed: number, accuracy: number | null, maxT = 200, id: keyof typeof COURSES = 'splash-start') => {
     const sim = newSim(COURSES[id](), { level, racers: RACERS, rng: seeded(seed), noPlayer: accuracy === null });
     while (sim.t < maxT && sim.runners.some((r) => r.finished === null)) stepSim(sim, 1 / 30, accuracy === null ? { fwd: 0, side: 0, jump: false, dive: false } : autoPilot(sim, accuracy));
     return sim;
   };
 
   it('every computer racer finishes, on every course at every level', () => {
-    for (const id of COURSE_IDS)
+    for (const id of Object.keys(COURSES) as Array<keyof typeof COURSES>)
       for (const level of [1, 2, 3] as Level[])
         for (const seed of [1, 2]) {
           const sim = race(level, seed, null, 200, id);
@@ -309,7 +309,7 @@ describe('controls', () => {
 
 describe('the models and the course scene', () => {
   it('build every runner suit, the cast and the course', () => {
-    for (const crest of ['question', 'exclaim', 'a', 'o', 'comma', 'z', 't'] as const) {
+    for (const crest of ['question', 'exclaim', 'a', 'o', 'comma', 'z', 't', 'apostrophe', 'c'] as const) {
       const m = runnerModel({ suit: 0xff0000, trim: 0xffffff, crest, skin: 0xa06b45 }, { ring: true });
       expect(m.group.children.length).toBeGreaterThan(2);
     }

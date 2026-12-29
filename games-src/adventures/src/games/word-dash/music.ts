@@ -67,3 +67,24 @@ export const BOOK_SONG: Song = {
   lead: 'triangle',
   drums: true,
 };
+
+/** The Big Show at night: a grand, shimmering tune in D major. */
+export const NIGHT_SONG: Song = {
+  bpm: 138,
+  chords: [
+    [50, 54, 57],
+    [47, 50, 54],
+    [43, 47, 50],
+    [45, 49, 52],
+  ],
+  bass: [38, 35, 31, 33],
+  // prettier-ignore
+  melody: [
+    74, null, 78, 81, 86, null, 81, null,
+    83, null, 81, 78, 79, null, 76, null,
+    74, 76, 78, null, 81, null, 79, 78,
+    76, null, 73, null, 74, null, null, null,
+  ],
+  lead: 'square',
+  drums: true,
+};

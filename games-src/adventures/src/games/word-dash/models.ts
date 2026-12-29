@@ -63,6 +63,13 @@ function crestShape(b: ModelBuilder, crest: Crest, color: number, y: number): vo
       b.box(color, 0.42, t, t, { y: y + 0.42 });
       b.box(color, t, 0.45, t, { y });
       break;
+    case 'apostrophe':
+      b.ball(color, 0.11, 1, { y: y + 0.42 });
+      b.add(color, new THREE.ConeGeometry(0.07, 0.24, 6), { x: -0.04, y: y + 0.24, rz: -0.4, rx: Math.PI });
+      break;
+    case 'c':
+      b.add(color, new THREE.TorusGeometry(0.2, 0.075, 6, 14, Math.PI * 1.5), { y: y + 0.25, rz: Math.PI * 0.25 });
+      break;
   }
 }
 
@@ -77,7 +84,7 @@ export interface RunnerLook {
 }
 
 /** How tall each hat is on the hood (the crest sits on top of it). */
-const HAT_HEIGHT: Record<Hat, number> = { none: 0, cap: 0.1, bucket: 0.15, bow: 0, party: 0.4, crown: 0.2 };
+const HAT_HEIGHT: Record<Hat, number> = { none: 0, cap: 0.1, bucket: 0.15, bow: 0, party: 0.4, crown: 0.2, tophat: 0.45 };
 
 function hatShape(b: ModelBuilder, hat: Hat, color: number, trim: number): void {
   const y = 1.55;
@@ -107,6 +114,11 @@ function hatShape(b: ModelBuilder, hat: Hat, color: number, trim: number): void 
         b.add(0xffd23f, new THREE.ConeGeometry(0.06, 0.16, 5), { x: Math.cos(a) * 0.2, y: y + 0.16, z: Math.sin(a) * 0.2 });
       }
       b.ball(0xff5fa2, 0.04, 0, { y: y + 0.03, z: 0.24 });
+      break;
+    case 'tophat':
+      b.cyl(0x1b1530, 0.42, 0.42, 0.04, 12, { y: y - 0.05 });
+      b.cyl(0x1b1530, 0.24, 0.26, 0.44, 12, { y: y + 0.18 });
+      b.cyl(color, 0.265, 0.265, 0.08, 12, { y: y + 0.02 });
       break;
     case 'none':
       break;
@@ -249,6 +261,15 @@ export function danceRunner(m: RunnerModel, dance: Dance, t: number): number {
         m.legs[0].rotation.x = m.legs[1].rotation.x = 0.8;
       }
       m.arms[0].rotation.x = m.arms[1].rotation.x = -2.6;
+      break;
+    }
+    case 'bow': {
+      // A slow, grand bow to the crowd, then up again with both arms high.
+      const ph = (t * 0.5) % 1;
+      const k = ph < 0.4 ? Math.sin((ph / 0.4) * Math.PI) : 0;
+      m.body.rotation.x = k * 0.9;
+      m.arms[0].rotation.x = ph < 0.4 ? -0.3 : -2.8;
+      m.arms[1].rotation.x = ph < 0.4 ? 0.6 : -2.8;
       break;
     }
     case 'wiggle':

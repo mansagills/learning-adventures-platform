@@ -23,6 +23,8 @@ export interface DashSave {
   /** Show points earned in every race (they open wardrobe pieces; never spent). */
   points: number;
   shows: { runs: number; wins: number; bestPlace: number };
+  /** The Big Show (the finale): runs, best place, and its three stars (the show podium, winning it, every Grand Stage gate right the first time). */
+  big: { runs: number; wins: number; bestPlace: number; podium: boolean; win: boolean; gates: boolean };
   outfit: Outfit;
   /** Gate question ids the child got wrong, to bring back in a practice lap. */
   missed: string[];
@@ -37,6 +39,9 @@ export interface DashSave {
   seed: number;
   openingSeen: boolean;
   showSeen: boolean;
+  /** Coach Rosa has said that the Big Show is open, and introduced it. */
+  bigOpenSeen: boolean;
+  bigSeen: boolean;
 }
 
 const perCourse = <T>(make: () => T): Record<CourseId, T> => Object.fromEntries(COURSE_IDS.map((id) => [id, make()])) as Record<CourseId, T>;
@@ -51,6 +56,7 @@ export function freshSave(): DashSave {
     races: perCourse(() => 0),
     points: 0,
     shows: { runs: 0, wins: 0, bestPlace: 0 },
+    big: { runs: 0, wins: 0, bestPlace: 0, podium: false, win: false, gates: false },
     outfit: { ...DEFAULT_OUTFIT },
     missed: [],
     recent: [],
@@ -61,14 +67,21 @@ export function freshSave(): DashSave {
     seed: Math.floor(Math.random() * 1e9),
     openingSeen: false,
     showSeen: false,
+    bigOpenSeen: false,
+    bigSeen: false,
   };
 }
 
 const ITEM_IDS = new Set(GATE_ITEMS.map((g) => g.id));
 
-/** Stars won so far (two per course, six in half 1). */
-export function totalStars(s: Pick<DashSave, 'stars'>): number {
-  return COURSE_IDS.reduce((n, id) => n + (s.stars[id].top ? 1 : 0) + (s.stars[id].gates ? 1 : 0), 0);
+/** All the stars there are: two per course and three in the Big Show. */
+export const MAX_STARS = COURSE_IDS.length * 2 + 3;
+
+/** Stars won so far (two per course, three in the Big Show). */
+export function totalStars(s: Pick<DashSave, 'stars'> & { big?: Pick<DashSave['big'], 'podium' | 'win' | 'gates'> }): number {
+  const courses = COURSE_IDS.reduce((n, id) => n + (s.stars[id].top ? 1 : 0) + (s.stars[id].gates ? 1 : 0), 0);
+  const b = s.big;
+  return courses + (b ? Number(b.podium) + Number(b.win) + Number(b.gates) : 0);
 }
 
 export function cleanSave(raw: unknown): DashSave {
@@ -91,6 +104,15 @@ export function cleanSave(raw: unknown): DashSave {
   }
   const points = Math.floor(num(r.points, 1e7));
   const shows = obj(r.shows);
+  const bg = obj(r.big);
+  const big = {
+    runs: Math.floor(num(bg.runs, 1e6)),
+    wins: Math.floor(num(bg.wins, 1e6)),
+    bestPlace: Math.floor(num(bg.bestPlace, 9)),
+    podium: bg.podium === true,
+    win: bg.win === true,
+    gates: bg.gates === true,
+  };
   const grade = [0, 1, 2, 3].includes(r.grade as number) ? (r.grade as 0 | 1 | 2 | 3) : 0;
   return {
     version: 1,
@@ -101,7 +123,8 @@ export function cleanSave(raw: unknown): DashSave {
     races,
     points,
     shows: { runs: Math.floor(num(shows.runs, 1e6)), wins: Math.floor(num(shows.wins, 1e6)), bestPlace: Math.floor(num(shows.bestPlace, 9)) },
-    outfit: cleanOutfit(r.outfit, totalStars({ stars }), points),
+    big,
+    outfit: cleanOutfit(r.outfit, totalStars({ stars, big }), points),
     missed: ids(r.missed, 12),
     recent: ids(r.recent, 60),
     learner: cleanLearner(r.learner),
@@ -111,6 +134,8 @@ export function cleanSave(raw: unknown): DashSave {
     seed: typeof r.seed === 'number' && Number.isFinite(r.seed) ? Math.floor(Math.abs(r.seed)) % 2 ** 31 : d.seed,
     openingSeen: r.openingSeen === true,
     showSeen: r.showSeen === true,
+    bigOpenSeen: r.bigOpenSeen === true,
+    bigSeen: r.bigSeen === true,
   };
 }
 
@@ -120,7 +145,13 @@ export function courseOpen(s: Pick<DashSave, 'coursesDone'>, id: CourseId): bool
   return i === 0 || s.coursesDone.includes(COURSE_IDS[i - 1]);
 }
 
-/** The show opens once every course of half 1 is open. */
-export const showOpen = (s: Pick<DashSave, 'coursesDone'>): boolean => courseOpen(s, COURSE_IDS[COURSE_IDS.length - 1]);
+/** A show of three races opens once three courses are open. */
+export const showOpen = (s: Pick<DashSave, 'coursesDone'>): boolean => courseOpen(s, COURSE_IDS[2]);
+
+/** The courses open right now. */
+export const openCourses = (s: Pick<DashSave, 'coursesDone'>): CourseId[] => COURSE_IDS.filter((id) => courseOpen(s, id));
+
+/** The Big Show opens once all five courses are finished. */
+export const bigShowOpen = (s: Pick<DashSave, 'coursesDone'>): boolean => COURSE_IDS.every((id) => s.coursesDone.includes(id));
 
 export const store = new SaveStore<DashSave>('wordDash.save', freshSave, cleanSave);

@@ -13,6 +13,7 @@ import { Talk, type Speaker } from '../../kit/ui/talk';
 import { showTitle } from '../../kit/ui/title';
 import { portrait } from '../../kit/world/lowpoly/portrait';
 import {
+  BIG_SHOW,
   CAST,
   COURSE_IDS,
   COURSE_WORDS,
@@ -30,15 +31,15 @@ import {
   type GateKind,
   type Level,
 } from './content';
-import { splashStart } from './course';
+import { COURSES, splashStart } from './course';
 import { GROWNUPS } from './grownups';
 import { iconEl } from './icons';
 import { coachRosa, danceRunner, echoParrot, runnerModel, type RunnerModel } from './models';
-import { BAY_SONG, BOOK_SONG, RACE_SONG } from './music';
+import { BAY_SONG, BOOK_SONG, NIGHT_SONG, RACE_SONG } from './music';
 import { startDash, type DashOptions, type DashResult } from './race';
-import { courseOpen, freshSave, showOpen, store, totalStars, type DashSave } from './save';
-import { buildCourse } from './scene';
-import { addToShow, newShow, racePoints, recordRace, showTable, type ShowState } from './show';
+import { bigShowOpen, courseOpen, freshSave, MAX_STARS, openCourses, showOpen, store, totalStars, type DashSave } from './save';
+import { buildCourse, NIGHT_LIGHTING } from './scene';
+import { addToShow, newShow, racePoints, recordBigShow, recordRace, showTable, type ShowState } from './show';
 import { DEFAULT_OUTFIT, isOpen, lookOf, needText, newlyOpen, PIECES, SLOTS, type Outfit, type Slot } from './wardrobe';
 
 /**
@@ -50,7 +51,45 @@ import { DEFAULT_OUTFIT, isOpen, lookOf, needText, newlyOpen, PIECES, SLOTS, typ
 
 const RULES: SkillRules = { maxTier: 3, masteryTier: 3, masteryCount: 3 };
 export const skillId = (kind: GateKind) => `wd-${kind}`;
-const SONG: Record<CourseId, string> = { 'splash-start': 'race', 'page-turner': 'book', 'homophone-hills': 'race' };
+const SONG: Record<CourseId, string> = {
+  'splash-start': 'race',
+  'page-turner': 'book',
+  'homophone-hills': 'race',
+  'punctuation-peak': 'race',
+  'capital-castle': 'book',
+  'grand-stage': 'night',
+};
+
+/** Shuffle a list with a seeded random number (so a show's mix is the same for the same seed). */
+function seededShuffle<T>(list: readonly T[], seed: number): T[] {
+  let x = seed >>> 0 || 1;
+  const rnd = () => {
+    x = (x * 1664525 + 1013904223) >>> 0;
+    return x / 4294967296;
+  };
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** The courses of a show: three of the open courses, newest first in the mix, in a seeded order. */
+export function showCourses(s: Pick<DashSave, 'coursesDone'>, seed: number): CourseId[] {
+  const open = openCourses(s);
+  return seededShuffle(open.slice(-3), seed);
+}
+
+/** The gate types of each Big Show race: every kind of gate, mixed, so each race has a different mix. */
+export function bigShowKinds(seed: number, gates: number[]): GateKind[][] {
+  // One long shuffled run of every kind (then every kind again), shared out race by race, so all eight come up.
+  const total = gates.reduce((a, b) => a + b, 0);
+  const run: GateKind[] = [];
+  for (let k = 0; run.length < total; k++) run.push(...seededShuffle(GATE_KINDS, seed + k * 101));
+  let at = 0;
+  return gates.map((n) => run.slice(at, (at += n)));
+}
 
 /** The level for a gate type: the learner model's tier for that skill (1 to 3). */
 export function levelFor(s: DashSave, kind: GateKind): Level {
@@ -76,7 +115,7 @@ type SpeakerId = 'rosa' | 'echo' | 'zip';
 
 declare global {
   interface Window {
-    __wdGame?: { mode: Mode; save: DashSave; race(id: CourseId): void; show(): void; practice(): void; ready: boolean };
+    __wdGame?: { mode: Mode; save: DashSave; race(id: CourseId): void; show(): void; bigShow(): void; practice(): void; ready: boolean };
   }
 }
 
@@ -94,6 +133,8 @@ export class Game {
   private panel: HTMLElement | null = null;
   private readonly speakers: Record<SpeakerId, Speaker>;
   private show: ShowState | null = null;
+  /** The gate types of each Big Show race (null in any other show). */
+  private bigKinds: GateKind[][] | null = null;
   private tip = 0;
 
   constructor(private readonly host: HTMLElement) {
@@ -123,6 +164,7 @@ export class Game {
     audio.addSong('bay', BAY_SONG);
     audio.addSong('race', RACE_SONG);
     audio.addSong('book', BOOK_SONG);
+    audio.addSong('night', NIGHT_SONG);
     mountToasts(host);
     window.addEventListener('keydown', (e) => this.onKey(e));
   }
@@ -130,7 +172,15 @@ export class Game {
   start(): void {
     this.buildHub();
     this.showTitleScreen();
-    window.__wdGame = { mode: this.mode, save: this.save, race: (id) => this.startCourse(id), show: () => void this.startShow(), practice: () => this.startPractice(), ready: true };
+    window.__wdGame = {
+      mode: this.mode,
+      save: this.save,
+      race: (id) => this.startCourse(id),
+      show: () => void this.startShow(),
+      bigShow: () => void this.startBigShow(),
+      practice: () => this.startPractice(),
+      ready: true,
+    };
   }
 
   private setMode(m: Mode): void {
@@ -206,7 +256,7 @@ export class Game {
       subtitle: 'The reading race at Bounce Bay',
       intro: [
         'Race eight runners across bouncy foam courses. At every gate, only the door with the right word opens. Read first, then run!',
-        'Grades 2 to 5. Three courses (Splash Start, Page Turner and Homophone Hills), a show of three races in a row, practice laps and a wardrobe of foam suits.',
+        'Grades 2 to 5. Five courses (Splash Start, Page Turner, Homophone Hills, Punctuation Peak and Capital Castle), shows of three races in a row, the Big Show at night, practice laps and a wardrobe of foam suits.',
       ],
       hasSave: store.exists(),
       continueGame: () => {
@@ -297,14 +347,19 @@ export class Game {
       h(
         'p',
         { class: 'wd-hub-score' },
-        h('span', {}, iconEl('star'), h('b', {}, String(this.stars)), ` of ${COURSE_IDS.length * 2} stars`),
+        h('span', {}, iconEl('star'), h('b', {}, String(this.stars)), ` of ${MAX_STARS} stars`),
         h('span', {}, iconEl('flag'), h('b', {}, String(s.points)), ' show points'),
       ),
       button('flag', 'Race', next ? `Next: ${COURSE_WORDS[next].title}` : 'Race any course again', () => this.openCourses(), { main: !showOpen(s), id: 'race' }),
-      button('star', 'Play a show', showOpen(s) ? (s.shows.runs ? `Best: ${ordinal(s.shows.bestPlace)} place` : 'Three races in a row for points') : 'Opens when all three courses are open', () => void this.startShow(), {
-        main: showOpen(s),
+      button('star', 'Play a show', showOpen(s) ? (s.shows.runs ? `Best: ${ordinal(s.shows.bestPlace)} place` : 'Three races in a row for points') : 'Opens when three courses are open', () => void this.startShow(), {
+        main: showOpen(s) && !bigShowOpen(s),
         off: !showOpen(s),
         id: 'show',
+      }),
+      button('moon', 'The Big Show', bigShowOpen(s) ? (s.big.runs ? `Best: ${ordinal(s.big.bestPlace)} place` : 'Three night races, every kind of gate') : HUB_LINES.bigLocked, () => void this.startBigShow(), {
+        main: bigShowOpen(s),
+        off: !bigShowOpen(s),
+        id: 'big',
       }),
       button('door', 'Practice lap', practice.length ? `${s.missed.length} ${s.missed.length === 1 ? 'gate' : 'gates'} to practice` : 'Gates you miss come back here', () => this.startPractice(), { off: !practice.length, id: 'practice' }),
       button('suit', 'Wardrobe', `${PIECES.filter((p) => isOpen(p, this.stars, s.points)).length} of ${PIECES.length} pieces open`, () => this.openWardrobe(), { id: 'wardrobe' }),
@@ -329,6 +384,10 @@ export class Game {
       'Gates you miss come back in a practice lap. Practice makes them easy.',
       'Every gate right the first time gives you 2 more show points.',
       'Need more time to read? Easy mode slows you down near every gate.',
+      'On Punctuation Peak, the red belt pushes you back. Keep running, and jump to get across faster.',
+      'In Capital Castle, foam rams pop out of the walls. The middle of the path is safe.',
+      'Capital doors show the same sentence. Look for names, days, months and the first word.',
+      'Comma doors: say the sentence out loud. A comma is where you take a tiny breath.',
     ];
     await this.busy(() => this.talk.say(this.speakers.rosa, tips[this.tip++ % tips.length]));
   }
@@ -367,7 +426,7 @@ export class Game {
       'div',
       { class: 'panel modal wd-courses', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'wd-courses-title' },
       h('header', {}, h('h2', { id: 'wd-courses-title', text: 'Pick a course' })),
-      h('div', { class: 'content wd-course-list' }, ...COURSE_IDS.map(card), h('p', { class: 'wd-coming' }, HUB_LINES.half)),
+      h('div', { class: 'content wd-course-list' }, ...COURSE_IDS.map(card), h('p', { class: 'wd-coming' }, bigShowOpen(s) ? SHOW_LINES.bigOpen : HUB_LINES.bigLocked)),
     );
     modal = new Modal(this.host, root);
   }
@@ -377,6 +436,7 @@ export class Game {
   private startCourse(id: CourseId): void {
     if (!courseOpen(this.save, id)) return;
     this.show = null;
+    this.bigKinds = null;
     const i = COURSE_IDS.indexOf(id);
     const nextId = COURSE_IDS[i + 1];
     this.runRace(id, {
@@ -392,6 +452,7 @@ export class Game {
     const items = practiceItems(this.save);
     if (!items.length) return;
     this.show = null;
+    this.bigKinds = null;
     this.runRace('splash-start', { items, buttons: [{ id: 'hub', label: 'Back to Bounce Bay', main: true }] });
   }
 
@@ -402,7 +463,23 @@ export class Game {
       this.save.showSeen = true;
       this.persist();
     }
-    this.show = newShow([...COURSE_IDS]);
+    const s = this.save;
+    this.bigKinds = null;
+    this.show = newShow(showCourses(s, s.seed + s.shows.runs * 13));
+    this.nextShowRace();
+  }
+
+  /** The Big Show: three night races (Capital Castle, Punctuation Peak and the Grand Stage), every kind of gate mixed in. */
+  private async startBigShow(): Promise<void> {
+    const s = this.save;
+    if (!bigShowOpen(s)) return;
+    if (!s.bigSeen) {
+      await this.busy(() => this.talk.say(this.speakers.rosa, SHOW_LINES.bigStart));
+      s.bigSeen = true;
+      this.persist();
+    }
+    this.show = newShow([...BIG_SHOW]);
+    this.bigKinds = bigShowKinds(s.seed + s.big.runs * 7, BIG_SHOW.map((id) => COURSES[id]().gates.length));
     this.nextShowRace();
   }
 
@@ -410,7 +487,12 @@ export class Game {
     const sh = this.show!;
     const id = sh.courses[sh.n];
     const last = sh.n === sh.courses.length - 1;
-    this.runRace(id, { show: { n: sh.n + 1, of: sh.courses.length }, buttons: [{ id: last ? 'hub' : 'next', label: last ? 'See the show results' : 'See the points', main: true }] });
+    const big = !!this.bigKinds;
+    this.runRace(id, {
+      show: { n: sh.n + 1, of: sh.courses.length, big },
+      buttons: [{ id: last ? 'hub' : 'next', label: last ? 'See the show results' : 'See the points', main: true }],
+      ...(big ? { gateKinds: this.bigKinds![sh.n], night: true } : {}),
+    });
   }
 
   private runRace(id: CourseId, extra: Partial<DashOptions>): void {
@@ -425,16 +507,17 @@ export class Game {
     this.raceStage.classList.remove('hide');
     this.raceUi.classList.remove('hide');
     const s = this.save;
-    audio.play(SONG[id]);
-    const totalRaces = COURSE_IDS.reduce((n, c) => n + s.races[c], 0);
+    const night = !!extra.night || id === 'grand-stage';
+    audio.play(night ? 'night' : SONG[id]);
+    const totalRaces = COURSE_IDS.reduce((n, c) => n + s.races[c], 0) + s.big.runs * 3;
     this.race = startDash(this.raceStage, this.raceUi, {
       course: id,
       level: (kind) => levelFor(s, kind),
-      lighting: LIGHTING.day,
+      lighting: night ? NIGHT_LIGHTING : LIGHTING.day,
       low: s.lowDetail,
       steady: s.steady,
       easy: s.easy,
-      seed: (s.seed + totalRaces * 977 + COURSE_IDS.indexOf(id) * 31) >>> 0,
+      seed: (s.seed + totalRaces * 977 + (this.show?.n ?? 0) * 53 + Math.max(0, COURSE_IDS.indexOf(id)) * 31) >>> 0,
       look: lookOf(s.outfit),
       racers: s.lowDetail ? RACERS.slice(0, 5) : RACERS,
       recent: s.recent,
@@ -463,6 +546,7 @@ export class Game {
     ]);
     if (ok === 'leave') {
       this.show = null;
+      this.bigKinds = null;
       this.backToHub();
     }
   }
@@ -470,14 +554,15 @@ export class Game {
   private endRace(r: DashResult): void {
     const s = this.save;
     s.recent = [...s.recent.filter((id) => !r.passed.some((g) => g.id === id)), ...r.passed.map((g) => g.id)].slice(-60);
-    const gain = recordRace(s, r);
+    const gain = recordRace(s, r, !!this.bigKinds);
     this.persist();
     if (!r.practice) {
       toast(`+${gain.points} show points`, 'reward');
-      if (gain.newStars > 0) toast(`${gain.newStars === 1 ? 'A new star' : `${gain.newStars} new stars`}! ${this.stars} of ${COURSE_IDS.length * 2}.`, 'reward');
+      if (gain.newStars > 0) toast(`${gain.newStars === 1 ? 'A new star' : `${gain.newStars} new stars`}! ${this.stars} of ${MAX_STARS}.`, 'reward');
       if (gain.newCourse) {
         const next = COURSE_IDS[COURSE_IDS.indexOf(r.course) + 1];
         if (next) toast(`New course open: ${COURSE_WORDS[next].title}`, 'reward');
+        else if (bigShowOpen(s)) toast('The Big Show is open!', 'reward');
       }
       this.toastNewPieces(gain.starsBefore, gain.pointsBefore);
     }
@@ -506,30 +591,49 @@ export class Game {
     );
     const me = table.find((x) => x.player)!;
     let bonus = 0;
+    const big = !!this.bigKinds;
     if (done) {
       const s = this.save;
-      bonus = me.place === 1 ? 10 : me.place <= 3 ? 5 : 0;
+      bonus = (me.place === 1 ? 10 : me.place <= 3 ? 5 : 0) * (big ? 2 : 1);
       const starsBefore = this.stars;
       const pointsBefore = s.points;
       s.points += bonus;
-      s.shows.runs++;
-      if (me.place === 1) s.shows.wins++;
-      if (!s.shows.bestPlace || me.place < s.shows.bestPlace) s.shows.bestPlace = me.place;
+      if (big) recordBigShow(s, me.place);
+      else {
+        s.shows.runs++;
+        if (me.place === 1) s.shows.wins++;
+        if (!s.shows.bestPlace || me.place < s.shows.bestPlace) s.shows.bestPlace = me.place;
+      }
       this.persist();
-      if (bonus) toast(`+${bonus} show points for the show podium`, 'reward');
+      if (bonus) toast(`+${bonus} show points for the ${big ? 'Big Show' : 'show'} podium`, 'reward');
+      const fresh = this.stars - starsBefore;
+      if (fresh > 0) toast(`${fresh === 1 ? 'A new star' : `${fresh} new stars`}! ${this.stars} of ${MAX_STARS}.`, 'reward');
       this.toastNewPieces(starsBefore, pointsBefore);
     }
-    const line = !done ? SHOW_LINES.between(sh.n) : me.place === 1 ? SHOW_LINES.winYou : me.place <= 3 ? SHOW_LINES.podiumYou(me.place) : SHOW_LINES.finishYou(me.place);
+    const line = !done
+      ? SHOW_LINES.between(sh.n)
+      : big
+        ? me.place === 1
+          ? SHOW_LINES.bigWin
+          : me.place <= 3
+            ? SHOW_LINES.bigPodium(me.place)
+            : SHOW_LINES.bigFinish(me.place)
+        : me.place === 1
+          ? SHOW_LINES.winYou
+          : me.place <= 3
+            ? SHOW_LINES.podiumYou(me.place)
+            : SHOW_LINES.finishYou(me.place);
     const go = h('button', { class: 'wd-btn wd-btn-main', type: 'button', 'data-action': done ? 'hub' : 'next' }, iconEl(done ? 'home' : 'play'), done ? 'Back to Bounce Bay' : `Race ${sh.n + 1}: ${COURSE_WORDS[sh.courses[sh.n]].title}`);
     const root = h(
       'div',
       { class: 'panel modal wd-show-table', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'wd-show-title' },
-      h('header', {}, h('h2', { id: 'wd-show-title', text: done ? `The show: you came ${ordinal(me.place)}` : `The show after race ${sh.n} of ${sh.courses.length}` })),
+      h('header', {}, h('h2', { id: 'wd-show-title', text: done ? `${big ? 'The Big Show' : 'The show'}: you came ${ordinal(me.place)}` : `${big ? 'The Big Show' : 'The show'} after race ${sh.n} of ${sh.courses.length}` })),
       h(
         'div',
         { class: 'content' },
         h('div', { class: 'wd-talk' }, h('img', { src: this.speakers.rosa.portrait('smile'), alt: '' }), h('div', {}, h('b', {}, CAST.rosa.name), h('p', {}, line))),
         h('p', { class: 'wd-help' }, `This race: ${ordinal(r.place)} place, ${r.firstTry} of ${r.gates} gates right the first time, ${racePoints(r.place, r.firstTry)} points.${bonus ? ` Show podium bonus: ${bonus}.` : ''}`),
+        done && big ? h('p', { class: 'wd-help' }, `Big Show stars: ${[this.save.big.podium ? 'podium' : '', this.save.big.win ? 'win' : '', this.save.big.gates ? 'every Grand Stage gate right the first time' : ''].filter(Boolean).join(', ') || 'none yet'}. Win the Big Show, finish in the top three, and get every gate right the first time on the Grand Stage for all three.`) : null,
         h('table', { class: 'wd-table' }, h('thead', {}, h('tr', {}, h('th', {}, 'Place'), h('th', {}, 'Runner'), h('th', {}, 'Points'))), h('tbody', {}, ...rows)),
         go,
       ),
@@ -537,8 +641,11 @@ export class Game {
     const modal = new Modal(this.host, root, () => {
       if (this.mode !== 'race') return;
       if (done || !this.show) {
+        const wonBig = done && big && me.place === 1;
         this.show = null;
+        this.bigKinds = null;
         this.backToHub();
+        if (wonBig) void this.busy(() => this.talk.say(this.speakers.zip, SHOW_LINES.bigZip));
       } else this.nextShowRace();
     });
     go.addEventListener('click', () => modal.close());
@@ -564,7 +671,11 @@ export class Game {
   /** What Coach Rosa says back at the hub: once every course is open, and the note about half 2. */
   private async afterHub(): Promise<void> {
     const s = this.save;
-    if (showOpen(s) && !s.showSeen && s.coursesDone.length >= 2) {
+    if (bigShowOpen(s) && !s.bigOpenSeen) {
+      s.bigOpenSeen = true;
+      this.persist();
+      await this.busy(() => this.talk.say(this.speakers.rosa, [SHOW_LINES.bigOpen]));
+    } else if (showOpen(s) && !s.showSeen && s.coursesDone.length >= 2 && s.coursesDone.length < 3) {
       await this.busy(() => this.talk.say(this.speakers.rosa, [HUB_LINES.allOpen]));
     }
   }
@@ -702,7 +813,7 @@ export class Game {
       h(
         'p',
         {},
-        `Courses finished: ${s.coursesDone.length} of ${COURSE_IDS.length}. Stars: ${this.stars} of ${COURSE_IDS.length * 2}. Show points: ${s.points}. Shows played: ${s.shows.runs}${s.shows.runs ? `, best place ${ordinal(s.shows.bestPlace)}` : ''}. Starting level: ${s.grade ? GRADE_CHOICES[s.grade - 1] : 'not picked yet'}.`,
+        `Courses finished: ${s.coursesDone.length} of ${COURSE_IDS.length}. Stars: ${this.stars} of ${MAX_STARS}. Show points: ${s.points}. Shows played: ${s.shows.runs}${s.shows.runs ? `, best place ${ordinal(s.shows.bestPlace)}` : ''}. Big Shows played: ${s.big.runs}${s.big.runs ? `, best place ${ordinal(s.big.bestPlace)}` : ''}. Starting level: ${s.grade ? GRADE_CHOICES[s.grade - 1] : 'not picked yet'}.`,
       ),
       h('ul', { class: 'gu-list' }, ...rows),
       missed.length

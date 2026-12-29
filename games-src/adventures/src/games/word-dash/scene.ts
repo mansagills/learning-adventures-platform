@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import type { LowpolyRenderer } from '../../kit/render/lowpolyRenderer';
 import type { Vec3 } from '../../kit/race/track';
 import { ModelBuilder, mat, rand } from '../../kit/world/lowpoly/shapes';
-import { GATE_TITLE, MARK_NAMES, type GateKind } from './content';
-import { BRIDGE_HALF, HALF_WIDTH, PAGE, blocksAt, bridgeTilt, doorCenter, pageLift, sweeperAngle, type CourseSpec, type Theme } from './course';
+import { GATE_TITLE, LONG_KINDS, MARK_NAMES, type GateKind } from './content';
+import { BRIDGE_HALF, HALF_WIDTH, PAGE, blocksAt, bridgeTilt, doorCenter, pageLift, ramOut, sweeperAngle, type CourseSpec, type Theme } from './course';
 import { C } from './models';
 
 /**
@@ -35,12 +35,32 @@ export const COLORS = {
 };
 
 /** The floor colors of each course's look. */
-export const THEMES: Record<Theme, { deckA: number; deckB: number; side: number; plaza: number; post: number }> = {
-  docks: { deckA: COLORS.deckA, deckB: COLORS.deckB, side: COLORS.side, plaza: COLORS.plaza, post: COLORS.post },
+export const THEMES: Record<Theme, { deckA: number; deckB: number; side: number; plaza: number; post: number; sea: number }> = {
+  docks: { deckA: COLORS.deckA, deckB: COLORS.deckB, side: COLORS.side, plaza: COLORS.plaza, post: COLORS.post, sea: COLORS.sea },
   // Page Turner: white paper with blue lines, red book covers for the sides, pencils for posts.
-  book: { deckA: 0xfffdf3, deckB: 0xf6efdc, side: 0xc8423a, plaza: 0xe6eeff, post: 0xffc93a },
+  book: { deckA: 0xfffdf3, deckB: 0xf6efdc, side: 0xc8423a, plaza: 0xe6eeff, post: 0xffc93a, sea: COLORS.sea },
   // Homophone Hills: green foam turf in two shades, with brown earth sides.
-  hills: { deckA: 0x86dc5c, deckB: 0x72cc4c, side: 0x9a6a42, plaza: 0xdaf6c4, post: 0x7a5236 },
+  hills: { deckA: 0x86dc5c, deckB: 0x72cc4c, side: 0x9a6a42, plaza: 0xdaf6c4, post: 0x7a5236, sea: COLORS.sea },
+  // Punctuation Peak: snowy foam in pale blues, lilac rock sides, tall rock pillars.
+  peak: { deckA: 0xe6f6ff, deckB: 0xcfe9fb, side: 0x8a7fd0, plaza: 0xf6f9ff, post: 0x7a6ab8, sea: 0x5fb4e0 },
+  // Capital Castle: a bouncy castle in pink and blue, with pink tube sides.
+  castle: { deckA: 0xffb8d4, deckB: 0xa8d8ff, side: 0xff6fa8, plaza: 0xfff0a8, post: 0xe85a9a, sea: 0x3fb8d8 },
+  // The Grand Stage: a dark blue stage floor under the night lights.
+  stage: { deckA: 0x464c9e, deckB: 0x383d84, side: 0x1f2256, plaza: 0x5a4cb0, post: 0x2a2a50, sea: 0x143466 },
+};
+
+/** The night sky of the Big Show (the Grand Stage and the Big Show's other races). */
+export const NIGHT_LIGHTING = {
+  sky: 0x141a44,
+  fog: 0x1c2458,
+  sun: 0xc8d6ff,
+  sunIntensity: 1.5,
+  hemiSky: 0x6a78e0,
+  hemiGround: 0x3a2a50,
+  hemiIntensity: 1.0,
+  sunAzimuth: 210,
+  sunElevation: 46,
+  exposure: 1.15,
 };
 
 /** A world position on the course: `x` across, `h` above the floor. */
@@ -96,7 +116,25 @@ export function textTexture(lines: string[], o: { w?: number; h?: number; bg?: s
 /** What a door says: a word, or a big mark with its name under it. */
 export function doorText(kind: GateKind, label: string): { lines: string[]; sub?: string; size: number } {
   if (kind === 'endmark') return { lines: [label], sub: MARK_NAMES[label] ?? '', size: 150 };
+  if (LONG_KINDS.includes(kind) && label.length > 10) {
+    const lines = wrapWords(label, label.length > 24 ? 12 : 11);
+    return { lines, size: lines.length > 3 ? 32 : lines.length > 2 ? 38 : 44 };
+  }
   return { lines: [label], size: label.length > 8 ? 54 : 70 };
+}
+
+/** Break a phrase into lines of about `width` letters, at the spaces. */
+export function wrapWords(text: string, width: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const w of text.split(' ')) {
+    if (line && (line + ' ' + w).length > width) {
+      lines.push(line);
+      line = w;
+    } else line = line ? `${line} ${w}` : w;
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
 const v = (p: Vec3) => new THREE.Vector3(p.x, p.y, p.z);
@@ -127,7 +165,7 @@ export interface CourseWorld {
   podium: THREE.Vector3[];
 }
 
-export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[], opts: { low?: boolean } = {}): CourseWorld {
+export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[], opts: { low?: boolean; night?: boolean } = {}): CourseWorld {
   const path = c.graph.path(c.path);
   const scene = lp.scene;
   const r = rand(11);
@@ -157,7 +195,7 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
   seaGeo.rotateX(-Math.PI / 2);
   const seaPos = seaGeo.getAttribute('position') as THREE.BufferAttribute;
   const seaBase = Float32Array.from(seaPos.array as Float32Array);
-  const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({ color: COLORS.sea, flatShading: true, roughness: 0.35, metalness: 0.05 }));
+  const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({ color: opts.night && c.theme !== 'stage' ? 0x1d4a86 : theme.sea, flatShading: true, roughness: 0.35, metalness: 0.05 }));
   sea.position.set(0, seaY, 200);
   sea.receiveShadow = true;
   scene.add(sea);
@@ -173,7 +211,8 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
     for (let s = st.from; s < st.to - 0.01; s += step) {
       const s2 = Math.min(st.to, s + step);
       const stripe = Math.floor(s / 4) % 2 === 0;
-      const top = st.kind === 'belt' ? COLORS.belt : st.kind === 'plaza' ? theme.plaza : stripe ? theme.deckA : theme.deckB;
+      const top =
+        st.kind === 'belt' ? COLORS.belt : st.kind === 'plaza' ? theme.plaza : st.kind === 'bouncy' ? (stripe ? 0xff8ac0 : 0xffd23f) : stripe ? theme.deckA : theme.deckB;
       const a = point(s, -hw);
       const b = point(s, hw);
       const cc = point(s2, hw);
@@ -192,6 +231,13 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
         const m3 = point(s2, -hw + 1.75).add(lift);
         const m4 = point(s2, -hw + 1.6).add(lift);
         quad(deck, 0xf07a7a, m1, m4, m3, m2);
+      }
+      // A bouncy floor is puffy: soft round humps all over it.
+      if (st.kind === 'bouncy') {
+        for (let k = 0; k < 3; k++) {
+          const p = point(s + 1, -hw + 2.2 + k * 4.8 + (Math.floor(s / 2) % 2) * 1.2, 0);
+          deck.ball(stripe ? 0xffa6cf : 0xffe27a, 0.9, 1, { x: p.x, y: p.y - 0.25, z: p.z, sy: 0.35 });
+        }
       }
       // The sides of the deck.
       const down = new THREE.Vector3(0, -0.7, 0);
@@ -223,9 +269,9 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
   scene.add(deck.build(), posts.build(), bumpers.build());
 
   // ── The wobble bridge: planks that tip together ──
-  const bridge = c.stretches.find((s) => s.kind === 'bridge');
+  const bridges = c.stretches.filter((s) => s.kind === 'bridge');
   const planks: Array<{ mesh: THREE.Group; s: number }> = [];
-  if (bridge) {
+  for (const bridge of bridges) {
     for (let s = bridge.from + 1; s < bridge.to; s += 2) {
       const pl = new ModelBuilder()
         .box(COLORS.plank, BRIDGE_HALF * 2, 0.3, 1.8, { y: -0.3 })
@@ -344,8 +390,12 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
     }
     return m;
   };
+  // Punctuation Peak rolls round foam dots, each with a mark on it.
+  const marks = ['.', ',', '?', '!', "'"];
+  const markMats = marks.map((mk, i) => new THREE.MeshStandardMaterial({ map: textTexture([mk], { bg: blockColors[(i + 2) % blockColors.length], fg: '#ffffff', size: 200 }), flatShading: true, roughness: 0.7 }));
   const size = c.blocks[0]?.size ?? 1.5;
   const blockGeo = new THREE.BoxGeometry(size, size, size);
+  const dotGeo = new THREE.IcosahedronGeometry(size / 2, 1);
   const blockPool: THREE.Mesh[] = [];
   const blockMesh = (k: number) => {
     while (blockPool.length <= k) {
@@ -368,20 +418,48 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
   }
 
   // ── The conveyor belt's moving chevrons ──
-  const belt = c.stretches.find((s) => s.kind === 'belt');
-  const chevrons: THREE.Group[] = [];
+  // A belt that pushes back has red chevrons pointing back.
+  const belts = c.stretches.filter((s) => s.kind === 'belt');
+  const chevrons: Array<{ g: THREE.Group; belt: (typeof belts)[number]; i: number; n: number; back: boolean }> = [];
   const chevGap = 4;
-  if (belt) {
+  for (const belt of belts) {
     const n = Math.floor((belt.to - belt.from) / chevGap);
+    const back = (belt.push ?? 4) < 0;
+    const col = back ? 0xff5a5a : COLORS.chevron;
     for (let i = 0; i < n; i++) {
       const g = new ModelBuilder()
-        .box(COLORS.chevron, 4, 0.05, 0.5, { x: -1.6, ry: 0.6 })
-        .box(COLORS.chevron, 4, 0.05, 0.5, { x: 1.6, ry: -0.6 })
-        .build({ emissive: { [COLORS.chevron]: 0x3a2a00 }, shadows: false });
+        .box(col, 4, 0.05, 0.5, { x: -1.6, ry: back ? -0.6 : 0.6 })
+        .box(col, 4, 0.05, 0.5, { x: 1.6, ry: back ? 0.6 : -0.6 })
+        .build({ emissive: { [col]: back ? 0x400a0a : 0x3a2a00 }, shadows: false });
       scene.add(g);
-      chevrons.push(g);
+      chevrons.push({ g, belt, i, n, back });
     }
   }
+
+  // ── Foam rams in the castle walls ──
+  const rams = c.pushers.map((p) => {
+    const base = new THREE.Group();
+    base.position.copy(point(p.s));
+    base.quaternion.copy(across(p.s));
+    // A little tower in the wall that the ram comes out of.
+    base.add(
+      new ModelBuilder()
+        .box(0xff6fa8, 1.6, 3, 2.8, { x: p.side * (HALF_WIDTH + 1.1), y: 1.5 })
+        .cyl(0xffd23f, 0, 1.3, 1.4, 8, { x: p.side * (HALF_WIDTH + 1.1), y: 3.7 })
+        .build(),
+    );
+    const ram = new THREE.Group();
+    const head = new ModelBuilder()
+      .add(0x3f8cff, new THREE.CylinderGeometry(1.1, 1.1, 0.9, 12), { rz: Math.PI / 2 })
+      .add(C.white, new THREE.CylinderGeometry(0.75, 0.75, 0.95, 12), { rz: Math.PI / 2 })
+      .box(0xff8ac0, p.reach + 0.4, 0.6, 0.6, { x: p.side * ((p.reach + 0.4) / 2 + 0.4) })
+      .build();
+    ram.add(head);
+    ram.position.y = 1;
+    base.add(ram);
+    scene.add(base);
+    return { p, ram };
+  });
 
   // ── The gates ──
   // Only the gates in play (a practice lap uses just the first few).
@@ -508,6 +586,7 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
   }
   scene.add(buoys.build());
   addScenery(scene, c, point, seaY, r, !!opts.low);
+  const twinkle = opts.night || c.theme === 'stage' ? addNightLights(scene, c, point, seaY, r, !!opts.low) : null;
   // A toy lighthouse on a little island near the finish.
   const lhP = point(c.finish - 10, HALF_WIDTH + 26);
   const lh = new ModelBuilder()
@@ -521,7 +600,7 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
   lh.position.set(lhP.x, 0, lhP.z);
   if (c.theme === 'docks') scene.add(lh);
 
-  const tiltLift = (s: number, x: number, t: number) => (bridge && s > bridge.from && s < bridge.to ? -x * Math.sin(bridgeTilt(t)) : 0);
+  const tiltLift = (s: number, x: number, t: number) => (bridges.some((b) => s > b.from && s < b.to) ? -x * Math.sin(bridgeTilt(t)) : 0);
   const glow: Array<number | null> = gateObjs.map(() => null);
 
   return {
@@ -571,22 +650,25 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
       list.forEach((b, k) => {
         const m = blockMesh(k);
         m.visible = true;
-        m.material = letterMat(b.letter);
+        const dot = c.blocks[b.run].look === 'dot';
+        m.geometry = dot ? dotGeo : blockGeo;
+        m.material = dot ? markMats[b.letter % marks.length] : letterMat(b.letter);
         const sink = (1 - b.rise) * b.size;
         m.position.copy(point(b.s, b.x, b.size / 2 - sink));
         m.quaternion.copy(basis(b.s));
         m.rotateX(-b.roll);
       });
       for (let k = list.length; k < blockPool.length; k++) blockPool[k].visible = false;
-      // Chevrons slide forward on the belt.
-      if (belt) {
-        const n = chevrons.length;
-        chevrons.forEach((g, i) => {
-          const s = belt.from + ((i * chevGap + t * 4) % (n * chevGap));
-          g.position.copy(point(s, 0, 0.03));
-          g.quaternion.copy(basis(s));
-        });
+      // Chevrons slide the way each belt pushes.
+      for (const ch of chevrons) {
+        const span = ch.n * chevGap;
+        const move = ch.back ? -t * 3 : t * 4;
+        const s = ch.belt.from + ((((ch.i * chevGap + move) % span) + span) % span);
+        ch.g.position.copy(point(s, 0, 0.03));
+        ch.g.quaternion.copy(basis(s));
       }
+      // The rams pop out of the walls and back.
+      for (const r of rams) r.ram.position.x = r.p.side * (HALF_WIDTH + 0.2 - r.p.reach * ramOut(r.p, t));
       // Doors swing open and back.
       gateObjs.forEach((g, gi) => {
         g.doors.forEach((d, di) => {
@@ -600,6 +682,7 @@ export function buildCourse(lp: LowpolyRenderer, c: CourseSpec, gates: GateLook[
       });
       for (const f of fans) f.m.position.y += Math.sin(t * 6 + f.phase) * dt * 0.6;
       for (const b of balloons) b.m.position.y = b.base.y + Math.sin(t * 0.8 + b.phase) * 0.6;
+      twinkle?.(t);
     },
   };
 }
@@ -634,6 +717,47 @@ function addScenery(scene: THREE.Scene, c: CourseSpec, point: CoursePoint, seaY:
           top += t;
         }
       }
+    } else if (c.theme === 'peak') {
+      // Snowy foam mountains with soft clouds drifting by, and giant punctuation marks.
+      const hgt = 14 + r() * 16;
+      const rad = 7 + r() * 6;
+      b.cyl(0x9a8fe0, 0, rad, hgt, 7, { x: p.x, y: y + hgt / 2 - 1, z: p.z });
+      b.cyl(0xffffff, 0, rad * 0.38, hgt * 0.38, 7, { x: p.x, y: y + hgt - hgt * 0.19 - 0.9, z: p.z });
+      if (!low || i % 2) b.ball(0xffffff, 2.6 + r() * 2, 1, { x: p.x + side * 6, y: y + 10 + r() * 10, z: p.z + 4, sy: 0.5 });
+      if (i % 4 === 1) {
+        // A giant question mark, or an exclamation point, standing on the slopes.
+        const q = point(s, side * (HALF_WIDTH + 7), 0);
+        if (i % 8 === 1) {
+          b.add(0xff5fa2, new THREE.TorusGeometry(1.6, 0.5, 6, 12, Math.PI * 1.4), { x: q.x, y: q.y + 5, z: q.z, rz: -0.6 });
+          b.box(0xff5fa2, 1, 2, 1, { x: q.x, y: q.y + 2.6, z: q.z });
+          b.ball(0xff5fa2, 0.6, 1, { x: q.x, y: q.y + 0.6, z: q.z });
+        } else {
+          b.box(0x3f8cff, 1.1, 4.2, 1.1, { x: q.x, y: q.y + 3.6, z: q.z });
+          b.ball(0x3f8cff, 0.7, 1, { x: q.x, y: q.y + 0.7, z: q.z });
+        }
+      }
+    } else if (c.theme === 'castle') {
+      // Bouncy castle towers with pointed roofs and flags.
+      const cols = [0xff6fa8, 0x3f8cff, 0xffd23f, 0x31c48d, 0x9b6bff];
+      const col = cols[i % cols.length];
+      const hgt = 7 + r() * 6;
+      const rad = 2.2 + r() * 1.2;
+      b.cyl(col, rad, rad, hgt, 10, { x: p.x, y: y + hgt / 2 - 0.5, z: p.z });
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        b.ball(col, 0.6, 0, { x: p.x + Math.cos(a) * rad, y: y + hgt - 0.3, z: p.z + Math.sin(a) * rad });
+      }
+      b.cyl(cols[(i + 2) % cols.length], 0, rad + 0.4, rad * 1.6, 10, { x: p.x, y: y + hgt + rad * 0.8, z: p.z });
+      b.cyl(C.white, 0.08, 0.08, 2.4, 4, { x: p.x, y: y + hgt + rad * 1.6 + 1, z: p.z });
+      b.box(cols[(i + 3) % cols.length], 1.4, 0.8, 0.08, { x: p.x + 0.7, y: y + hgt + rad * 1.6 + 1.7, z: p.z });
+    } else if (c.theme === 'stage') {
+      // Big screens on poles, with the show's colors.
+      if (i % 2 === 0) {
+        const col = [0xff5fa2, 0x3f8cff, 0x31c48d, 0xffc21a][(i / 2) % 4];
+        b.cyl(0x2a2a50, 0.5, 0.6, 9, 6, { x: p.x, y: y + 4.5, z: p.z });
+        b.box(0x1b1530, 9, 5, 0.6, { x: p.x, y: y + 11, z: p.z, ry: side > 0 ? -0.5 : 0.5 });
+        b.box(col, 8.2, 4.2, 0.65, { x: p.x, y: y + 11, z: p.z, ry: side > 0 ? -0.5 : 0.5 });
+      }
     } else if (c.theme === 'hills') {
       // A round green island with a tree or two and some flowers.
       const rad = 4 + r() * 5;
@@ -648,5 +772,57 @@ function addScenery(scene: THREE.Scene, c: CourseSpec, point: CoursePoint, seaY:
       }
     }
   }
-  if (c.theme !== 'docks') scene.add(b.build());
+  if (c.theme !== 'docks') scene.add(b.build({ emissive: c.theme === 'stage' ? { 0xff5fa2: 0x6a1a40, 0x3f8cff: 0x1a3a7a, 0x31c48d: 0x105a3a, 0xffc21a: 0x6a4a00 } : {} }));
+}
+
+/** The lights of the Big Show at night: bulbs along the course, spotlights and stars. Returns what makes them twinkle. */
+function addNightLights(scene: THREE.Scene, c: CourseSpec, point: CoursePoint, seaY: number, r: () => number, low: boolean): (t: number) => void {
+  // A row of warm bulbs along both edges of the course.
+  const bulbs = new ModelBuilder();
+  const cols = [0xffe27a, 0xff8ac0, 0x8ad0ff, 0xb8ff8a];
+  for (let s = 4; s < c.finish; s += low ? 8 : 4)
+    for (const side of [-1, 1]) {
+      const p = point(s, side * (HALF_WIDTH + 0.15), 0.75);
+      bulbs.ball(cols[Math.floor(s / 4) % cols.length], 0.16, 0, { x: p.x, y: p.y, z: p.z });
+    }
+  const bulbMesh = bulbs.build({ shadows: false, emissive: { 0xffe27a: 0xffc23a, 0xff8ac0: 0xff5fa2, 0x8ad0ff: 0x3f8cff, 0xb8ff8a: 0x5ad040 } });
+  scene.add(bulbMesh);
+  // Spotlights: tall towers with soft cones of light sweeping the sky.
+  const beams: Array<{ m: THREE.Mesh; phase: number }> = [];
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide });
+  const towers = new ModelBuilder();
+  for (let i = 0; i < (low ? 4 : 8); i++) {
+    const s = (i + 0.5) * (c.finish / (low ? 4 : 8));
+    const side = i % 2 ? 1 : -1;
+    const p = point(s, side * (HALF_WIDTH + 16));
+    towers.box(0x2a2a50, 1.2, 12, 1.2, { x: p.x, y: seaY + 6, z: p.z });
+    towers.box(0xffe27a, 1.8, 1, 1.8, { x: p.x, y: seaY + 12.4, z: p.z });
+    const cone = new THREE.ConeGeometry(4, 40, 12, 1, true);
+    cone.translate(0, -20, 0);
+    const m = new THREE.Mesh(cone, beamMat);
+    m.position.set(p.x, seaY + 12.8, p.z);
+    scene.add(m);
+    beams.push({ m, phase: r() * 6 });
+  }
+  scene.add(towers.build({ emissive: { 0xffe27a: 0xffd23f } }));
+  // Stars in the sky.
+  const n = low ? 160 : 420;
+  const pos = new Float32Array(n * 3);
+  const mid = point(c.finish / 2);
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2;
+    const up = 0.15 + r() * 0.85;
+    const d = 260;
+    pos[i * 3] = mid.x + Math.cos(a) * d * Math.cos(up);
+    pos[i * 3 + 1] = 20 + Math.sin(up) * d * 0.6;
+    pos[i * 3 + 2] = mid.z + Math.sin(a) * d * Math.cos(up);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: true, fog: false });
+  scene.add(new THREE.Points(g, starMat));
+  return (t) => {
+    for (const b of beams) b.m.rotation.set(Math.PI + Math.sin(t * 0.4 + b.phase) * 0.45, 0, Math.cos(t * 0.33 + b.phase) * 0.45);
+    starMat.opacity = 0.85 + Math.sin(t * 2) * 0.15;
+  };
 }

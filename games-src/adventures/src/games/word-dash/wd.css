@@ -219,6 +219,12 @@ body {
   font-size: 34px;
   line-height: 1;
 }
+.wd-door.long b {
+  font-size: 15px;
+  line-height: 1.25;
+  font-family: var(--wd-body);
+  font-weight: 700;
+}
 .wd-door small {
   font: 400 12px var(--wd-body);
   color: var(--wd-ink-soft);
@@ -589,6 +595,9 @@ body {
   .wd-door {
     font-size: 16px;
     padding: 8px 4px 6px;
+  }
+  .wd-door.long b {
+    font-size: 12px;
   }
   .wd-chip {
     padding: 6px 8px;

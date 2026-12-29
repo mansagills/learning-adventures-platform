@@ -8,9 +8,9 @@ import type { Crest } from './content';
  * so nothing is ever spent or lost.
  */
 
-export type Hat = 'none' | 'cap' | 'party' | 'crown' | 'bucket' | 'bow';
-export type Trail = 'none' | 'bubbles' | 'stars' | 'confetti' | 'sparkles';
-export type Dance = 'hop' | 'spin' | 'wave' | 'flip' | 'wiggle';
+export type Hat = 'none' | 'cap' | 'party' | 'crown' | 'bucket' | 'bow' | 'tophat';
+export type Trail = 'none' | 'bubbles' | 'stars' | 'confetti' | 'sparkles' | 'fireworks';
+export type Dance = 'hop' | 'spin' | 'wave' | 'flip' | 'wiggle' | 'bow';
 
 export type Slot = 'suit' | 'trim' | 'crest' | 'skin' | 'hat' | 'trail' | 'dance';
 
@@ -39,6 +39,8 @@ export const PIECES: Piece[] = [
   p('suit', 'red', 'Cherry', 0xe8453c, { points: 120 }),
   p('suit', 'navy', 'Midnight', 0x223a70, { stars: 4 }),
   p('suit', 'gold', 'Gold star', 0xe0b030, { stars: 6 }),
+  p('suit', 'snow', 'Snowcap', 0xe6f6ff, { stars: 8 }),
+  p('suit', 'starlight', 'Starlight', 0x4a3aa8, { stars: 12 }),
   // Trim colors (the belt, gloves and crest).
   p('trim', 'yellow', 'Lemon', 0xffd23f),
   p('trim', 'white', 'Cloud', 0xfffaf0),
@@ -54,6 +56,8 @@ export const PIECES: Piece[] = [
   p('crest', 'comma', 'Comma', 'comma', { points: 45 }),
   p('crest', 't', 'Letter T', 't', { stars: 1 }),
   p('crest', 'z', 'Letter Z', 'z', { stars: 5 }),
+  p('crest', 'apostrophe', 'Apostrophe', 'apostrophe', { stars: 7 }),
+  p('crest', 'c', 'Capital C', 'c', { stars: 9 }),
   // Skin tones: all open from the start.
   p('skin', '1', 'Skin 1', 0xf0c9a8),
   p('skin', '2', 'Skin 2', 0xd9a47a),
@@ -67,18 +71,21 @@ export const PIECES: Piece[] = [
   p('hat', 'bucket', 'Bucket hat', 'bucket', { stars: 2 }),
   p('hat', 'party', 'Party hat', 'party', { points: 150 }),
   p('hat', 'crown', 'Foam crown', 'crown', { stars: 6 }),
+  p('hat', 'tophat', 'Show top hat', 'tophat', { stars: 11 }),
   // Trails.
   p('trail', 'none', 'No trail', 'none'),
   p('trail', 'bubbles', 'Bubbles', 'bubbles', { points: 30 }),
   p('trail', 'stars', 'Stars', 'stars', { stars: 3 }),
   p('trail', 'confetti', 'Confetti', 'confetti', { points: 100 }),
   p('trail', 'sparkles', 'Sparkles', 'sparkles', { points: 200 }),
+  p('trail', 'fireworks', 'Fireworks', 'fireworks', { stars: 13 }),
   // Finish dances.
   p('dance', 'hop', 'Happy hop', 'hop'),
   p('dance', 'wave', 'Big wave', 'wave', { points: 10 }),
   p('dance', 'spin', 'Spin', 'spin', { stars: 1 }),
   p('dance', 'wiggle', 'Wiggle', 'wiggle', { points: 80 }),
   p('dance', 'flip', 'Flip', 'flip', { stars: 5 }),
+  p('dance', 'bow', 'Take a bow', 'bow', { stars: 10 }),
 ];
 
 export const SLOTS: Array<{ slot: Slot; name: string }> = [

@@ -150,8 +150,8 @@ describe('the wardrobe', () => {
       expect(p.slot).toBe(slot);
       expect(isOpen(p, 0, 0)).toBe(true);
     }
-    // Every piece can be opened in half 1 (6 stars) with enough races.
-    for (const p of PIECES) expect(isOpen(p, 6, 100000)).toBe(true);
+    // Every piece can be opened with all 13 stars and enough races.
+    for (const p of PIECES) expect(isOpen(p, 13, 100000)).toBe(true);
   });
 
   it('opens pieces with stars and points, and never lets a locked piece be worn', () => {
@@ -189,6 +189,20 @@ describe('levels and practice', () => {
     expect((parts[1] as HTMLElement).textContent).toBe('quick');
   });
 });
+
+/** Like a child at the keyboard: steer back to the middle of a wobble bridge (it tips you toward the edge). */
+let steering: string | null = null;
+function steerOnBridges(): void {
+  const race = window.__wd;
+  if (!race || race.finished) return;
+  const c = race.sim.course;
+  const onBridge = c.stretches.some((st) => st.kind === 'bridge' && race.s > st.from - 1 && race.s < st.to + 1);
+  const want = onBridge ? (race.x > 0.5 ? 'ArrowLeft' : race.x < -0.5 ? 'ArrowRight' : null) : null;
+  if (want === steering) return;
+  if (steering) window.dispatchEvent(new KeyboardEvent('keyup', { key: steering }));
+  if (want) window.dispatchEvent(new KeyboardEvent('keydown', { key: want }));
+  steering = want;
+}
 
 function tick(seconds: number, each?: () => void) {
   const dt = 1 / 30;
@@ -296,5 +310,70 @@ describe('the whole game', () => {
     expect(save.shows.runs).toBe(1);
     expect(save.coursesDone).toContain('homophone-hills');
     expect(save.shows.bestPlace).toBeGreaterThan(0);
+  });
+
+  it('plays the Big Show: three night races with every kind of gate, and its stars', { timeout: 90000 }, async () => {
+    const s = freshSave();
+    s.openingSeen = true;
+    s.showSeen = true;
+    s.bigSeen = true;
+    s.bigOpenSeen = true;
+    setGrade(s, 3);
+    s.coursesDone = [...COURSE_IDS];
+    localStorage.setItem('wordDash.save', JSON.stringify(s));
+    const { Game } = await import('../src/games/word-dash/game');
+    const host = document.createElement('div');
+    document.body.append(host);
+    new Game(host).start();
+    [...host.querySelectorAll('button')].find((b) => /continue/i.test(b.textContent ?? ''))!.click();
+    const big = host.querySelector('[data-id="big"]') as HTMLButtonElement;
+    expect(big.disabled).toBe(false);
+    big.click();
+    await new Promise((r) => setTimeout(r, 10));
+    const kinds = new Set<string>();
+    const titles = ['Capital Castle', 'Punctuation Peak', 'The Grand Stage'];
+    for (let n = 1; n <= 3; n++) {
+      expect(window.__wdGame!.mode).toBe('race');
+      const heading = host.querySelector('.wd-intro h2')?.textContent ?? '';
+      expect(heading).toContain('The Big Show');
+      expect(heading).toContain(titles[n - 1]);
+      const race = window.__wd!;
+      for (const g of race.sim.gates) kinds.add(g.item.kind);
+      race.start();
+      tick(3);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+      let last: number | null = null;
+      tick(170, () => {
+        steerOnBridges();
+        // Steering on a bridge lets go of a picked door, so pick it again once off the bridge.
+        if (steering) {
+          last = null;
+          return;
+        }
+        if (race.finished) return;
+        if (race.gate !== null && race.gate !== last && race.right !== null) {
+          last = race.gate;
+          race.pick(race.right);
+        }
+      });
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' }));
+      expect(race.finished, `race ${n} at s=${race.s.toFixed(1)} x=${race.x.toFixed(1)} t=${race.t.toFixed(1)} phase=${race.phase}`).toBe(true);
+      await new Promise((r) => setTimeout(r, 1500));
+      (host.querySelector('.wd-finish .wd-btn-main') as HTMLButtonElement).click();
+      const table = host.querySelector('.wd-show-table');
+      expect(table!.querySelector('h2')?.textContent).toContain('The Big Show');
+      (table!.querySelector('.wd-btn-main') as HTMLButtonElement).click();
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    // Every kind of gate came up in the three races.
+    expect(kinds.size).toBe(GATE_KINDS.length);
+    const save = window.__wdGame!.save;
+    expect(window.__wdGame!.mode === 'hub' || window.__wdGame!.mode === 'busy').toBe(true);
+    expect(save.big.runs).toBe(1);
+    expect(save.big.bestPlace).toBeGreaterThan(0);
+    // Every gate right the first time on the Grand Stage gives its star.
+    expect(save.big.gates).toBe(true);
+    // Big Show races give no course stars.
+    expect(save.stars['capital-castle']).toEqual({ top: false, gates: false });
   });
 });

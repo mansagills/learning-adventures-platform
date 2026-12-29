@@ -556,8 +556,8 @@ export const allGames: PlayableGame[] = [
     grades: '2–5',
     difficulty: 'medium',
     description:
-      'A reading race at Bounce Bay: run bouncy foam obstacle courses, and at every gate run through the door with the right spelling, word meaning or homophone. Nobody is knocked out, and careful readers win the show.',
-    skills: ['Spelling', 'Homophones', 'Word Meaning', 'Parts of Speech', 'Punctuation'],
+      'A reading race at Bounce Bay: run five bouncy foam obstacle courses, and at every gate run through the door with the right spelling, word, comma, apostrophe or capital letter. Nobody is knocked out, careful readers win the show, and the Big Show waits at night.',
+    skills: ['Spelling', 'Homophones', 'Word Meaning', 'Parts of Speech', 'Punctuation', 'Capitalization'],
     estimatedTime: '10–30 min',
     htmlPath: '/games/play/word-dash/index.html',
     // A placeholder card picture until the game is screenshotted with

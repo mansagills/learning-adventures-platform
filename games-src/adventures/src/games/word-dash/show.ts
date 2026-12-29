@@ -1,4 +1,4 @@
-import { GATE_BONUS, PLACE_POINTS, type CourseId } from './content';
+import { COURSE_IDS, GATE_BONUS, PLACE_POINTS, type CourseId } from './content';
 import type { DashResult, RunnerResult } from './race';
 import { totalStars, type DashSave } from './save';
 import type { GateItem } from './content';
@@ -35,6 +35,15 @@ export function addToShow(show: ShowState, course: CourseId, all: RunnerResult[]
   show.n++;
 }
 
+/** Record the end of a Big Show: its runs, best place and podium and win stars. */
+export function recordBigShow(s: DashSave, place: number): void {
+  s.big.runs++;
+  if (place === 1) s.big.wins++;
+  if (!s.big.bestPlace || place < s.big.bestPlace) s.big.bestPlace = place;
+  if (place <= 3) s.big.podium = true;
+  if (place === 1) s.big.win = true;
+}
+
 /** The show table: highest points first (ties go to the child, then by name). */
 export function showTable(show: ShowState): Array<{ id: string; name: string; points: number; player: boolean; place: number }> {
   return Object.entries(show.totals)
@@ -52,14 +61,21 @@ export interface RaceGain {
   pointsBefore: number;
 }
 
-/** Record a finished race in the save. */
-export function recordRace(s: DashSave, r: DashResult): RaceGain {
+/** Record a finished race in the save. A Big Show race (`big`) gives points but no course stars: the Big Show has its own three. */
+export function recordRace(s: DashSave, r: DashResult, big = false): RaceGain {
   const starsBefore = totalStars(s);
   const pointsBefore = s.points;
   if (r.practice) {
     // A practice lap clears every gate it brought back (each was passed, so each is right once now).
     s.missed = s.missed.filter((id) => !r.passed.some((g) => g.id === id));
     return { points: 0, newStars: 0, newCourse: false, starsBefore, pointsBefore };
+  }
+  if (big || !COURSE_IDS.includes(r.course)) {
+    if (r.course === 'grand-stage' && r.stars.gates) s.big.gates = true;
+    const points = racePoints(r.place, r.firstTry);
+    s.points += points;
+    addMissed(s, r.missed);
+    return { points, newStars: totalStars(s) - starsBefore, newCourse: false, starsBefore, pointsBefore };
   }
   const newCourse = !s.coursesDone.includes(r.course);
   if (newCourse) s.coursesDone.push(r.course);

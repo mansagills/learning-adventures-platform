@@ -6,7 +6,7 @@ import { settings, touchControlsVisible } from '../../kit/systems/settings';
 import { speak, stopSpeaking } from '../../kit/systems/speech';
 import { h } from '../../kit/ui/dom';
 import { portrait } from '../../kit/world/lowpoly/portrait';
-import { CAST, COURSE_WORDS, GATE_ASK, GATE_TITLE, LINES, MARK_NAMES, PLAYER_LOOK, RACERS, UI, ordinal, type CourseId, type GateItem, type GateKind, type Level, type RacerSpec } from './content';
+import { CAST, COURSE_WORDS, GATE_ASK, GATE_TITLE, LINES, LONG_KINDS, MARK_NAMES, PLAYER_LOOK, RACERS, UI, ordinal, type CourseId, type GateItem, type GateKind, type Level, type RacerSpec } from './content';
 import { newControls, readControls, stickFrom } from './controls';
 import { COURSES, doorCenter } from './course';
 import { iconEl } from './icons';
@@ -42,8 +42,12 @@ export interface DashOptions {
   /** A practice lap: these questions on the first gates, with no other racers. */
   items?: GateItem[];
   zipAim?: number;
-  /** Race `n` of a show of `of`. */
-  show?: { n: number; of: number };
+  /** Race `n` of a show of `of` (`big` for the Big Show). */
+  show?: { n: number; of: number; big?: boolean };
+  /** Change the course's gate types, in order (the Big Show mixes every kind). */
+  gateKinds?: GateKind[];
+  /** Race at night, with the show lights on. */
+  night?: boolean;
   /** Coach Rosa's line on the start card. */
   intro?: string;
   /** Leave out the "how to play" steps on the start card (after the first race). */
@@ -118,13 +122,14 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
     return seed / 4294967296;
   };
   const course = COURSES[opts.course ?? 'splash-start']();
+  if (opts.gateKinds) course.gates = course.gates.map((g, i) => ({ ...g, kind: opts.gateKinds![i % opts.gateKinds!.length] }));
   const practice = !!opts.items;
   const racers = practice ? [] : (opts.racers ?? RACERS);
   const sim = newSim(course, { level: opts.level, racers, rng, easy: opts.easy, items: opts.items, zipAim: opts.zipAim, recent: opts.recent });
   const look = opts.look ?? { ...PLAYER_LOOK, hat: 'none' as const, trail: 'none' as const, dance: 'hop' as const };
   const lp = new LowpolyRenderer(stage, { controls: 'none', lighting: opts.lighting, lowDetail: opts.low, fov: { wide: 58, tall: 74 }, shadowSize: 26 });
   lp.camera.far = 520;
-  const world = buildCourse(lp, course, sim.gates.map((g) => ({ kind: g.item.kind, doors: g.doors })), { low: opts.low });
+  const world = buildCourse(lp, course, sim.gates.map((g) => ({ kind: g.item.kind, doors: g.doors })), { low: opts.low, night: opts.night });
   const steady = !!opts.steady || settings.reducedMotion;
   const cam = new ChaseCam(lp.camera, course.graph, { behind: 6.2, height: 2.9, ahead: 7, steady });
   const listen = new AbortController();
@@ -200,7 +205,7 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
     doorBtns = g.doors.map((label, i) => {
       const b = h(
         'button',
-        { class: `wd-door${g.item.kind === 'endmark' ? ' mark' : ''}`, type: 'button', 'aria-label': `Door ${i + 1}: ${g.item.kind === 'endmark' ? MARK_NAMES[label] : label}` },
+        { class: `wd-door${g.item.kind === 'endmark' ? ' mark' : LONG_KINDS.includes(g.item.kind) ? ' long' : ''}`, type: 'button', 'aria-label': `Door ${i + 1}: ${g.item.kind === 'endmark' ? MARK_NAMES[label] : label}` },
         h('span', { class: 'wd-num' }, String(i + 1)),
         h('b', {}, label),
         g.item.kind === 'endmark' ? h('small', {}, MARK_NAMES[label]) : null,
@@ -309,7 +314,7 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
   // ── The start card and the countdown ──
   const go = h('button', { class: 'wd-btn wd-btn-main', type: 'button' }, iconEl('flag'), UI.start);
   const rosaLine = opts.intro ?? (practice ? LINES.practice : LINES.intro);
-  const heading = practice ? `${UI.practiceTitle} (${sim.gates.length} ${sim.gates.length === 1 ? 'gate' : 'gates'})` : opts.show ? `${course.title}: race ${opts.show.n} of ${opts.show.of}` : course.title;
+  const heading = practice ? `${UI.practiceTitle} (${sim.gates.length} ${sim.gates.length === 1 ? 'gate' : 'gates'})` : opts.show ? `${opts.show.big ? 'The Big Show, ' : ''}${course.title}: race ${opts.show.n} of ${opts.show.of}` : course.title;
   const zipHere = racers.some((r) => r.id === 'zip');
   const intro = h(
     'div',
@@ -521,7 +526,8 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
         else if (ev.kind === 'pad') {
           audio.hop(true, true);
           cam.shake(0.15);
-        } else if (ev.kind === 'land') audio.land();
+        } else if (ev.kind === 'boing') audio.hop(true, false);
+        else if (ev.kind === 'land') audio.land();
         else if (ev.kind === 'finish') {
           phase = 'finish';
           audio.levelUp();
@@ -619,7 +625,7 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
   let trailT = 0;
   const trailColors = [0xff5fa2, 0x3f8cff, 0x31c48d, 0xffd23f, 0x9b6bff];
   const trailGeo =
-    look.trail === 'bubbles' ? new THREE.SphereGeometry(0.12, 8, 6) : look.trail === 'stars' ? new THREE.OctahedronGeometry(0.13) : look.trail === 'confetti' ? new THREE.BoxGeometry(0.14, 0.03, 0.09) : new THREE.TetrahedronGeometry(0.09);
+    look.trail === 'bubbles' ? new THREE.SphereGeometry(0.12, 8, 6) : look.trail === 'stars' ? new THREE.OctahedronGeometry(0.13) : look.trail === 'confetti' ? new THREE.BoxGeometry(0.14, 0.03, 0.09) : look.trail === 'fireworks' ? new THREE.IcosahedronGeometry(0.1) : new THREE.TetrahedronGeometry(0.09);
   function trail(at: THREE.Vector3, run: { v: number; falling: boolean }, dt: number): void {
     if (look.trail === 'none') return;
     trailT -= dt;
@@ -637,7 +643,7 @@ export function startDash(stage: HTMLElement, ui: HTMLElement, opts: DashOptions
         }
       }
       bit.life = 0.7;
-      bit.vy = 0.6 + Math.random() * 0.6;
+      bit.vy = look.trail === 'fireworks' ? 1.6 + Math.random() * 1.4 : 0.6 + Math.random() * 0.6;
       bit.m.visible = true;
       bit.m.position.set(at.x + (Math.random() - 0.5) * 0.5, at.y + 0.3 + Math.random() * 0.6, at.z + (Math.random() - 0.5) * 0.5);
     }
