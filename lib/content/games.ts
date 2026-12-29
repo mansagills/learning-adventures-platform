@@ -549,6 +549,26 @@ export const allGames: PlayableGame[] = [
     flag: 'game-word-battler',
   },
   {
+    slug: 'word-dash',
+    title: 'Word Dash',
+    subject: 'english',
+    kind: 'game',
+    grades: '2–5',
+    difficulty: 'medium',
+    description:
+      'A reading race at Bounce Bay: run five bouncy foam obstacle courses, and at every gate run through the door with the right spelling, word, comma, apostrophe or capital letter. Nobody is knocked out, careful readers win the show, and the Big Show waits at night.',
+    skills: ['Spelling', 'Homophones', 'Word Meaning', 'Parts of Speech', 'Punctuation', 'Capitalization'],
+    estimatedTime: '10–30 min',
+    htmlPath: '/games/play/word-dash/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only word-dash`.
+    thumbnail: '/games/thumbnails/word-dash.jpg',
+    // The whole game, waiting for the team's QA (and the name may change
+    // before launch): hidden until this Vercel Flag is on. Delete this line
+    // to publish. See docs/GAME_FLAGS.md.
+    flag: 'game-word-dash',
+  },
+  {
     slug: 'story-island',
     title: 'Story Island',
     subject: 'english',
