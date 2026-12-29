@@ -408,6 +408,144 @@ body {
   color: var(--wood-dark);
 }
 
+/* Level picker, rank, jobs */
+.ttm-levels .ttm-choice b {
+  font: 600 17px var(--font-pixel);
+  color: var(--wood-dark);
+}
+.ttm-levels .ttm-locked {
+  opacity: 0.6;
+}
+.ttm-level-stars {
+  display: block;
+  margin-top: 2px;
+  color: var(--gold-dark) !important;
+  font-weight: 700 !important;
+}
+.ttm-rank {
+  display: inline-block;
+  margin: 6px 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+.ttm-jobs {
+  margin: 4px 0 0;
+  padding: 0 0 0 18px;
+  font-size: 13px;
+  color: var(--wood-dark);
+}
+.ttm-jobs:empty {
+  display: none;
+}
+
+/* Papers Glint swapped, and the unsigned rumor note */
+.ttm-swap-note {
+  margin: 0 0 8px;
+  color: #5a2aa0;
+  font-weight: 700;
+}
+.ttm-paper .ttm-fake {
+  background: linear-gradient(90deg, rgba(180, 138, 255, 0.35), rgba(240, 196, 90, 0.45), rgba(180, 138, 255, 0.35));
+  border-radius: 6px;
+  padding: 0 6px;
+  outline: 2px dashed #7a4ad0;
+}
+.ttm-tag-unsigned dd {
+  color: var(--ttm-mismatch);
+  font-weight: 700;
+}
+.ttm-paper-rumor {
+  font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+  transform: rotate(-1.5deg);
+}
+
+/* The map in the Case Book */
+.ttm-map {
+  position: relative;
+  aspect-ratio: 40 / 14;
+  min-height: 150px;
+  margin: 4px 0 10px;
+  border-radius: 12px;
+  background: linear-gradient(#e9e1d0 0 22%, #f1f5f9 22% 34%, #b9c0c8 34% 66%, #f1f5f9 66% 78%, #e9e1d0 78% 100%);
+  border: 2px solid var(--paper-3);
+  overflow: hidden;
+}
+.ttm-map-name {
+  position: absolute;
+  left: 8px;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.ttm-map-name.ttm-n {
+  bottom: 4px;
+}
+.ttm-map-name.ttm-s {
+  top: 4px;
+}
+.ttm-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(15, 20, 40, 0.4);
+}
+.ttm-pin i {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 10px var(--font-body);
+  font-style: normal;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.ttm-pin.met {
+  background: var(--ttm-match);
+}
+.ttm-pin.unmet {
+  background: var(--ttm-silent);
+}
+.ttm-pin.paper {
+  border-radius: 3px;
+  background: #fff;
+  border-color: var(--ink-soft);
+}
+.ttm-pin.paper.read {
+  background: var(--gold);
+}
+.ttm-pin.paper.swapped {
+  background: #b48aff;
+}
+.ttm-pin.you {
+  width: 18px;
+  height: 18px;
+  background: #ef7d22;
+}
+
+/* Glint's nest and the true-story pages */
+.ttm-nest-card {
+  border-color: var(--gold);
+  background: #fff8e2;
+}
+.ttm-story h3 {
+  margin: 0 0 8px;
+  font: 600 22px var(--font-pixel);
+  color: var(--wood-dark);
+}
+.ttm-story p {
+  font-size: 1.08em;
+  line-height: 1.5;
+}
+.ttm-story-modal .ttm-row .ttm-by {
+  margin-left: auto;
+  align-self: center;
+}
+
 @media (max-width: 560px) {
   .ttm-tool kbd {
     display: none;
@@ -429,5 +567,18 @@ body {
   }
   .ttm-date b {
     font-size: 16px;
+  }
+  .ttm-date span,
+  .ttm-count {
+    font-size: 12px;
+  }
+  .ttm-jobs {
+    font-size: 12px;
+  }
+  .ttm-map {
+    min-height: 120px;
+  }
+  .ttm-pin i {
+    font-size: 9px;
   }
 }

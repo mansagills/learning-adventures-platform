@@ -4,11 +4,12 @@ import { settings } from '../../kit/systems/settings';
 import { mat } from '../../kit/world/lowpoly/shapes';
 import { h } from '../../kit/ui/dom';
 import { CAST } from './cast';
-import { building, C, figure, lamp, magpie, newsstand, paperSheet, PEOPLE_LOOKS, riftSeam, sign, snowHeap, stride, type Figure, type Magpie } from './models';
+import { building, C, figure, lamp, lostBook, magpie, newsstand, paperHalo, paperSheet, PEOPLE_LOOKS, programs, riftSeam, sign, snowHeap, stride, type Figure, type Magpie } from './models';
 
 /**
- * The 3D street of the Harlem test slice: one block of Lenox Avenue near
- * 135th Street on a snowy February afternoon. The lead detective walks it,
+ * The 3D street of the Harlem case: one block of Lenox Avenue near 135th
+ * Street on a snowy February afternoon (late afternoon at level 2, evening
+ * at level 3). The lead detective walks it,
  * with the other two following (cast.ts says who they are); the camera follows from behind and above.
  *
  * Controls: WASD or the arrow keys walk (relative to the camera), Q and E
@@ -30,8 +31,36 @@ export const WINTER: Lighting = {
   sunElevation: 30,
 };
 
+/** Late afternoon (level 2): the sun is low and gold. */
+export const DUSK: Lighting = {
+  sky: 0xe3c7b0,
+  fog: 0xd9c8bc,
+  sun: 0xffc48a,
+  sunIntensity: 1.8,
+  hemiSky: 0xe6d2c4,
+  hemiGround: 0x8a8090,
+  hemiIntensity: 1.2,
+  sunAzimuth: 235,
+  sunElevation: 14,
+};
+
+/** Evening (level 3): a navy sky, lamplight and lit windows. */
+export const EVENING: Lighting = {
+  sky: 0x2a3550,
+  fog: 0x3a4560,
+  sun: 0x9fb0e0,
+  sunIntensity: 0.9,
+  hemiSky: 0x6a7aa8,
+  hemiGround: 0x3a3a48,
+  hemiIntensity: 1.0,
+  sunAzimuth: 120,
+  sunElevation: 35,
+};
+
+export const LIGHT_FOR_LEVEL: Record<number, Lighting> = { 1: WINTER, 2: DUSK, 3: EVENING };
+
 export interface Spot {
-  kind: 'person' | 'source';
+  kind: 'person' | 'source' | 'item';
   id: string;
   /** Where the spot is on the ground. */
   pos: THREE.Vector3;
@@ -55,15 +84,25 @@ export const PLACES = {
     banks: { x: -9.9, z: 5.15, face: Math.PI },
     whitfield: { x: -5.6, z: 5.3, face: Math.PI },
     ortiz: { x: -7.4, z: -5.3, face: 0 },
-    pearl: { x: 3.4, z: -4.7, face: 0.4 },
+    ruby: { x: 3.9, z: -4.6, face: 0.5 },
+    pearl: { x: -0.8, z: -4.7, face: 0.2 },
     silas: { x: 11.6, z: 5.0, face: Math.PI - 0.3 },
+    tate: { x: 13.6, z: -4.7, face: -0.3 },
   } as Record<string, { x: number; z: number; face: number }>,
+  /** Helper-job items lying on the street. */
+  items: {
+    'book-1': { x: -14.2, z: -4.3, color: 0x8a3a2a },
+    'book-2': { x: 1.6, z: 4.4, color: 0x2f5fa8 },
+    'book-3': { x: 16.4, z: -4.2, color: 0x3c8d4a },
+    programs: { x: 6.9, z: -3.9, color: C.paper },
+  } as Record<string, { x: number; z: number; color: number }>,
   sources: {
     letter: { x: -8.85, y: 1.48, z: 6.36, face: Math.PI, w: 0.55, h: 0.7, color: C.paper },
     poster: { x: -7.95, y: 1.48, z: 6.36, face: Math.PI, w: 0.6, h: 0.8, color: 0xf2d68a },
     calendar: { x: -3.15, y: 1.3, z: 6.3, face: Math.PI, w: 0.5, h: 0.6, color: 0xf7f2e4 },
     book: { x: 7.85, y: 1.15, z: 6.3, face: Math.PI, w: 0.4, h: 0.5, color: 0x3a5a8a },
     flyer: { x: -10.55, y: 1.45, z: -6.32, face: 0, w: 0.5, h: 0.65, color: C.paper },
+    rumor: { x: -6.0, y: 1.45, z: 6.36, face: Math.PI, w: 0.42, h: 0.5, color: 0xe8e0c8 },
   } as Record<string, { x: number; y: number; z: number; face: number; w: number; h: number; color: number }>,
 };
 
@@ -71,7 +110,7 @@ export const PLACES = {
 export const BOUNDS = { x0: -19.5, x1: 19.5, z0: -5.9, z1: 5.9 };
 
 /** Round things in the way (lamps, the newsstand), as circles on the ground. */
-const BLOCKERS: Array<{ x: number; z: number; r: number }> = [];
+const BLOCKERS: Array<{ x: number; z: number; r: number; person?: boolean }> = [];
 
 /** Keep a point inside the street and out of the lamps and the newsstand. */
 export function clampToStreet(p: { x: number; z: number }): { x: number; z: number } {
@@ -110,6 +149,14 @@ export class Street {
   private seam: THREE.Mesh | null = null;
   private glint: Magpie | null = null;
   private glintT = -1;
+  private readonly papers = new Map<string, THREE.Mesh>();
+  private readonly halos = new Map<string, THREE.Mesh>();
+  private readonly items = new Map<string, THREE.Group>();
+  private readonly lit: THREE.Object3D[] = [];
+  private glowing = new Set<string>();
+  private shimmering = new Set<string>();
+  /** The spots in play at this level (people, papers and items not in play are hidden). */
+  private active = new Set<string>();
   /** While true (a talk or a dialog is open), the detectives stand still. */
   paused = true;
 
@@ -191,7 +238,7 @@ export class Street {
       ['library', -8, 11],
       ['brownstone', 0, 5],
       ['brick', 6, 7],
-      ['brownstone', 12.5, 6],
+      ['bakery', 12.5, 6],
       ['brick', 18.5, 6],
       ['brownstone', 24, 5],
     ];
@@ -206,6 +253,7 @@ export class Street {
       ['WHITFIELD BARBER SHOP', -4, 2.95, 7.0, Math.PI, '#1f4a6a', '#f6f1e8'],
       ['BOOKS', 7, 2.95, 7.0, Math.PI, '#6a2a2a', '#f3d27a'],
       ['THE NEW YORK PUBLIC LIBRARY', -8, 2.95, -6.18, 0, '#d9ceb8', '#3a2a1e'],
+      ['BAKERY', 12.5, 2.95, -6.0, 0, '#7a4a2a', '#f6e1c4'],
     ];
     for (const [text, x, y, z, ry, bg, fg] of signs) {
       const m = sign(text, { w: text.length > 12 ? 4.4 : 2.4, h: 0.5, bg, fg });
@@ -246,6 +294,12 @@ export class Street {
       sheet.rotation.y = p.face;
       sheet.name = `source-${id}`;
       scene.add(sheet);
+      this.papers.set(id, sheet);
+      const halo = paperHalo(p.w, p.h);
+      halo.position.set(p.x, p.y, p.z + (p.face === 0 ? -0.01 : 0.01));
+      halo.rotation.y = p.face;
+      scene.add(halo);
+      this.halos.set(id, halo);
       const ground = new THREE.Vector3(p.x, 0, p.z + (p.face === 0 ? 0.9 : -0.9));
       this.addSpot({ kind: 'source', id, pos: ground, label: id }, new THREE.Vector3(p.x, p.y, p.z), 0.6, p.h + 0.4);
     }
@@ -256,9 +310,21 @@ export class Street {
       f.group.rotation.y = p.face;
       scene.add(f.group);
       this.figures.set(id, f);
-      BLOCKERS.push({ x: p.x, z: p.z, r: 0.55 });
       this.addSpot({ kind: 'person', id, pos: new THREE.Vector3(p.x, 0, p.z), label: id }, new THREE.Vector3(p.x, 0.75, p.z), 0.45, 1.5);
     }
+    // Helper-job items in the snow.
+    for (const [id, p] of Object.entries(PLACES.items)) {
+      const g = id.startsWith('book') ? lostBook(p.color) : programs();
+      g.position.set(p.x, 0.12, p.z);
+      g.visible = false;
+      scene.add(g);
+      this.items.set(id, g);
+      this.addSpot({ kind: 'item', id, pos: new THREE.Vector3(p.x, 0, p.z), label: id }, new THREE.Vector3(p.x, 0.2, p.z), 0.45, 0.6);
+    }
+    // Lamps and windows that glow brighter in the evening.
+    scene.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && o.material.emissiveIntensity !== undefined && o.material.emissive.getHex() !== 0) this.lit.push(o);
+    });
     // Falling snow.
     const n = 700;
     const pos = new Float32Array(n * 3);
@@ -476,7 +542,7 @@ export class Street {
     let best: Spot | null = null;
     let bestD = 1.7;
     for (const s of this.spots) {
-      if (s.kind === 'person' && !this.figures.get(s.id)?.group.visible) continue;
+      if (!this.isActive(s)) continue;
       const d = Math.hypot(s.pos.x - p.x, s.pos.z - p.z);
       if (d < bestD) {
         best = s;
@@ -489,6 +555,7 @@ export class Street {
     }
     // People turn to look at the detectives when they come close.
     for (const [id, f] of this.figures) {
+      if (!f.group.visible) continue;
       const home = PLACES.people[id];
       const d = Math.hypot(home.x - p.x, home.z - p.z);
       const want = d < 3 ? Math.atan2(p.x - home.x, p.z - home.z) : home.face;
@@ -511,6 +578,19 @@ export class Street {
       m.opacity = 0.55 + Math.sin(t * 3) * 0.25;
     }
     if (this.glint && this.glintT >= 0) this.animateGlint(dt, t);
+    for (const [id, halo] of this.halos) {
+      const m = halo.material as THREE.MeshBasicMaterial;
+      if (this.shimmering.has(id)) {
+        halo.visible = true;
+        m.color.setHex(Math.sin(t * 9) > 0 ? 0xb48aff : C.gold);
+        m.opacity = settings.reducedMotion ? 0.7 : 0.45 + Math.sin(t * 7) * 0.3;
+      } else if (this.glowing.has(id)) {
+        halo.visible = true;
+        m.color.setHex(C.gold);
+        m.opacity = settings.reducedMotion ? 0.55 : 0.35 + Math.sin(t * 2.5) * 0.2;
+      } else halo.visible = false;
+    }
+    for (const [, g] of this.items) if (g.visible && !settings.reducedMotion) g.rotation.y += dt * 0.6;
     this.placeCamera(false, dt);
     this.updateChips();
   }
@@ -540,15 +620,15 @@ export class Street {
     for (const s of this.spots) {
       const chip = this.chips.get(`${s.kind}:${s.id}`)!;
       const info = this.hooks.chip(s);
-      const fig = s.kind === 'person' ? this.figures.get(s.id) : null;
-      const visible = info.text && (!fig || fig.group.visible);
+      const visible = info.text && this.isActive(s) && (s.kind !== 'person' || this.figures.get(s.id)?.group.visible);
       const dist = Math.hypot(s.pos.x - p.x, s.pos.z - p.z);
       if (!visible || dist > 16) {
         chip.hidden = true;
         continue;
       }
       const src = PLACES.sources[s.id];
-      const at = s.kind === 'person' ? new THREE.Vector3(s.pos.x, 1.72, s.pos.z) : new THREE.Vector3(src.x, src.y + src.h / 2 + 0.35, src.z);
+      const at =
+        s.kind === 'person' ? new THREE.Vector3(s.pos.x, 1.72, s.pos.z) : s.kind === 'item' ? new THREE.Vector3(s.pos.x, 0.75, s.pos.z) : new THREE.Vector3(src.x, src.y + src.h / 2 + 0.35, src.z);
       const sp = this.lp.toScreen(at);
       if (!sp.visible) {
         chip.hidden = true;
@@ -563,6 +643,75 @@ export class Street {
       }
       chip.style.transform = `translate(${Math.round(sp.x)}px, ${Math.round(sp.y)}px) translate(-50%, -100%)`;
     }
+  }
+
+  private isActive(s: Spot): boolean {
+    return this.active.has(`${s.kind}:${s.id}`);
+  }
+
+  /**
+   * Set the street up for a level: who is out, which papers are pinned up,
+   * and the time of day. Everyone not in the level is hidden.
+   */
+  setLevel(n: number, people: string[], sources: string[]): void {
+    this.active.clear();
+    for (const [id, f] of this.figures) {
+      const on = people.includes(id);
+      f.group.visible = on;
+      if (on) {
+        this.active.add(`person:${id}`);
+        const home = PLACES.people[id];
+        f.group.position.set(home.x, 0.12, home.z);
+        f.group.rotation.y = home.face;
+      }
+    }
+    for (const [id, paper] of this.papers) {
+      const on = sources.includes(id);
+      paper.visible = on;
+      if (on) this.active.add(`source:${id}`);
+    }
+    for (const [, g] of this.items) g.visible = false;
+    BLOCKERS.splice(0, BLOCKERS.length, ...BLOCKERS.filter((b) => !b.person));
+    for (const id of people) {
+      const home = PLACES.people[id];
+      BLOCKERS.push({ x: home.x, z: home.z, r: 0.55, person: true });
+    }
+    this.glowing.clear();
+    this.shimmering.clear();
+    const light = LIGHT_FOR_LEVEL[n] ?? WINTER;
+    this.lp.setLighting(light);
+    this.lp.scene.fog = new THREE.Fog(light.fog, 22, 60);
+    const evening = light === EVENING;
+    for (const o of this.lit) {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+      if (m.userData.baseEmissive === undefined) m.userData.baseEmissive = m.emissiveIntensity;
+      m.emissiveIntensity = (m.userData.baseEmissive as number) * (evening ? 2.4 : 1);
+    }
+    const s = PLACES.start;
+    this.player.group.position.set(s.x, 0, s.z);
+    this.followers.forEach((f, i) => f.group.position.set(s.x + 1 + i * 0.6, 0, s.z + (i ? -0.7 : 0.7)));
+    this.yaw = 90;
+    this.placeCamera(true);
+  }
+
+  /** Show or hide helper-job items lying on the street. */
+  setItems(ids: string[]): void {
+    for (const [id, g] of this.items) {
+      const on = ids.includes(id);
+      g.visible = on;
+      if (on) this.active.add(`item:${id}`);
+      else this.active.delete(`item:${id}`);
+    }
+  }
+
+  /** Papers that glow because a saved fact can be checked there (level 1). */
+  setGlow(ids: string[]): void {
+    this.glowing = new Set(ids);
+  }
+
+  /** Papers that shimmer because Glint swapped a line on them. */
+  setShimmer(ids: string[]): void {
+    this.shimmering = new Set(ids);
   }
 
   /** Glint's reveal: the visitor's shimmer pops and a magpie flaps up where they stood. */

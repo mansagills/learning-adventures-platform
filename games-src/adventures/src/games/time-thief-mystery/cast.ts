@@ -108,6 +108,17 @@ export const CAST_LINES = {
     truthWho: 'guide' as CastRole,
     truthText: (truth: string) => `The true fact: ${truth}`,
   },
+  /** Back on campus after the case. */
+  home: [
+    { who: 'keeper', text: 'The board in the hall stopped changing. It says the true fact now.' },
+    { who: 'looker', text: 'And there is no feather under it this time.' },
+    { who: 'guide', text: 'Well done, detectives. You did not guess. You read the clues, and you checked them.' },
+  ] as CastLine[],
+  /** When a level opens for the first time. */
+  levelIntro: {
+    2: { who: 'guide', text: 'This time the whole street is out, and Glint is bolder. Listen for a chime: it means Glint changed a paper.' },
+    3: { who: 'guide', text: 'Careful now. A rumor is going around town. When lots of people say something, check it anyway.' },
+  } as Record<number, CastLine>,
   /** For the grown-ups page. */
   credits: `${CAST.lead.name}, ${CAST.looker.name}, ${CAST.keeper.name} and ${CAST.guide.name} are from the Learning Adventures stories.`,
 };

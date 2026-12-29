@@ -192,10 +192,12 @@ export function stride(f: Figure, t: number, amount: number): void {
   if (f.arms[1].rotation.x > -0.5) f.arms[1].rotation.x = a * 0.8;
 }
 
-const SKIN = { banks: 0x6e4630, whitfield: 0x4e3020, ortiz: 0xa8754e, pearl: 0x9a6844, silas: 0x5e3c28 };
+const SKIN = { ruby: 0x5e3a26, tate: 0x8a5a3a, banks: 0x6e4630, whitfield: 0x4e3020, ortiz: 0xa8754e, pearl: 0x9a6844, silas: 0x5e3c28 };
 
 /** The people of the street (made up for the game). */
 export const PEOPLE_LOOKS: Record<string, PersonLook> = {
+  ruby: { skin: SKIN.ruby, coat: 0x3a6aa8, pants: 0x2a2228, hat: 'knit', hatColor: 0xc23b2e, hair: 'puffs', skirt: true, prop: 'papers', scarf: 0xf2c232, scale: 0.82 },
+  tate: { skin: SKIN.tate, coat: 0x8a2a3a, pants: 0x2a2228, hat: 'cloche', hatColor: 0x4a1a24, hair: 'bun', skirt: true, prop: 'none', scarf: 0xe8d8b0, glasses: 0x2a2a30 },
   banks: { skin: SKIN.banks, coat: 0x6a2d5c, pants: 0x2a2228, hat: 'cloche', hatColor: 0x3a2a40, hair: 'bun', skirt: true, prop: 'books' },
   whitfield: { skin: SKIN.whitfield, coat: 0xf0ece2, pants: 0x2b2b33, hat: 'none', hair: 'short', hairColor: 0x9a9690, prop: 'comb' },
   ortiz: { skin: SKIN.ortiz, coat: 0x6b4a32, pants: 0x3a3a40, hat: 'cap', hatColor: 0x4a3a2c, hair: 'short', prop: 'papers', scarf: 0xa83232 },
@@ -290,7 +292,7 @@ function windows(b: ModelBuilder, x0: number, x1: number, floors: number[], cols
  * One building. It is built facing +z (toward the street) with its front at
  * z = 0; the street code turns and places it.
  */
-export function building(kind: 'brownstone' | 'brick' | 'school' | 'barber' | 'bookshop' | 'library', width: number, seed: number): THREE.Group {
+export function building(kind: 'brownstone' | 'brick' | 'school' | 'barber' | 'bookshop' | 'bakery' | 'library', width: number, seed: number): THREE.Group {
   const b = new ModelBuilder();
   const g = new THREE.Group();
   const depth = 5;
@@ -326,19 +328,20 @@ export function building(kind: 'brownstone' | 'brick' | 'school' | 'barber' | 'b
     b.box(0x5a3a24, 1.9, 1.25, 0.08, { x: -2.6, y: 0.75, z: 0.06 });
     b.box(0xb98a5a, 1.75, 1.1, 0.04, { x: -2.6, y: 0.82, z: 0.11 });
   }
-  if (kind === 'barber' || kind === 'bookshop') {
+  if (kind === 'barber' || kind === 'bookshop' || kind === 'bakery') {
     const h = 4.6;
-    const body = kind === 'barber' ? C.brick : C.brownstone;
+    const body = kind === 'barber' ? C.brick : kind === 'bakery' ? C.brickDark : C.brownstone;
     b.box(body, width, h, depth, { z: -depth / 2 });
     b.box(C.trim, width + 0.2, 0.3, 0.4, { y: h, z: -0.1 });
     b.box(C.snow, width + 0.2, 0.12, depth, { y: h + 0.3, z: -depth / 2 });
     windows(b, -width / 2 + 0.2, width / 2 - 0.2, [3.0], 2, 0, seed);
     // Shop front: a big lit window, a door and an awning.
-    const front = kind === 'barber' ? 0x1f4a6a : 0x6a2a2a;
+    const front = kind === 'barber' ? 0x1f4a6a : kind === 'bakery' ? 0x7a4a2a : 0x6a2a2a;
     b.box(front, width - 0.2, 2.3, 0.12, { y: 0, z: 0.05 });
     b.box(C.lit, width * 0.5, 1.4, 0.06, { x: -width * 0.17, y: 0.55, z: 0.13 });
     b.box(C.door, 0.75, 1.9, 0.06, { x: width * 0.3, y: 0.05, z: 0.13 });
-    b.box(kind === 'barber' ? C.white : 0xd9b24a, width - 0.1, 0.08, 0.9, { y: 2.45, z: 0.45, rx: 0.25 });
+    b.box(kind === 'barber' ? C.white : kind === 'bakery' ? 0xe8a0a8 : 0xd9b24a, width - 0.1, 0.08, 0.9, { y: 2.45, z: 0.45, rx: 0.25 });
+    if (kind === 'bakery') for (let i = 0; i < 4; i++) b.ball(i % 2 ? 0xd9a05a : 0xb87a3a, 0.12, 1, { x: -width * 0.32 + i * 0.32, y: 0.95, z: 0.2 });
     b.box(C.snow, width - 0.1, 0.05, 0.9, { y: 2.53, z: 0.45, rx: 0.25 });
     if (kind === 'barber') {
       // The striped barber pole.
@@ -392,6 +395,32 @@ export function newsstand(): THREE.Group {
     .box(C.snow, 2.0, 0.05, 1.1, { y: 2.38, z: -0.1, rx: -0.2 })
     .build();
   return shadowed(g);
+}
+
+/** A library book lying in the snow (a helper-job item). */
+export function lostBook(color: number): THREE.Group {
+  const g = new ModelBuilder()
+    .box(color, 0.36, 0.08, 0.26, { y: 0.04, ry: 0.4 })
+    .box(C.paper, 0.32, 0.06, 0.22, { y: 0.045, x: 0.02, ry: 0.4 })
+    .build();
+  return shadowed(g);
+}
+
+/** A bundle of class programs, tied with string (a helper-job item). */
+export function programs(): THREE.Group {
+  const g = new ModelBuilder()
+    .box(C.paper, 0.4, 0.14, 0.3, { y: 0.07 })
+    .box(0xa83232, 0.42, 0.02, 0.03, { y: 0.15 })
+    .box(0xa83232, 0.03, 0.02, 0.32, { y: 0.15 })
+    .build();
+  return shadowed(g);
+}
+
+/** A glow behind a paper: gold when a fact can be checked there, shimmering when Glint swapped a line. */
+export function paperHalo(w: number, hgt: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.34, hgt + 0.34), new THREE.MeshBasicMaterial({ color: C.gold, transparent: true, opacity: 0, depthWrite: false }));
+  m.visible = false;
+  return m;
 }
 
 /** A soft heap of snow. */

@@ -1,7 +1,8 @@
-// Plays the Time Thief Mystery Harlem slice in a real browser: the title,
-// the opening, talking and saving facts, reading every source, Truth Lens
-// checks (match, mismatch, silent), a wrong Town Huddle, the right one,
-// Glint's reveal and the end card, then a phone-sized window.
+// Plays level 1 of Time Thief Mystery in a real browser: the title, the
+// opening, talking and saving facts, reading every paper, Truth Lens checks
+// (match, mismatch, silent), a wrong Town Huddle, the right one, Glint's
+// reveal, the trip home and the end card, then a phone-sized window.
+// The whole case, all three levels, is played in jsdom by tests/ttm-play.test.ts.
 // Needs `npx vite --port 5179` (or a preview) running. CHROMIUM=<path> to pick a browser.
 import { chromium } from 'playwright-core';
 
@@ -31,10 +32,11 @@ async function run(viewport, label) {
   await page.getByRole('button', { name: /Start a new game|New game/ }).click();
   // Click through the opening talk.
   const talkThrough = async () => {
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 80; i++) {
       const mode = await page.evaluate(() => window.__ttmGame.mode);
       const choices = page.locator('.dialogue .choices button:not([disabled])');
       if ((await choices.count()) > 0) {
+        // Save every fact, and say yes to helper jobs.
         await choices.first().click();
         continue;
       }
@@ -45,20 +47,20 @@ async function run(viewport, label) {
   };
   await talkThrough();
   ok((await page.evaluate(() => window.__ttmGame.mode)) === 'play', `${label}: playing after the opening`);
-  for (const id of ['banks', 'whitfield', 'ortiz', 'pearl', 'silas']) {
+  for (const id of ['banks', 'whitfield', 'ruby', 'pearl', 'silas']) {
     await page.evaluate((x) => window.__ttmGame.visit(x), id);
     await talkThrough();
   }
   const save = await page.evaluate(() => window.__ttmGame.save);
   ok(save.talked.length === 5, `${label}: talked to all five people`);
   ok(save.saved.includes('feb-x'), `${label}: saved the changed fact`);
-  for (const id of ['letter', 'poster', 'calendar', 'flyer', 'book']) {
+  for (const id of ['letter', 'poster', 'calendar']) {
     await page.evaluate((x) => window.__ttmGame.visit(x), id);
     await page.waitForSelector('.ttm-modal');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(80);
   }
-  ok((await page.evaluate(() => window.__ttmGame.save.read.length)) === 5, `${label}: read all five sources`);
+  ok((await page.evaluate(() => window.__ttmGame.save.read.length)) === 3, `${label}: read all three papers`);
   // Truth Lens from the Case Book: the changed fact against the letter.
   await page.keyboard.press('b');
   await page.waitForSelector('.ttm-book');
