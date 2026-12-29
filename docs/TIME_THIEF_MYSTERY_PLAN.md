@@ -1,6 +1,6 @@
 # Time Thief Mystery (History): plan and test slice
 
-**Status: PLAN APPROVED (2026-12-26, the owner: "Build the Harlem slice", with Claude's picks on all eight choices). Harlem test slice BUILT on a draft PR, hidden behind the Vercel Flag `game-time-thief-mystery`. Not merged.**
+**Status: COMPLETED ✅ behind its flag (2026-12-29).** The plan was approved on 2026-12-26 (the owner: "Build the Harlem slice", with Claude's picks on all eight choices). On 2026-12-29 the owner said to build the full game with automated tests only (no manual play-testing), and to merge it behind the Vercel Flag `game-time-thief-mystery` when done, for the owner's team to QA. Case 1 (both halves) is built and merged in PR #298, still hidden until the flag is on.
 
 The full plan, with its sources, is the Claude Doc "Time Thief Mystery: game plan" (https://claude.ai/artifact/AYKJGNbd3c8z9svXCaYXQG). This file keeps the parts the code depends on.
 
@@ -26,6 +26,22 @@ One block of the street in the snow: the School Hall, Whitfield's barbershop, th
 
 **Code:** `games-src/adventures/src/games/time-thief-mystery/` (`case.ts` the rules, pure functions; `content.ts` the case; `models.ts` the low-poly models; `scene.ts` the street, walking and the follow camera; `game.ts` the screens; `save.ts`; `guide.ts` the grown-ups page; `music.ts`; `ttm.css`). Entry `games-src/adventures/time-thief-mystery/index.html`, built to `public/games/play/time-thief-mystery/`. Unit tests in `games-src/adventures/tests/ttm.test.ts`. Listed in `lib/content/games.ts` behind `flag: 'game-time-thief-mystery'` with a placeholder card picture.
 
-**Controls:** WASD or arrows walk (relative to the camera), Q and E or a drag turn the camera, a tap or click walks there, a tap on a person or paper walks there and talks or reads, Space talks or reads, B the Case Book, K the people page (listen back), H the Town Huddle, ? a hint, O settings.
+**Controls:** WASD or arrows walk (relative to the camera), Q and E or a drag turn the camera, a tap or click walks there, a tap on a person, paper or job item walks there and talks, reads or picks it up, Space does the same for what is in reach, B the Case Book, K the people page (listen back), M the map, H the Town Huddle, ? a hint, O settings.
 
-**Next, after the owner plays it:** half 1 (the whole street with all seven people and level 1), then half 2 (levels 2 and 3, Glint's swaps, the rumor note, the true-story page in full).
+## The full case (built 2026-12-29)
+
+**Half 1:** the whole street with all seven people: Ruby Holt (12, sells papers at the newsstand) and a third visitor, Mrs. June Tate (red coat, by the new bakery), join the five from the slice. Helper jobs: Mr. Ortiz's three library books in the snow, Ruby's newspaper for Mr. Whitfield, Mrs. Banks's class programs at the newsstand; each earns a tip that points to a good source. The Case Book gets a Map tab (everyone met, every paper read, where you are) and Glint's nest (every true fact won back). Detective ranks (Rift Rookie, Fact Finder, Source Sleuth, Time Detective), the trip back to campus after the reveal, a level picker, and saving format 2 (older saves are upgraded).
+
+**Half 2:** levels 2 and 3, Glint's swaps, the rumor note, the true-story pages in full, and the grown-ups page.
+
+| Level | People | Papers | What's new |
+| --- | --- | --- | --- |
+| 1: First clues | Banks, Whitfield, Ruby, Pearl, Silas | letter, poster, calendar | Papers glow when a saved fact can be checked there. Changed facts: the shortest month (first play), Douglass's day. |
+| 2: The whole street (late afternoon) | all seven | all five | A true fact no paper talks about (Schomburg was born in Puerto Rico), so gray is not proof. Glint swaps a line on a paper (first after 75 seconds of play, then every 120, at most 2); kids fix it with a saved fact the paper should agree with. Swaps never touch the paper that proves the changed fact. All five changed facts (the new one: when the Association started). |
+| 3: The rumor (evening) | all seven | all five plus an unsigned note on the barbershop wall | The note repeats Glint's changed fact; its tag says nobody knows who wrote it, and the Huddle refuses it as proof. The other two visitors repeat the rumor and say who told them. |
+
+Each level opens after the one before is solved, and can be replayed with a new changed fact. After the reveal comes the trip home, the end card (stars, rank, the true fact, questions) and six true-story pages (Woodson; the first week; why February; Harlem in 1926 with the library, Schomburg and *The Weary Blues*; from a week to a month in 1976; how a history detective works).
+
+**Code:** levels, the rumor note and swaps are rules in `case.ts` (`LevelDef`, `check` with the setup for the rumor note, `swappable`, `canFix`, `linesOf`, `glowing`, `rankFor`); the case, jobs and true-story pages in `content.ts`; the street's per-level people, papers, lighting, glow and shimmer in `scene.ts` (`setLevel`, `setGlow`, `setShimmer`, `setItems`). **Tests:** `tests/ttm.test.ts` (rules: every setup at every level solvable, the rumor note, swaps, saves) and `tests/ttm-play.test.ts`, which plays all three levels start to finish in jsdom with the 3D renderer stubbed out. `scripts/e2e-time-thief-mystery.mjs` plays level 1 in a real browser where one is available; it has not been run yet (no browser in Claude's workspace). The card picture is still a placeholder (`npm run thumbnails -- --only time-thief-mystery`).
+
+**Next:** the owner's team QA, then the owner turns the flag on. Cases 2 and 3 (Philadelphia 1876, Baghdad around 830) are ideas only and need their own plan and OK.
