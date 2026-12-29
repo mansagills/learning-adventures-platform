@@ -612,8 +612,9 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
 
   async function mosqueWrapUp(): Promise<void> {
     await ask('mosque');
-    await talk.say(SPEAK.zawadi, [...LINES.trowelGive]);
     addTool(progress, 'trowel');
+    persist();
+    await talk.say(SPEAK.zawadi, [...LINES.trowelGive]);
   }
 
   async function townWrapUp(): Promise<void> {
@@ -631,11 +632,12 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
 
   async function palaceArrive(): Promise<void> {
     progress.palaceIn = true;
+    addTool(progress, 'lantern');
     placeZawadi(true);
     refreshGoal();
     addClue(progress, 'stair');
+    persist();
     await talk.say(SPEAK.zawadi, [...LINES.palaceArrive]);
-    addTool(progress, 'lantern');
     toast(LINES.palaceArrive[2].replace('Take this', 'You got a'), 'reward');
     await talk.say(SPEAK.zawadi, CLUES.stair.card, 'curious');
     await talk.ask(SPEAK.zawadi, CLUES.stair.question);
@@ -652,9 +654,10 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
 
   async function palaceWrapUp(): Promise<void> {
     await ask('palace');
-    await talk.say(SPEAK.zawadi, [...LINES.halfDone], 'proud');
     addTool(progress, 'tideChart');
     progress.halfDoneSeen = true;
+    persist();
+    await talk.say(SPEAK.zawadi, [...LINES.halfDone], 'proud');
     toast('You got a tide chart. Press Tide to read it anywhere.', 'reward');
   }
 
@@ -672,8 +675,10 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
 
   async function harborWrapUp(): Promise<void> {
     await ask('harbor');
-    await talk.say(SPEAK.zawadi, [...LINES.boatGive]);
+    // The boat comes with the star, so leaving mid-talk never strands the explorer.
     addTool(progress, 'boat');
+    persist();
+    await talk.say(SPEAK.zawadi, [...LINES.boatGive]);
   }
 
   /** The boat trip between the harbor and Songo Mnara. */
@@ -753,7 +758,10 @@ export function startGame(host: HTMLElement, opts: GameOptions = {}): GameHandle
     talk.end();
     await museumCard(ui);
     progress.museumDone = true;
+    persist();
     toast(`Star earned: ${UI.stars} ${totalStars(progress)}`, 'reward');
+    // Tell the site's player the game is finished (it shows a "Nice work!" banner).
+    window.parent?.postMessage({ type: 'game-complete', score: totalStars(progress) }, '*');
     await talk.say(SPEAK.zawadi, [...LINES.ending], 'proud');
     talk.end();
     if (!progress.endSeen) {

@@ -78,6 +78,10 @@ describe('Lost City Quest (smoke test)', () => {
     const host = document.createElement('div');
     document.body.append(host);
     let saved: LcqSave | null = null;
+    const finished: unknown[] = [];
+    window.addEventListener('message', (e) => {
+      if ((e.data as { type?: string })?.type === 'game-complete') finished.push(e.data);
+    });
     const area = startGame(host, { onSave: (sv) => (saved = JSON.parse(JSON.stringify(sv))) });
     await flush();
     tick(2);
@@ -309,6 +313,9 @@ describe('Lost City Quest (smoke test)', () => {
     byText(UI.keepExploring)!.click();
     await flush();
     expect(saved!.progress.endSeen).toBe(true);
+    // The site's player hears that the game is finished, with the stars as the score.
+    await flush();
+    expect(finished).toEqual([{ type: 'game-complete', score: 21 }]);
     expect(saved!.progress.clues.length).toBe(17);
     expect(area.progress.talks.length).toBe(7);
   });
