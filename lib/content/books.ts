@@ -16,6 +16,10 @@ export const BOOKS_LIVE = false;
  * docs/lore/). They stay 'coming-soon' until each one is published: then set
  * `status: 'available'`, `ebookUrl` and a portrait `coverImage` (the cover is
  * shown at 3:4, so the wide book art would be cropped).
+ *
+ * A book can also open in the Learning Adventures Reader (/books/<slug>/read)
+ * when it has an edition in lib/books/editions/. The Plant Doctor does: its
+ * synopsis, subject and ages follow the illustrated 16-page edition.
  */
 
 import type { SubjectId } from './subjects';
@@ -47,8 +51,8 @@ export const books: Book[] = [
     slug: 'the-plant-doctor',
     title: 'The Plant Doctor',
     series: 'The Rift Crew',
-    subject: 'history',
-    ageRange: 'Ages 7–10',
+    subject: 'science',
+    ageRange: 'Ages 5–8',
     hook: 'The greenhouse beans are drooping, and a rift opens to 1870s Missouri.',
     synopsis:
       "Every bean plant in the Academy greenhouse is drooping, and a thin gold rift has opened by the potting bench. Professor Moon sends Imani, Leo and Priya through the Rift Gate with S.P.A.R.K. to Missouri around 1872, where they meet a quiet boy named George Washington Carver. He teaches them the one rule that saves the beans back home: wait, look first.",
