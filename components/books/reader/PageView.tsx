@@ -88,6 +88,11 @@ export default function PageView({
           onFindTap={onFindTap}
         />
         <div className="mx-auto mt-6 max-w-[40rem]">
+          {page.heading && (
+            <h2 className="mb-3 font-display text-3xl font-extrabold text-ink-900">
+              {page.heading}
+            </h2>
+          )}
           {page.paragraphs.map((paragraph, index) => (
             <p
               key={index}
@@ -108,40 +113,28 @@ export default function PageView({
               interactive={interactive}
             />
           )}
+          {page.gameSlug && (
+            <GameCard
+              game={games?.[page.gameSlug]}
+              interactive={interactive}
+              className="mt-6"
+            />
+          )}
         </div>
       </>
     );
   } else {
-    const game = games?.[page.gameSlug];
     body = (
       <div className="mx-auto max-w-[40rem] py-6 text-center">
         <SiteIcon name="controller" size={64} className="mx-auto" />
         <h2 className="mt-3 font-display text-3xl font-extrabold text-ink-900">
           More to explore
         </h2>
-        {game ? (
-          <Link
-            href={game.href}
-            tabIndex={interactive ? undefined : -1}
-            className="mx-auto mt-6 block max-w-sm overflow-hidden rounded-3xl border-2 border-pg-border bg-white text-left shadow-pop transition hover:-translate-y-0.5 hover:shadow-pop-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-pg-violet/40"
-          >
-            <Image
-              src={game.thumbnail}
-              alt=""
-              width={640}
-              height={400}
-              unoptimized
-              className="aspect-[16/10] w-full object-cover"
-            />
-            <span className="block p-4 font-display text-xl font-bold text-ink-900">
-              Play {game.title}
-            </span>
-          </Link>
-        ) : (
-          <p className="mt-4 text-lg text-ink-700">
-            The game for this book isn&apos;t ready yet.
-          </p>
-        )}
+        <GameCard
+          game={games?.[page.gameSlug]}
+          interactive={interactive}
+          className="mt-6"
+        />
       </div>
     );
   }
@@ -164,5 +157,51 @@ export default function PageView({
     >
       {body}
     </article>
+  );
+}
+
+/**
+ * A big button to a book's companion game. The reader has already saved the
+ * child's place, and the game's page offers a way back to the story.
+ */
+function GameCard({
+  game,
+  interactive,
+  className,
+}: {
+  game?: ReaderGameLink;
+  interactive: boolean;
+  className?: string;
+}) {
+  if (!game) {
+    return (
+      <p className={cn('text-center text-lg text-ink-700', className)}>
+        The game for this book isn&apos;t ready yet.
+      </p>
+    );
+  }
+  return (
+    <Link
+      href={game.href}
+      tabIndex={interactive ? undefined : -1}
+      data-reader-no-swipe=""
+      className={cn(
+        'mx-auto block max-w-sm overflow-hidden rounded-3xl border-2 border-pg-border bg-white text-left shadow-pop transition hover:-translate-y-0.5 hover:shadow-pop-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-pg-violet/40',
+        className
+      )}
+    >
+      <Image
+        src={game.thumbnail}
+        alt=""
+        width={640}
+        height={400}
+        unoptimized
+        className="aspect-[16/10] w-full object-cover"
+      />
+      <span className="flex items-center justify-between gap-2 p-4 font-display text-xl font-bold text-ink-900">
+        Play {game.title}
+        <SiteIcon name="controller" size={32} />
+      </span>
+    </Link>
   );
 }

@@ -9,6 +9,12 @@ const nextConfig = {
     // only exists on some setups. Loading the package with Node at run time,
     // instead of bundling it, lets that optional file simply be missing.
     serverComponentsExternalPackages: ['@vercel/flags-core'],
+    // The whole books for the local full-book preview (private-books/, see
+    // lib/books/fullEdition.ts) must never be copied into a built site,
+    // even when they sit on the machine that builds it.
+    outputFileTracingExcludes: {
+      '*': ['private-books/**'],
+    },
   },
   images: {
     formats: ['image/webp', 'image/avif'],

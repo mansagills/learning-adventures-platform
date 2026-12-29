@@ -13,6 +13,8 @@ import SiteIcon from '@/components/icons/SiteIcon';
 
 interface ReadSampleButtonProps {
   slug: string;
+  /** 'full' only in the local full-book preview */
+  mode?: 'sample' | 'full';
   /** Page ids of the sample, to check that a saved place still exists */
   pageIds: string[];
   className?: string;
@@ -20,11 +22,13 @@ interface ReadSampleButtonProps {
 
 /**
  * "Read a free sample" on a book's page, or "Continue sample" when this
- * device has a saved place in it. The saved place is read after the page
+ * device has a saved place in it ("Read the book" and "Continue reading" in
+ * the local full-book preview, which keeps its own saved place). The saved place is read after the page
  * loads, so the first paint always says "Read a free sample".
  */
 export default function ReadSampleButton({
   slug,
+  mode = 'sample',
   pageIds,
   className,
 }: ReadSampleButtonProps) {
@@ -32,7 +36,7 @@ export default function ReadSampleButton({
 
   useEffect(() => {
     const store = createSafeStore(browserStorage());
-    const bookmark = parseBookmark(store.get(bookmarkKey(slug, 'sample')));
+    const bookmark = parseBookmark(store.get(bookmarkKey(slug, mode)));
     setResume(
       Boolean(
         bookmark &&
@@ -40,7 +44,7 @@ export default function ReadSampleButton({
           pageIds.includes(bookmark.pageId)
       )
     );
-  }, [slug, pageIds]);
+  }, [slug, mode, pageIds]);
 
   return (
     <Link
@@ -51,7 +55,13 @@ export default function ReadSampleButton({
       )}
     >
       <SiteIcon name="open-book" size={30} />
-      {resume ? 'Continue sample' : 'Read a free sample'}
+      {mode === 'full'
+        ? resume
+          ? 'Continue reading'
+          : 'Read the book'
+        : resume
+          ? 'Continue sample'
+          : 'Read a free sample'}
     </Link>
   );
 }

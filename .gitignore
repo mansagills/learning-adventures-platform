@@ -65,3 +65,6 @@ coverage/
 
 # Local brainstorming companion sessions
 .superpowers/
+
+# Full reader books (private; see lib/books/fullEdition.ts)
+/private-books/

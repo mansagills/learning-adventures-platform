@@ -9,7 +9,7 @@ import type { Edition } from '../types';
 export const thePlantDoctorSample: Edition = {
   slug: 'the-plant-doctor',
   mode: 'sample',
-  revision: '2026-12-28.1',
+  revision: '2026-12-29.1',
   pages: [
     {
       kind: 'cover',

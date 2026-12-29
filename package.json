@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:full-book": "READER_FULL_BOOKS=1 next dev",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",

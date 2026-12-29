@@ -16,11 +16,15 @@ export interface TitleConfig {
   /** Page ids allowed in the public sample, in order */
   samplePages: string[];
   activities: Record<string, Activity>;
+  /** Story pages that end with a link to a game, by page id */
+  gameLinks: Record<string, string>;
+  /** The game shown on the "More to explore" page at the end of the book */
+  exploreGame: string;
 }
 
 export const plantDoctor: TitleConfig = {
   slug: 'the-plant-doctor',
-  revision: '2026-12-28.1',
+  revision: '2026-12-29.1',
   // Proposed public sample: the cover and story pages 1 to 3, ending on the
   // gold rift. Not cleared for the live site yet (see the reader flag).
   samplePages: ['cover', 'p01', 'p02', 'p03'],
@@ -44,5 +48,24 @@ export const plantDoctor: TitleConfig = {
       // a miss gets a neutral line instead.
       retry: 'Not that. Keep looking.',
     },
+    p10: {
+      kind: 'choice',
+      prompt: 'Why didn’t the plant need more water?',
+      options: [
+        'The soil was already wet',
+        'It was raining in the woods',
+        'Bean plants never drink water',
+      ],
+      correct: 0,
+      speaker: 'George',
+      success: 'That’s it. You looked first.',
+      retry: 'Try touching the soil, like I did.',
+    },
   },
+  // Page 16 ends with "Play Seeds of Genius on Learning Adventures": the
+  // reader draws that as a game button instead of the source's link line.
+  gameLinks: { p16: 'seeds-of-genius' },
+  // "More to explore": the source's Q&A, ordering game and glossary are
+  // not written yet, so the page shows the companion game for now.
+  exploreGame: 'seeds-of-genius',
 };

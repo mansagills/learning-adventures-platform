@@ -3,12 +3,21 @@
  * reader edition.
  *
  *   npx tsx scripts/books/convert-kotobee.ts the-plant-doctor <source-folder>
+ *   npx tsx scripts/books/convert-kotobee.ts the-plant-doctor <source-folder> --full
  *
  * <source-folder> holds 00-cover.html, 01-page-01.html ... and images/. It
- * is the private book source and stays outside the repo. Only the pages on
- * the title's sample allowlist are written:
+ * is the private book source and stays outside the repo.
+ *
+ * Without --full, only the pages on the title's sample allowlist are
+ * written, into the site (they ship in the public build):
  *   - lib/books/editions/<slug>.sample.ts (text, alt text, activities)
  *   - public/books/<slug>/read/<id>.jpg   (the pictures, copied unchanged)
+ *
+ * With --full, the whole book (cover, every story page and "More to
+ * explore") is written to private-books/<slug>/ (edition.json and the
+ * pictures). That folder is in .gitignore and is read only by the local
+ * full-book preview (lib/books/fullEdition.ts), never by the public build.
+ *
  * The combined preview file and the editor's dashed boxes are skipped.
  */
 
@@ -57,71 +66,99 @@ function readFigure(
   return { image: match[1], alt: decode(match[2]) };
 }
 
-function main() {
-  const [slug, sourceArg] = process.argv.slice(2);
-  const title = TITLES[slug];
-  if (!title || !sourceArg) {
-    console.error(
-      'Usage: npx tsx scripts/books/convert-kotobee.ts <slug> <source-folder>'
-    );
-    console.error(`Known titles: ${Object.keys(TITLES).join(', ')}`);
-    process.exit(1);
+interface SourceFiles {
+  dir: string;
+  files: string[];
+}
+
+function sourceFile(source: SourceFiles, id: string): string {
+  const file =
+    id === 'cover'
+      ? source.files.find((name) => name.startsWith('00-cover'))
+      : source.files.find((name) => name.endsWith(`page-${id.slice(1)}.html`));
+  if (!file) throw new Error(`No source file for page ${id}`);
+  return file;
+}
+
+/** Story page ids in the source, in order: p01, p02 ... */
+function storyIds(source: SourceFiles): string[] {
+  return source.files
+    .map((name) => name.match(/^\d\d-page-(\d\d)\.html$/)?.[1])
+    .filter((n): n is string => Boolean(n))
+    .sort()
+    .map((n) => `p${n}`);
+}
+
+/**
+ * Read one page of the source. `copyPicture` saves the page's picture and
+ * returns the address the reader will load it from.
+ */
+function readPage(
+  source: SourceFiles,
+  id: string,
+  title: TitleConfig,
+  copyPicture: (from: string, id: string) => string
+): ReaderPage {
+  const file = sourceFile(source, id);
+  const html = readFileSync(join(source.dir, file), 'utf8');
+  const figure = readFigure(html, file);
+  const bytes = readFileSync(join(source.dir, figure.image));
+  const size = jpegSize(bytes);
+  if (!size) throw new Error(`${file}: ${figure.image} is not a JPEG`);
+  const picture: Picture = {
+    src: copyPicture(join(source.dir, figure.image), id),
+    alt: figure.alt,
+    ...size,
+  };
+
+  if (id === 'cover') {
+    const subtitle = html.match(/<p class="subtitle">([\s\S]*?)<\/p>/);
+    return {
+      kind: 'cover',
+      id,
+      picture,
+      subtitle: subtitle ? decode(subtitle[1]) : '',
+    };
   }
-  const source = resolve(sourceArg);
-  const files = readdirSync(source).filter((name) =>
-    /^\d\d-.*\.html$/.test(name)
-  );
-  const allowed = new Set(title.samplePages);
+  // A paragraph holding a link (page 16's "Play Seeds of Genius") becomes a
+  // game button, set in the title's gameLinks.
+  const paragraphs = Array.from(
+    html.matchAll(/<p class="page-text">([\s\S]*?)<\/p>/g),
+    (m) => m[1]
+  )
+    .filter((inner) => !/<a\s/i.test(inner))
+    .map(decode);
+  const heading = html.match(/<h2>([\s\S]*?)<\/h2>/);
+  const activity = title.activities[id];
+  const gameSlug = title.gameLinks[id];
+  return {
+    kind: 'story',
+    id,
+    number: Number(id.slice(1)),
+    ...(heading ? { heading: decode(heading[1]) } : {}),
+    picture,
+    paragraphs,
+    ...(activity ? { activity } : {}),
+    ...(gameSlug ? { gameSlug } : {}),
+  };
+}
+
+function writeSample(source: SourceFiles, title: TitleConfig) {
+  const { slug } = title;
   const outDir = join(ROOT, 'public/books', slug, 'read');
   mkdirSync(outDir, { recursive: true });
-
-  const pages: ReaderPage[] = [];
-  for (const id of title.samplePages) {
-    const file =
-      id === 'cover'
-        ? files.find((name) => name.startsWith('00-cover'))
-        : files.find((name) => name.endsWith(`page-${id.slice(1)}.html`));
-    if (!file) throw new Error(`No source file for page ${id}`);
-    const html = readFileSync(join(source, file), 'utf8');
-    const figure = readFigure(html, file);
-    const bytes = readFileSync(join(source, figure.image));
-    const size = jpegSize(bytes);
-    if (!size) throw new Error(`${file}: ${figure.image} is not a JPEG`);
-    copyFileSync(join(source, figure.image), join(outDir, `${id}.jpg`));
-    const picture: Picture = {
-      src: `/books/${slug}/read/${id}.jpg`,
-      alt: figure.alt,
-      ...size,
-    };
-
-    if (id === 'cover') {
-      const subtitle = html.match(/<p class="subtitle">([\s\S]*?)<\/p>/);
-      pages.push({
-        kind: 'cover',
-        id,
-        picture,
-        subtitle: subtitle ? decode(subtitle[1]) : '',
-      });
-      continue;
-    }
-    const paragraphs = Array.from(
-      html.matchAll(/<p class="page-text">([\s\S]*?)<\/p>/g),
-      (m) => decode(m[1])
-    );
-    const activity = title.activities[id];
-    pages.push({
-      kind: 'story',
-      id,
-      number: Number(id.slice(1)),
-      picture,
-      paragraphs,
-      ...(activity ? { activity } : {}),
-    });
-  }
-
-  for (const id of Object.keys(title.activities)) {
-    if (!allowed.has(id))
-      console.warn(`Skipping activity for ${id}: not in the sample`);
+  const pages = title.samplePages.map((id) =>
+    readPage(source, id, title, (from, pageId) => {
+      copyFileSync(from, join(outDir, `${pageId}.jpg`));
+      return `/books/${slug}/read/${pageId}.jpg`;
+    })
+  );
+  const allowed = new Set(title.samplePages);
+  for (const id of [
+    ...Object.keys(title.activities),
+    ...Object.keys(title.gameLinks),
+  ]) {
+    if (!allowed.has(id)) console.log(`${id} is not in the sample: skipped`);
   }
 
   const edition: Edition = {
@@ -147,6 +184,54 @@ export const ${name}Sample: Edition = ${JSON.stringify(edition, null, 2)};
   console.log(
     `Wrote ${outFile} (${pages.length} pages) and ${pages.length} pictures`
   );
+}
+
+function writeFull(source: SourceFiles, title: TitleConfig) {
+  const { slug } = title;
+  const outDir = join(ROOT, 'private-books', slug);
+  mkdirSync(outDir, { recursive: true });
+  const ids = ['cover', ...storyIds(source)];
+  const pages: ReaderPage[] = ids.map((id) =>
+    readPage(source, id, title, (from, pageId) => {
+      copyFileSync(from, join(outDir, `${pageId}.jpg`));
+      return `/books/${slug}/read/full/${pageId}.jpg`;
+    })
+  );
+  pages.push({ kind: 'explore', id: 'explore', gameSlug: title.exploreGame });
+  const edition: Edition = {
+    slug,
+    mode: 'full',
+    revision: title.revision,
+    pages,
+  };
+  writeFileSync(
+    join(outDir, 'edition.json'),
+    `${JSON.stringify(edition, null, 2)}\n`
+  );
+  console.log(
+    `Wrote private-books/${slug}/edition.json (${pages.length} pages) and ${ids.length} pictures`
+  );
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const full = args.includes('--full');
+  const [slug, sourceArg] = args.filter((arg) => !arg.startsWith('--'));
+  const title = TITLES[slug];
+  if (!title || !sourceArg) {
+    console.error(
+      'Usage: npx tsx scripts/books/convert-kotobee.ts <slug> <source-folder> [--full]'
+    );
+    console.error(`Known titles: ${Object.keys(TITLES).join(', ')}`);
+    process.exit(1);
+  }
+  const dir = resolve(sourceArg);
+  const source: SourceFiles = {
+    dir,
+    files: readdirSync(dir).filter((name) => /^\d\d-.*\.html$/.test(name)),
+  };
+  if (full) writeFull(source, title);
+  else writeSample(source, title);
 }
 
 main();
