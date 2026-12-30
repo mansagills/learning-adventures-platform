@@ -1,0 +1,696 @@
+import { arenaSvg, FLOOR_Y, STAGE_H, STAGE_W } from './arena';
+import { cardArt, INTENT_ICON } from './cardArt';
+import { EINSTEIN_INTENTS, TESLA_CARDS, type CardDef, type Intent } from './cards';
+import { canPlay, currentIntent, endTurn, newDuel, playCard, type DuelEvent, type DuelState, type Side } from './duel';
+import { EINSTEIN_GLOW, einsteinRig } from './legends/einstein';
+import { TESLA_GLOW, teslaRig } from './legends/tesla';
+import { idlePose, MOVES, moveLength, poseInMove, type Move } from './poses';
+import { apply, drawOrder, matString, mul, scale, solve, translate, type Mat, type Pose, type Rig } from './rig';
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const FIGHTER_SCALE = 1.15;
+export const YOU_X = 470;
+export const FOE_X = 1130;
+
+function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  return el;
+}
+
+function div(cls: string, html = ''): HTMLDivElement {
+  const el = document.createElement('div');
+  el.className = cls;
+  if (html) el.innerHTML = html;
+  return el;
+}
+
+/** One fighter on the stage: its parts, where it stands and what it's doing. */
+export class FighterView {
+  readonly group: SVGGElement;
+  private parts = new Map<string, SVGGElement>();
+  private move: { m: Move; t0: number; from: Pose } | null = null;
+  private pose: Pose;
+  readonly place: Mat;
+
+  constructor(
+    readonly rig: Rig,
+    readonly x: number,
+    readonly facing: 1 | -1,
+    private phase: number,
+  ) {
+    this.place = mul(translate(x, FLOOR_Y), scale(FIGHTER_SCALE * facing, FIGHTER_SCALE));
+    this.group = svgEl('g');
+    for (const p of drawOrder(rig)) {
+      const g = svgEl('g', { 'data-part': p.id });
+      g.innerHTML = p.svg;
+      this.group.append(g);
+      this.parts.set(p.id, g);
+    }
+    this.pose = idlePose(0, phase);
+    this.draw();
+  }
+
+  play(name: keyof typeof MOVES, now: number): number {
+    const m = MOVES[name];
+    this.move = { m, t0: now, from: this.pose };
+    return moveLength(m);
+  }
+
+  /** Keep a final pose (tapping out, the victory pose) instead of going back to idle. */
+  private hold = false;
+  holdLast(): void {
+    this.hold = true;
+  }
+
+  reset(): void {
+    this.hold = false;
+    this.move = null;
+  }
+
+  update(now: number): void {
+    if (this.move) {
+      const t = now - this.move.t0;
+      this.pose = poseInMove(this.move.from, this.move.m, t);
+      if (t >= moveLength(this.move.m) && !this.hold) {
+        // Blend back into breathing from wherever the move ended.
+        this.move = null;
+      }
+    } else {
+      this.pose = idlePose(now, this.phase);
+    }
+    this.draw();
+  }
+
+  private draw(): void {
+    const mats = solve(this.rig, this.pose, this.place);
+    for (const [id, g] of this.parts) g.setAttribute('transform', matString(mats.get(id)!));
+  }
+
+  /** Where the front hand is on the stage (for sparks and beams). */
+  handPoint(): [number, number] {
+    const m = solve(this.rig, this.pose, this.place).get('handF')!;
+    const part = this.rig.parts.find((p) => p.id === 'handF')!;
+    return apply(m, part.pivot[0] + 6, part.pivot[1] + 40);
+  }
+
+  chestPoint(): [number, number] {
+    const m = solve(this.rig, this.pose, this.place).get('torso')!;
+    return apply(m, 10, -370);
+  }
+}
+
+interface Fx {
+  el: SVGElement;
+  t0: number;
+  life: number;
+  tick: (age: number, el: SVGElement) => void;
+}
+
+function jagged(a: [number, number], b: [number, number], n: number, amp: number): string {
+  let d = `M${a[0].toFixed(1)},${a[1].toFixed(1)}`;
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  for (let k = 1; k < n; k++) {
+    const t = k / n;
+    const o = (Math.random() * 2 - 1) * amp * Math.sin(Math.PI * t);
+    d += ` L${(a[0] + dx * t + nx * o).toFixed(1)},${(a[1] + dy * t + ny * o).toFixed(1)}`;
+  }
+  return `${d} L${b[0].toFixed(1)},${b[1].toFixed(1)}`;
+}
+
+const wait = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
+
+function freshDisplay() {
+  return {
+    you: { hp: 50, maxHp: 50, shield: 0 },
+    foe: { hp: 72, maxHp: 72, shield: 0 },
+    charge: 0,
+    boats: 0,
+    double: false,
+    slowed: false,
+    spark: 3,
+    deck: 0,
+    discard: 0,
+  };
+}
+
+export function cardElement(c: CardDef): HTMLButtonElement {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = `bib-card type-${c.type}`;
+  el.innerHTML = `<div class="bib-cost">${c.cost}</div><div class="bib-art">${cardArt(c.id)}</div><div class="bib-cname">${c.name}</div><div class="bib-ctext">${c.text}</div><div class="bib-year">${c.year}</div>`;
+  el.setAttribute('aria-label', `${c.name}, costs ${c.cost} Spark. ${c.text}`);
+  return el;
+}
+
+/**
+ * The match screen: the arena, two fighters, the hand of cards and the HUD.
+ * It runs the duel rules and plays their events back as animation.
+ */
+export class BrawlMatch {
+  readonly root: HTMLDivElement;
+  private frame: HTMLDivElement;
+  private svg: SVGSVGElement;
+  private fx: SVGGElement;
+  private you!: FighterView;
+  private foe!: FighterView;
+  private effects: Fx[] = [];
+  private raf = 0;
+  private state!: DuelState;
+  private busy = false;
+  private picked = -1;
+  private seen = new Set<string>();
+  private boatEl: SVGGElement;
+  private el: Record<string, HTMLElement> = {};
+  private seed: number;
+  private onResize = () => this.fit();
+  private onKey = (e: KeyboardEvent) => this.key(e);
+
+  constructor(
+    private host: HTMLElement,
+    opts: { seed?: number } = {},
+  ) {
+    this.seed = opts.seed ?? (Date.now() % 100000);
+    this.root = div('bib-root');
+    this.frame = div('bib-frame');
+    this.root.append(this.frame);
+    this.svg = svgEl('svg', { class: 'bib-stage', viewBox: `0 0 ${STAGE_W} ${STAGE_H}`, role: 'img', 'aria-label': 'Nikola Tesla and Albert Einstein face each other in the Hall of Big Ideas' });
+    const bg = svgEl('g');
+    bg.innerHTML = arenaSvg();
+    this.svg.append(bg);
+    for (const x of [YOU_X, FOE_X]) this.svg.append(svgEl('ellipse', { cx: x, cy: FLOOR_Y + 2, rx: 130, ry: 17, fill: '#000', opacity: 0.3 }));
+    this.boatEl = svgEl('g', { opacity: 0 });
+    this.boatEl.innerHTML = `<g transform="translate(${YOU_X - 200},${FLOOR_Y + 30}) scale(0.9)">${cardArt('boat').replace(/<svg[^>]*>|<\/svg>/g, '').replace(/<rect width="120" height="80"[^>]*\/>/, '').replace(/<rect y="54"[^>]*\/>/, '')}</g>`;
+    this.svg.append(this.boatEl);
+    this.fx = svgEl('g');
+    this.frame.append(this.svg);
+    this.buildHud();
+    this.host.append(this.root);
+    this.newMatch();
+    window.addEventListener('resize', this.onResize);
+    window.addEventListener('keydown', this.onKey);
+    this.fit();
+    const loop = (ms: number) => {
+      this.tick(ms / 1000);
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.raf);
+    window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('keydown', this.onKey);
+    this.root.remove();
+  }
+
+  private fit(): void {
+    const w = this.root.clientWidth || window.innerWidth;
+    const h = this.root.clientHeight || window.innerHeight;
+    const s = Math.min(w / STAGE_W, h / STAGE_H);
+    this.frame.style.transform = `scale(${s}) translate(-50%, -50%)`;
+  }
+
+  private buildHud(): void {
+    const hud = div('bib-hud');
+    const plate = (x: number, name: string, years: string, who: Side) => {
+      const p = div('bib-plate');
+      p.style.left = `${x}px`;
+      p.innerHTML = `<div class="bib-name">${name}<span class="bib-years">${years}</span></div><div class="bib-bar"><div class="bib-fill"></div><div class="bib-hp"></div></div><div class="bib-badges"><span class="bib-badge shield" hidden></span>${
+        who === 'you' ? '<span class="bib-badge charge" hidden></span><span class="bib-badge boat" hidden></span><span class="bib-badge double" hidden>Double!</span><span class="bib-badge slow" hidden>Slowed</span>' : ''
+      }</div>`;
+      return p;
+    };
+    const youPlate = plate(YOU_X, 'Nikola Tesla', '1856 to 1943', 'you');
+    const foePlate = plate(FOE_X, 'Albert Einstein', '1879 to 1955', 'foe');
+    const intent = document.createElement('button');
+    intent.type = 'button';
+    intent.className = 'bib-intent';
+    intent.addEventListener('click', () => this.showIntentFact());
+    const spark = div('bib-spark', '<div><b>3/3</b><span>SPARK</span></div>');
+    const deck = div('bib-pile deck', '<b>0</b><small>DRAW PILE</small>');
+    const discard = div('bib-pile discard', '<b>0</b><small>DISCARD</small>');
+    const end = document.createElement('button');
+    end.type = 'button';
+    end.className = 'bib-end';
+    end.textContent = 'End turn';
+    end.addEventListener('click', () => this.endTurn());
+    const fact = div('bib-fact');
+    const toast = div('bib-toast');
+    const hand = div('bib-hand');
+    const help = div('bib-help', 'Play cards to spend your Spark. The icon over Einstein shows his next move. Tap a card to read its true story, tap again to play it. Keys: 1 to 5, E to end the turn.');
+    const over = div('bib-over');
+    over.hidden = true;
+    hud.append(youPlate, foePlate, intent, spark, deck, discard, end, help, fact, toast, hand, over);
+    this.frame.append(hud);
+    this.el = { youPlate, foePlate, intent, spark, deck, discard, end, fact, toast, hand, over };
+  }
+
+  newMatch(): void {
+    this.fx.remove();
+    this.effects = [];
+    this.you?.group.remove();
+    this.foe?.group.remove();
+    this.you = new FighterView(teslaRig, YOU_X, 1, 0);
+    this.foe = new FighterView(einsteinRig, FOE_X, -1, 1.7);
+    this.svg.append(this.you.group, this.foe.group, this.fx);
+    this.boatEl.setAttribute('opacity', '0');
+    this.el.over.hidden = true;
+    this.seen.clear();
+    this.disp = freshDisplay();
+    const { state, events } = newDuel(this.seed++);
+    this.state = state;
+    this.bars();
+    void this.run(events);
+  }
+
+  private now = 0;
+  private tick(t: number): void {
+    this.now = t;
+    this.you.update(t);
+    this.foe.update(t);
+    this.effects = this.effects.filter((f) => {
+      const age = (t - f.t0) / f.life;
+      if (age >= 1) {
+        f.el.remove();
+        return false;
+      }
+      f.tick(age, f.el);
+      return true;
+    });
+  }
+
+  private addFx(el: SVGElement, life: number, tick: Fx['tick']): void {
+    this.fx.append(el);
+    const f: Fx = { el, t0: this.now, life, tick };
+    tick(0, el);
+    this.effects.push(f);
+  }
+
+  // ---- effects -------------------------------------------------------------
+
+  private arc(from: () => [number, number], to: [number, number], color: string, life = 0.4): void {
+    const g = svgEl('g');
+    const glow = svgEl('path', { fill: 'none', stroke: color, 'stroke-width': 16, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.35 });
+    const core = svgEl('path', { fill: 'none', stroke: '#ffffff', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    const fork = svgEl('path', { fill: 'none', stroke: color, 'stroke-width': 3, 'stroke-linecap': 'round' });
+    g.append(glow, core, fork);
+    this.addFx(g, life, (age) => {
+      const a = from();
+      const d = jagged(a, to, 12, 46);
+      glow.setAttribute('d', d);
+      core.setAttribute('d', d);
+      const mid: [number, number] = [(a[0] + to[0]) / 2, (a[1] + to[1]) / 2];
+      fork.setAttribute('d', jagged(mid, [mid[0] + 40, mid[1] + 90], 5, 18));
+      g.setAttribute('opacity', String(1 - age * age));
+    });
+  }
+
+  private burst(at: [number, number], color: string, size = 70): void {
+    const g = svgEl('g', { transform: `translate(${at[0]},${at[1]})` });
+    let d = '';
+    for (let k = 0; k < 10; k++) {
+      const r = (k / 10) * Math.PI * 2 + Math.random() * 0.3;
+      d += `M${(Math.cos(r) * 18).toFixed(1)},${(Math.sin(r) * 18).toFixed(1)} L${(Math.cos(r) * size).toFixed(1)},${(Math.sin(r) * size).toFixed(1)} `;
+    }
+    const p = svgEl('path', { d, stroke: color, 'stroke-width': 7, 'stroke-linecap': 'round', fill: 'none' });
+    const p2 = svgEl('path', { d, stroke: '#ffffff', 'stroke-width': 2.5, 'stroke-linecap': 'round', fill: 'none' });
+    g.append(svgEl('circle', { r: 26, fill: color, opacity: 0.5 }), p, p2);
+    this.addFx(g, 0.35, (age, el) => {
+      el.setAttribute('transform', `translate(${at[0]},${at[1]}) scale(${0.6 + age * 0.8})`);
+      el.setAttribute('opacity', String(1 - age));
+    });
+  }
+
+  private rings(at: [number, number], color: string): void {
+    const g = svgEl('g');
+    let ticks = '';
+    for (let k = 0; k < 12; k++) {
+      const r = (k / 12) * Math.PI * 2;
+      ticks += `M${(Math.cos(r) * 80).toFixed(1)},${(Math.sin(r) * 80).toFixed(1)} L${(Math.cos(r) * 96).toFixed(1)},${(Math.sin(r) * 96).toFixed(1)} `;
+    }
+    const outer = svgEl('circle', { r: 88, fill: 'none', stroke: color, 'stroke-width': 6 });
+    const inner = svgEl('circle', { r: 56, fill: color, opacity: 0.18, stroke: color, 'stroke-width': 3 });
+    const tk = svgEl('path', { d: ticks, stroke: '#ffffff', 'stroke-width': 4, 'stroke-linecap': 'round' });
+    const hand = svgEl('path', { d: 'M0,0 L0,-62', stroke: '#ffffff', 'stroke-width': 6, 'stroke-linecap': 'round' });
+    g.append(inner, outer, tk, hand);
+    this.addFx(g, 0.9, (age, el) => {
+      const s = 0.4 + age * 0.9;
+      el.setAttribute('transform', `translate(${at[0]},${at[1]}) scale(${s}) rotate(${age * 140})`);
+      hand.setAttribute('transform', `rotate(${-age * 400})`);
+      el.setAttribute('opacity', String(1 - age * age));
+    });
+  }
+
+  private packets(from: [number, number], to: [number, number], color: string, i: number): void {
+    const c = svgEl('g');
+    c.append(svgEl('circle', { r: 22, fill: color, opacity: 0.35 }), svgEl('circle', { r: 10, fill: '#fffbe6', stroke: '#1f1a24', 'stroke-width': 3 }));
+    this.addFx(c, 0.32, (age, el) => {
+      const x = from[0] + (to[0] - from[0]) * age;
+      const y = from[1] + (to[1] - from[1]) * age - Math.sin(age * Math.PI) * (30 + i * 20);
+      el.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+    });
+  }
+
+  private popNumber(at: [number, number], text: string, color: string): void {
+    const t = svgEl('text', {
+      'text-anchor': 'middle',
+      'font-family': "'Fredoka', sans-serif",
+      'font-weight': 700,
+      'font-size': 56,
+      fill: color,
+      stroke: '#1f1a24',
+      'stroke-width': 6,
+      'paint-order': 'stroke',
+    });
+    t.textContent = text;
+    const x = at[0] + (Math.random() * 40 - 20);
+    this.addFx(t, 0.9, (age, el) => {
+      el.setAttribute('x', x.toFixed(1));
+      el.setAttribute('y', (at[1] - 40 - age * 70).toFixed(1));
+      el.setAttribute('opacity', String(age < 0.7 ? 1 : 1 - (age - 0.7) / 0.3));
+    });
+  }
+
+  // ---- HUD -----------------------------------------------------------------
+
+  private bars(): void {
+    const s = this.state;
+    const setPlate = (plate: HTMLElement, f: { hp: number; maxHp: number; shield: number }) => {
+      (plate.querySelector('.bib-fill') as HTMLElement).style.width = `${(100 * f.hp) / f.maxHp}%`;
+      plate.querySelector('.bib-hp')!.textContent = `${f.hp} / ${f.maxHp}`;
+      const sh = plate.querySelector('.bib-badge.shield') as HTMLElement;
+      sh.hidden = f.shield <= 0;
+      sh.textContent = `${f.shield} Shield`;
+    };
+    setPlate(this.el.youPlate, this.disp.you);
+    setPlate(this.el.foePlate, this.disp.foe);
+    const charge = this.el.youPlate.querySelector('.bib-badge.charge') as HTMLElement;
+    charge.hidden = this.disp.charge <= 0;
+    charge.textContent = `${this.disp.charge} Charge`;
+    const boat = this.el.youPlate.querySelector('.bib-badge.boat') as HTMLElement;
+    boat.hidden = this.disp.boats <= 0;
+    boat.textContent = this.disp.boats > 1 ? `${this.disp.boats} Radio Boats` : 'Radio Boat';
+    (this.el.youPlate.querySelector('.bib-badge.double') as HTMLElement).hidden = !this.disp.double;
+    (this.el.youPlate.querySelector('.bib-badge.slow') as HTMLElement).hidden = !this.disp.slowed;
+    this.el.spark.querySelector('b')!.textContent = `${this.disp.spark}/3`;
+    this.el.deck.querySelector('b')!.textContent = String(this.disp.deck);
+    this.el.discard.querySelector('b')!.textContent = String(this.disp.discard);
+    (this.el.end as HTMLButtonElement).disabled = this.busy || !!s.over;
+  }
+
+  /** What the HUD shows, updated as events play back (the rules run ahead). */
+  private disp = freshDisplay();
+
+  private intentView(intent: Intent): void {
+    const num = intent.kind === 'shield' ? `+${intent.amount}` : intent.times ? `${intent.amount}\u00d7${intent.times}` : intent.kind === 'emc2' ? `${intent.amount}+` : String(intent.amount);
+    this.el.intent.innerHTML = `${INTENT_ICON[intent.kind]}<span class="bib-num">${num}</span><span class="bib-iname">${intent.name}</span>`;
+    this.el.intent.setAttribute('aria-label', `Einstein's next move: ${intent.name}. ${intent.text}`);
+  }
+
+  private showIntentFact(): void {
+    const i = currentIntent(this.state);
+    this.fact(`<b>Next: ${i.name}.</b> ${i.text} <b>${i.year}:</b> ${i.fact}`, 5);
+  }
+
+  private factTimer = 0;
+  private fact(html: string, seconds = 0): void {
+    this.el.fact.innerHTML = html;
+    this.el.fact.classList.add('show');
+    clearTimeout(this.factTimer);
+    if (seconds) this.factTimer = window.setTimeout(() => this.el.fact.classList.remove('show'), seconds * 1000);
+  }
+
+  private hideFact(): void {
+    this.el.fact.classList.remove('show');
+  }
+
+  private toastTimer = 0;
+  private toast(text: string, seconds = 1.2): void {
+    this.el.toast.textContent = text;
+    this.el.toast.classList.add('show');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => this.el.toast.classList.remove('show'), seconds * 1000);
+  }
+
+  private renderHand(hand: string[]): void {
+    this.el.hand.innerHTML = '';
+    this.picked = -1;
+    const n = hand.length;
+    hand.forEach((id, i) => {
+      const c = TESLA_CARDS[id];
+      const el = cardElement(c);
+      el.dataset.index = String(i);
+      el.style.transform = this.cardTransform(i, n, false);
+      el.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse') this.cardFact(c);
+      });
+      el.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse' && this.picked < 0) this.hideFact();
+      });
+      el.addEventListener('click', (e) => {
+        const pe = e as PointerEvent;
+        const touch = pe.pointerType === 'touch' || pe.pointerType === 'pen';
+        if (touch && this.picked !== i) this.pick(i);
+        else this.play(i);
+      });
+      this.el.hand.append(el);
+    });
+    this.refreshHand();
+  }
+
+  private cardTransform(i: number, n: number, up: boolean): string {
+    const mid = (n - 1) / 2;
+    const off = i - mid;
+    const x = off * 158;
+    const y = Math.abs(off) * 10 - (up ? 70 : 0);
+    const r = up ? 0 : off * 4;
+    return `translate(${x}px, ${y}px) rotate(${r}deg)${up ? ' scale(1.12)' : ''}`;
+  }
+
+  private refreshHand(): void {
+    const cards = [...this.el.hand.querySelectorAll<HTMLButtonElement>('.bib-card')];
+    cards.forEach((el, i) => {
+      el.classList.toggle('cant', !canPlay(this.state, i) || this.busy);
+      el.classList.toggle('picked', i === this.picked);
+      el.style.transform = this.cardTransform(i, cards.length, i === this.picked);
+    });
+  }
+
+  private cardFact(c: CardDef): void {
+    this.fact(`<b>${c.year}: ${c.name}.</b> ${c.fact}`);
+  }
+
+  private pick(i: number): void {
+    this.picked = i;
+    const id = this.state.hand[i];
+    if (id) this.cardFact(TESLA_CARDS[id]);
+    this.refreshHand();
+  }
+
+  private key(e: KeyboardEvent): void {
+    if (e.key >= '1' && e.key <= '9') {
+      const i = Number(e.key) - 1;
+      if (this.picked === i) this.play(i);
+      else this.pick(i);
+    } else if (e.key === 'Enter' && this.picked >= 0) this.play(this.picked);
+    else if (e.key === 'e' || e.key === 'E') this.endTurn();
+  }
+
+  private play(i: number): void {
+    if (this.busy || this.state.over) return;
+    if (!canPlay(this.state, i)) {
+      if (this.state.hand[i]) this.toast('Not enough Spark');
+      return;
+    }
+    const id = this.state.hand[i];
+    this.seen.add(id);
+    const el = this.el.hand.children[i] as HTMLElement | undefined;
+    el?.classList.add('leaving');
+    const events = playCard(this.state, i);
+    void this.run(events, () => this.renderHand(this.state.hand));
+  }
+
+  private endTurn(): void {
+    if (this.busy || this.state.over) return;
+    void this.run(endTurn(this.state));
+  }
+
+  /** Play a list of rule events back as animation, then unlock input. */
+  private async run(events: DuelEvent[], after?: () => void): Promise<void> {
+    this.busy = true;
+    this.refreshHand();
+    this.bars();
+    for (const e of events) await this.show(e);
+    this.busy = false;
+    after?.();
+    this.refreshHand();
+    this.bars();
+  }
+
+  private async show(e: DuelEvent): Promise<void> {
+    const d = this.disp;
+    switch (e.t) {
+      case 'turn':
+        if (e.turn > 1) this.toast(`Turn ${e.turn}`, 0.8);
+        return;
+      case 'spark':
+        d.spark = e.spark;
+        d.slowed = e.spark < 3;
+        this.bars();
+        return;
+      case 'draw':
+        d.deck = e.deck;
+        d.discard = e.discard;
+        this.renderHand(e.hand);
+        this.bars();
+        await wait(0.2);
+        return;
+      case 'shuffle':
+        this.toast('Discard pile shuffled into your deck', 1.2);
+        await wait(0.4);
+        return;
+      case 'play': {
+        const c = TESLA_CARDS[e.card];
+        d.spark = e.spark;
+        this.bars();
+        this.cardFact(c);
+        const len = this.you.play(c.move, this.now);
+        if (c.move === 'cast') {
+          await wait(0.28);
+          this.rings(this.you.handPoint(), TESLA_GLOW);
+        } else await wait(len * 0.35);
+        return;
+      }
+      case 'hit': {
+        const target = e.target === 'foe' ? this.foe : this.you;
+        const attacker = e.target === 'foe' ? this.you : this.foe;
+        const at = target.chestPoint();
+        if (e.source === 'boat') {
+          this.arc(() => [YOU_X - 150, FLOOR_Y - 20], at, TESLA_GLOW);
+        } else if (e.target === 'foe') {
+          this.arc(() => this.you.handPoint(), at, TESLA_GLOW, 0.32);
+        } else if (e.source === 'packets') {
+          this.packets(attacker.handPoint(), at, '#ffe27a', 0);
+          await wait(0.3);
+        } else if (e.source === 'dilation') {
+          this.rings(at, EINSTEIN_GLOW);
+        } else {
+          this.burst(attacker.handPoint(), '#f2c14e', 90);
+          this.arc(() => this.foe.handPoint(), at, '#f2c14e', 0.35);
+        }
+        await wait(0.06);
+        this.burst(at, e.target === 'foe' ? TESLA_GLOW : '#ffd98a', 60);
+        target.play('hit', this.now);
+        const lost = e.amount - e.blocked;
+        if (e.blocked > 0) this.popNumber([at[0], at[1] - 50], `${e.blocked} blocked`, '#8fd6e6');
+        if (lost > 0) this.popNumber(at, `-${lost}`, '#ff8a70');
+        const f = e.target === 'foe' ? d.foe : d.you;
+        f.hp = e.hp;
+        f.shield = e.shield;
+        if (e.target === 'foe' && d.double) d.double = false;
+        this.bars();
+        await wait(0.38);
+        return;
+      }
+      case 'shield': {
+        const who = e.who === 'you' ? this.you : this.foe;
+        if (e.who === 'foe') who.play('guard', this.now);
+        const f = e.who === 'you' ? d.you : d.foe;
+        f.shield = e.shield;
+        this.popNumber(who.chestPoint(), `+${e.amount} Shield`, '#8fd6e6');
+        this.bars();
+        await wait(0.45);
+        return;
+      }
+      case 'charge':
+        d.charge = e.charge;
+        if (e.charge > 0) this.popNumber(this.you.handPoint(), '+1 Charge', '#bff0ff');
+        this.bars();
+        await wait(0.2);
+        return;
+      case 'double':
+        d.double = true;
+        this.toast('Next attack deals double!', 1.2);
+        this.bars();
+        await wait(0.3);
+        return;
+      case 'boat':
+        d.boats = e.boats;
+        this.boatEl.setAttribute('opacity', '1');
+        this.toast('A radio boat joins the fight', 1.2);
+        this.bars();
+        await wait(0.4);
+        return;
+      case 'slow':
+        d.slowed = true;
+        this.toast('Slowed: 1 less Spark next turn', 1.4);
+        this.bars();
+        await wait(0.5);
+        return;
+      case 'discard':
+        d.discard = e.discard;
+        this.el.hand.innerHTML = '';
+        this.bars();
+        return;
+      case 'foeTurn': {
+        const i = e.intent;
+        this.fact(`<b>Einstein: ${i.name}.</b> ${i.fact}`);
+        this.toast(`Einstein: ${i.name}`, 1.1);
+        const move = i.kind === 'attack' ? 'strike' : i.kind === 'shield' ? 'guard' : 'cast';
+        if (move !== 'guard') this.foe.play(move, this.now);
+        if (i.kind === 'emc2' || i.kind === 'slow') {
+          await wait(0.3);
+          this.rings(this.foe.handPoint(), EINSTEIN_GLOW);
+          await wait(0.3);
+        } else await wait(0.3);
+        return;
+      }
+      case 'intent':
+        this.intentView(e.intent);
+        return;
+      case 'shieldReset':
+        (e.who === 'you' ? d.you : d.foe).shield = 0;
+        this.bars();
+        return;
+      case 'over':
+        await this.finish(e.winner);
+        return;
+    }
+  }
+
+  private async finish(winner: Side): Promise<void> {
+    const loser = winner === 'you' ? this.foe : this.you;
+    const champ = winner === 'you' ? this.you : this.foe;
+    await wait(0.4);
+    loser.play('tapOut', this.now);
+    loser.holdLast();
+    await wait(0.5);
+    champ.play('victory', this.now);
+    champ.holdLast();
+    this.el.hand.innerHTML = '';
+    this.hideFact();
+    await wait(1.2);
+    const facts = [...this.seen].map((id) => TESLA_CARDS[id]).map((c) => `<li><b>${c.year}, ${c.name}:</b> ${c.fact}</li>`);
+    const foeFacts = EINSTEIN_INTENTS.map((i) => `<li><b>${i.year}, ${i.name}:</b> ${i.fact}</li>`);
+    const panel = div('bib-panel');
+    panel.innerHTML = `<h2>${winner === 'you' ? 'Einstein taps out. Good match!' : 'Tesla taps out. Good match!'}</h2>
+      <p>${winner === 'you' ? 'The two shake hands. Two big ideas from the same years: Tesla’s alternating current powered the cities Einstein worked in.' : 'The two shake hands. Try guarding before Einstein’s big moves: his next move always shows over his head.'}</p>
+      <h3>What really happened</h3><ul>${facts.join('')}${foeFacts.join('')}</ul>
+      <button type="button">Play again</button>`;
+    panel.querySelector('button')!.addEventListener('click', () => {
+      this.you.reset();
+      this.foe.reset();
+      this.newMatch();
+    });
+    this.el.over.innerHTML = '';
+    this.el.over.append(panel);
+    this.el.over.hidden = false;
+    this.bars();
+    (panel.querySelector('button') as HTMLButtonElement).focus();
+  }
+}
