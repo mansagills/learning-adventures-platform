@@ -76,6 +76,7 @@ enum UserRole {
   TEACHER
   PARENT
   STUDENT
+  UPLOADER // team member who uploads games as drafts; can't publish
 }
 
 model UserProgress {
@@ -1200,11 +1201,14 @@ model UploadedContent {
   filePath        String
   fileSize        Int
   mimeType        String
+  thumbnailUrl    String?  // card picture for an uploaded game
+  checkWarnings   String[] @default([]) // what the upload check noticed
+  publishPrUrl    String?  // pull request opened by Publish
 
   // Premium/Publishing
   subscriptionTier SubscriptionTier @default(FREE)
   isPremium       Boolean  @default(false)
-  publishStatus   PublishStatus @default(PUBLISHED)
+  publishStatus   PublishStatus @default(DRAFT)
   publishedAt     DateTime?
   publishedBy     String?
 

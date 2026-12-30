@@ -16,7 +16,8 @@ interface GamePlayerProps {
 }
 
 /**
- * Plays a self-contained HTML game in a same-origin iframe.
+ * Plays a self-contained HTML game in a same-origin iframe (a locked one for
+ * games uploaded by the team).
  *
  * Some games announce when they're finished with
  * `window.parent.postMessage({ type: 'game-complete', score })`; when that
@@ -24,6 +25,7 @@ interface GamePlayerProps {
  */
 export default function GamePlayer({ game, book }: GamePlayerProps) {
   const frameWrapRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [finished, setFinished] = useState<{ score?: number } | null>(null);
@@ -43,7 +45,13 @@ export default function GamePlayer({ game, book }: GamePlayerProps) {
   // Listen for the game's completion message
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
+      // A game uploaded by the team plays in a locked frame, which posts from
+      // the origin "null", so for those check that the message comes from
+      // this frame instead.
+      const fromThisGame = game.sandboxed
+        ? event.source === frameRef.current?.contentWindow
+        : event.origin === window.location.origin;
+      if (!fromThisGame) return;
       const data = event.data as { type?: string; score?: unknown } | null;
       if (data?.type !== 'game-complete') return;
       if (!countedFinish.current) {
@@ -59,7 +67,7 @@ export default function GamePlayer({ game, book }: GamePlayerProps) {
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [game.slug, game.subject]);
+  }, [game.slug, game.subject, game.sandboxed]);
 
   const toggleFullscreen = async () => {
     const el = frameWrapRef.current;
@@ -100,7 +108,15 @@ export default function GamePlayer({ game, book }: GamePlayerProps) {
             </div>
           )}
           <iframe
+            ref={frameRef}
             src={game.htmlPath}
+            // Games uploaded by the team run locked: they can run their code
+            // but can't see the site's pages, sign-in or cookies.
+            sandbox={
+              game.sandboxed
+                ? 'allow-scripts allow-pointer-lock allow-modals'
+                : undefined
+            }
             title={`${game.title} game`}
             className="absolute inset-0 h-full w-full border-0 bg-white"
             onLoad={() => {

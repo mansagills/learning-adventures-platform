@@ -2,11 +2,17 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { prisma } from '@/lib/prisma';
+import { siteConfig } from '@/lib/siteConfig';
 
 const ALLOWED_ROLES = ['STUDENT', 'PARENT', 'TEACHER'] as const;
 const ADMIN_DOMAIN = '@learningadventures.org';
 
 export async function POST(request: NextRequest) {
+  // No public sign-ups while accounts are off. The team upload area uses
+  // logins the owner creates in Supabase, so it doesn't need this.
+  if (!siteConfig.features.accounts) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
   try {
     const { name, email, password, role, gradeLevel } = await request.json();
 
