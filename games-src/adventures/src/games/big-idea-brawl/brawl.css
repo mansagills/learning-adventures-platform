@@ -528,3 +528,16 @@
   line-height: 1.35;
   pointer-events: none;
 }
+
+/* Title card */
+.bib-intro {
+  width: 760px;
+}
+.bib-intro h2 {
+  font-size: 54px;
+}
+.bib-intro .bib-intro-sub {
+  margin-top: 0;
+  font-size: 22px;
+  font-weight: 700;
+}

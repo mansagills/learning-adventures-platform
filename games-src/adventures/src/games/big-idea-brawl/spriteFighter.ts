@@ -39,13 +39,14 @@ export function idleTime(frames: SpriteFrame[], now: number): number {
 }
 
 /** How each move maps onto the clips: which clip, how fast, and any body motion added in code. */
-const PLAN: Record<MoveName, { clip: 'idle' | 'attack' | 'hit'; speed: number; len: number }> = {
+type ClipName = 'idle' | 'attack' | 'hit' | 'victory';
+const PLAN: Record<MoveName, { clip: ClipName; speed: number; len: number }> = {
   strike: { clip: 'attack', speed: 1.6, len: 1.25 },
   cast: { clip: 'attack', speed: 1.6, len: 1.25 },
   guard: { clip: 'idle', speed: 1, len: 0.7 },
   hit: { clip: 'hit', speed: 1.5, len: 0.75 },
   tapOut: { clip: 'hit', speed: 1.5, len: 0.8 },
-  victory: { clip: 'attack', speed: 1.6, len: 0.55 },
+  victory: { clip: 'victory', speed: 1.2, len: 0.9 },
 };
 
 export class SpriteFighterView {
@@ -71,7 +72,7 @@ export class SpriteFighterView {
     this.group.append(this.body);
     const [w, h] = sheet.size;
     const [ax, ay] = sheet.anchor;
-    const all = [...sheet.clips.idle, ...sheet.clips.attack, ...(sheet.clips.hit ?? [])];
+    const all = [...sheet.clips.idle, ...sheet.clips.attack, ...(sheet.clips.hit ?? []), ...(sheet.clips.victory ?? [])];
     for (const f of all) {
       const img = document.createElementNS(SVGNS, 'image');
       img.setAttribute('href', spriteUrl(f.file));
@@ -115,12 +116,13 @@ export class SpriteFighterView {
       if (done && !this.hold) this.move = null;
       else {
         const k = Math.min(1, age / plan.len);
-        const clip = plan.clip === 'hit' && !this.sheet.clips.hit ? 'idle' : plan.clip;
+        const clip = this.clipFor(plan.clip);
         frames = this.sheet.clips[clip] ?? this.sheet.clips.idle;
         const name = this.move.name;
         if (clip === 'idle') t = idleTime(frames, this.move.t0 + this.phase);
         else t = frames[0].t + age * plan.speed;
-        if (name === 'victory') t = Math.min(t, this.peak());
+        // Without its own victory clip, a Legend holds the attack at full power instead.
+        if (name === 'victory' && clip === 'attack') t = Math.min(t, this.peak());
         // Tapping out stops on the shocked frame instead of recovering.
         if (name === 'tapOut' && clip === 'hit') t = Math.min(t, frames[Math.min(1, frames.length - 1)].t);
         if (name === 'hit' || name === 'tapOut') {
@@ -142,6 +144,13 @@ export class SpriteFighterView {
     const tx = this.x + dx;
     const ty = FLOOR_Y + dy;
     this.body.setAttribute('transform', `translate(${tx.toFixed(1)},${ty.toFixed(1)}) rotate(${rot.toFixed(2)}) scale(${this.s})`);
+  }
+
+  /** The clip to play for a move, falling back when a Legend doesn't have that clip yet. */
+  private clipFor(want: ClipName): ClipName {
+    if (want === 'hit' && !this.sheet.clips.hit) return 'idle';
+    if (want === 'victory' && !this.sheet.clips.victory) return 'attack';
+    return want;
   }
 
   /** The attack frame closest to where the power is at full strength (used for the victory pose). */

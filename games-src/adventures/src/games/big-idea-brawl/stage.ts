@@ -690,6 +690,24 @@ export class BrawlMatch {
     }
   }
 
+  /** The title card shown over the arena before the first turn. */
+  showIntro(): void {
+    const panel = div('bib-panel bib-intro');
+    panel.innerHTML = `<h2>Big Idea Brawl</h2>
+      <p class="bib-intro-sub">Nikola Tesla against Albert Einstein, in the Hall of Big Ideas.</p>
+      <p>Every card is something Tesla really invented. Play cards with your Spark, watch the icon over Einstein to see his next move, and guard before his big ones.</p>
+      <ul><li><b>Spark:</b> you get 3 each turn to play cards.</li><li><b>Shield:</b> blocks damage until your next turn.</li><li><b>Tap a card</b> to read its true story, tap again to play it.</li></ul>
+      <button type="button">Start the match</button>`;
+    panel.querySelector('button')!.addEventListener('click', () => {
+      this.el.over.hidden = true;
+      this.el.over.innerHTML = '';
+    });
+    this.el.over.innerHTML = '';
+    this.el.over.append(panel);
+    this.el.over.hidden = false;
+    (panel.querySelector('button') as HTMLButtonElement).focus();
+  }
+
   private async finish(winner: Side): Promise<void> {
     const loser = winner === 'you' ? this.foe : this.you;
     const champ = winner === 'you' ? this.you : this.foe;

@@ -243,6 +243,48 @@ describe('Big Idea Brawl match screen', () => {
     expect(host.querySelectorAll('.bib-card')).toHaveLength(5);
     match.dispose();
   });
+
+  it('opens with a title card that starts the match', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const match = new BrawlMatch(host, { seed: 3, art: 'sorceress' });
+    match.showIntro();
+    const over = host.querySelector('.bib-over')!;
+    expect(over.hasAttribute('hidden')).toBe(false);
+    expect(over.textContent).toContain('Big Idea Brawl');
+    const start = [...over.querySelectorAll('button')].find((b) => b.textContent!.includes('Start the match'))!;
+    start.click();
+    expect(over.hasAttribute('hidden')).toBe(true);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(host.querySelectorAll('.bib-card')).toHaveLength(5);
+    match.dispose();
+  });
+
+  it('plays a whole Sorceress-art match: the winner ends on a victory frame', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const match = new BrawlMatch(host, { seed: 4, art: 'sorceress' });
+    await vi.advanceTimersByTimeAsync(1500);
+    for (let turn = 0; turn < 40 && host.querySelector('.bib-over')!.hasAttribute('hidden'); turn++) {
+      for (let k = 0; k < 5; k++) {
+        const playable = [...host.querySelectorAll<HTMLButtonElement>('.bib-card:not(.cant)')];
+        if (!playable.length) break;
+        playable[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await vi.advanceTimersByTimeAsync(2500);
+      }
+      (host.querySelector('.bib-end') as HTMLButtonElement).click();
+      await vi.advanceTimersByTimeAsync(9000);
+    }
+    expect(host.querySelector('.bib-over')!.hasAttribute('hidden')).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    const visible = [...host.querySelectorAll('image[data-frame]')]
+      .filter((img) => Number(img.getAttribute('opacity')) > 0.5)
+      .map((img) => img.getAttribute('data-frame')!);
+    expect(visible.some((f) => f.includes('-victory-'))).toBe(true);
+    expect(visible.some((f) => f.includes('-hit-'))).toBe(true);
+    expect(host.innerHTML).not.toContain('NaN');
+    match.dispose();
+  });
 });
 
 describe('Sorceress sprite frames', () => {
@@ -259,24 +301,26 @@ describe('Sorceress sprite frames', () => {
     expect(idleTime(f, 2.25)).toBeCloseTo(0.25);
   });
 
-  it('every listed sprite file is in the game folder, and both sheets have idle and attack', async () => {
+  it('every listed sprite file is in the game folder, and both sheets have idle, attack, hit and victory', async () => {
     const { EINSTEIN_SPRITES, TESLA_SPRITES } = await import('../src/games/big-idea-brawl/sorc/frames');
     const { spriteUrl } = await import('../src/games/big-idea-brawl/spriteFighter');
     for (const sheet of [TESLA_SPRITES, EINSTEIN_SPRITES]) {
       expect(sheet.clips.idle.length).toBeGreaterThan(2);
       expect(sheet.clips.attack.length).toBeGreaterThan(2);
+      expect(sheet.clips.hit?.length).toBeGreaterThan(2);
+      expect(sheet.clips.victory?.length).toBeGreaterThan(1);
       for (const clip of Object.values(sheet.clips)) {
         for (const fr of clip ?? []) expect(spriteUrl(fr.file), fr.file).not.toBe('');
       }
     }
   });
 
-  it('a match with Sorceress art plays to the end without errors', async () => {
+  it('a match with Sorceress art loads every frame', async () => {
     const { BrawlMatch } = await import('../src/games/big-idea-brawl/stage');
     const host = document.createElement('div');
     document.body.append(host);
     const m = new BrawlMatch(host, { seed: 7, art: 'sorceress' });
-    expect(host.querySelectorAll('image[data-frame]').length).toBeGreaterThan(20);
+    expect(host.querySelectorAll('image[data-frame]').length).toBe(44);
     m.dispose();
   });
 });

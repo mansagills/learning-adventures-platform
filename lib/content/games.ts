@@ -677,6 +677,25 @@ export const allGames: PlayableGame[] = [
     flag: 'game-time-thief-mystery',
   },
   {
+    slug: 'big-idea-brawl',
+    title: 'Big Idea Brawl',
+    subject: 'interdisciplinary',
+    kind: 'game',
+    grades: '4–6',
+    difficulty: 'medium',
+    description:
+      'A comic-book card battle between big thinkers: play Nikola Tesla’s inventions as cards against Albert Einstein’s ideas, guard against his next move, and learn what each idea really did.',
+    skills: ['Inventors and Scientists', 'Electricity', 'Strategy', 'Reading Closely'],
+    estimatedTime: '10–15 min',
+    htmlPath: '/games/play/big-idea-brawl/index.html',
+    // Made from the game's own arena and fighter art (no browser to take a
+    // screenshot yet); replace with `npm run thumbnails -- --only big-idea-brawl`.
+    thumbnail: '/games/thumbnails/big-idea-brawl.jpg',
+    // Phase 1 (one Tesla vs Einstein match) on a draft PR: hidden until this
+    // Vercel Flag is on. Delete this line to publish. See docs/GAME_FLAGS.md.
+    flag: 'game-big-idea-brawl',
+  },
+  {
     slug: 'seeds-of-genius',
     title: 'Seeds of Genius: George Washington Carver',
     subject: 'history',

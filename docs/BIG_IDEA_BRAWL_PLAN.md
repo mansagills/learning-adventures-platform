@@ -70,5 +70,49 @@ shake and tap-out lean. Einstein has no hit clip yet, so he shakes on his idle
 frame. `BrawlMatch` takes `{ art: 'puppet' | 'sorceress' }`; with Sorceress art
 it skips the code-drawn bolts and rings, since the clips draw their own.
 
-Next: the owner picks code art or Sorceress art, then Phase 1 (one real match)
-only on the owner's word.
+## Art decision (2026-12-30)
+
+The owner chose **Sorceress art** for the fighters ("This looks so much better
+than the code"). Code art stays as the repair tool: when regenerating a clip
+in Sorceress doesn't fix a sprite or an animation, fix it in code (the shove,
+shake and lean in `spriteFighter.ts`, frame order and timing in
+`sorc/frames.ts`, or a hand-drawn overlay). The puppet rig stays in the repo
+for that and for the `#play` comparison page.
+
+Budget: about 30 credits per new Legend (one still, idle, attack and hit
+clips), plus 8 for each extra clip.
+
+## Phase 1: one real match (built on draft PR #305, not merged)
+
+The owner said to go on with the next phase after picking the art. Built
+2026-12-30:
+
+- **The game page:** `games-src/adventures/big-idea-brawl/index.html` (entry
+  `src/games/big-idea-brawl/main.ts`) opens on a title card ("Start the
+  match"), then a whole Tesla vs Einstein match in Sorceress art, with the
+  win and lose screens and the "What really happened" panel. It builds to
+  `/games/play/big-idea-brawl/index.html`.
+- **New clips** (24 credits, 870 to 846; total for the game so far 104):
+  Einstein's hit, Tesla's victory (bulb raised in a burst of lightning) and
+  Einstein's victory (tucks the watch away and smiles). Only the usable
+  frames are kept: Tesla's victory starts with a lunge and one blurry frame,
+  so it uses frames 30 to 60.
+- **Clips per Legend:** idle, attack, hit and victory (44 frames, 2.5 MB).
+  `spriteFighter.ts` falls back when a Legend lacks a clip (hit to the idle
+  frame plus a shake, victory to the attack at full power), so a new Legend
+  can start with three clips.
+- **Listed behind the Vercel Flag `game-big-idea-brawl`** (subject
+  Interdisciplinary, grades 4 to 6). The card picture is made from the
+  game's own arena and fighter frames, since there is no browser here for
+  `npm run thumbnails`.
+- **Tests:** `tests/bib.test.ts` plays a whole Sorceress-art match in jsdom
+  and checks the winner ends on a victory frame and the loser on a hit
+  frame, plus the title card.
+- **Frame pipeline:** `build_sprites.py` (green key, unmix, despill, glow
+  tint, edge fade, line up on the feet, WebP) and `write_frames_ts.py`
+  (writes `sorc/frames.ts`). They live outside the repo for now.
+- **Known art fixes for code art:** Einstein's hit clip has Tesla's blue
+  bolt, which the violet glow tint turns purple; Tesla's victory lightning
+  is cut off at the top of the window.
+
+Next: Phase 2 (six Legends) on the owner's word, about 30 credits each.
