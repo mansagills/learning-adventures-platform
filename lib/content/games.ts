@@ -549,6 +549,45 @@ export const allGames: PlayableGame[] = [
     flag: 'game-word-battler',
   },
   {
+    slug: 'word-dash',
+    title: 'Word Dash',
+    subject: 'english',
+    kind: 'game',
+    grades: '2–5',
+    difficulty: 'medium',
+    description:
+      'A reading race at Bounce Bay: run five bouncy foam obstacle courses, and at every gate run through the door with the right spelling, word, comma, apostrophe or capital letter. Nobody is knocked out, careful readers win the show, and the Big Show waits at night.',
+    skills: ['Spelling', 'Homophones', 'Word Meaning', 'Parts of Speech', 'Punctuation', 'Capitalization'],
+    estimatedTime: '10–30 min',
+    htmlPath: '/games/play/word-dash/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only word-dash`.
+    thumbnail: '/games/thumbnails/word-dash.jpg',
+    // The whole game, waiting for the team's QA (and the name may change
+    // before launch): hidden until this Vercel Flag is on. Delete this line
+    // to publish. See docs/GAME_FLAGS.md.
+    flag: 'game-word-dash',
+  },
+  {
+    slug: 'story-island',
+    title: 'Story Island',
+    subject: 'english',
+    kind: 'game',
+    grades: '2–5',
+    difficulty: 'medium',
+    description:
+      'Move to a tiny island and write for your neighbors: a dock sign, a recipe, letters, a lost-goat poster, a bedtime story. Build each piece at the Writing Desk, deliver it, and watch the island grow, all the way to the Story Festival.',
+    skills: ['Writing', 'Sentences', 'Letters', 'Paragraphs', 'Opinion Writing', 'Storytelling'],
+    estimatedTime: '20–40 min',
+    htmlPath: '/games/play/story-island/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only story-island`.
+    thumbnail: '/games/thumbnails/story-island.jpg',
+    // In development: hidden until this Vercel Flag is on. Delete this line to
+    // publish. See docs/GAME_FLAGS.md.
+    flag: 'game-story-island',
+  },
+  {
     slug: 'spelling-bee-challenge',
     title: 'Spelling Bee Challenge',
     subject: 'english',
@@ -591,6 +630,51 @@ export const allGames: PlayableGame[] = [
     // publish. See docs/GAME_FLAGS.md. It replaces Ancient Egypt Explorer,
     // whose old address redirects here (next.config.js).
     flag: 'game-african-kingdoms-builder',
+  },
+  {
+    slug: 'lost-city-quest',
+    title: 'Lost City Quest',
+    subject: 'history',
+    kind: 'game',
+    grades: '3–5',
+    difficulty: 'medium',
+    description:
+      'A 3D exploring adventure on Kilwa Kisiwani, the coral stone city off the coast of Tanzania: find clues like an archaeologist, solve puzzles, sail to Songo Mnara, and use the Story Lens to meet the traveler Ibn Battuta in 1331.',
+    skills: [
+      'African History',
+      'How We Know the Past',
+      'Using Evidence',
+      'Trade and Geography',
+      'Comparing Sources',
+    ],
+    estimatedTime: '20–30 min a place',
+    htmlPath: '/games/play/lost-city-quest/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only lost-city-quest`.
+    thumbnail: '/games/thumbnails/lost-city-quest.jpg',
+    // The full game is built (both halves), waiting for the team's QA: hidden
+    // until this Vercel Flag is on. Delete this line to publish. See
+    // docs/GAME_FLAGS.md.
+    flag: 'game-lost-city-quest',
+  },
+  {
+    slug: 'time-thief-mystery',
+    title: 'Time Thief Mystery',
+    subject: 'history',
+    kind: 'game',
+    grades: '3–5',
+    difficulty: 'medium',
+    description:
+      'A 3D history detective game: walk a snowy Harlem street in February 1926, the month of the first Negro History Week, question the people there and check what they say against real sources to find the one fact that was changed.',
+    skills: ['Black History', 'Using Sources', 'Evidence', 'How We Know the Past'],
+    estimatedTime: '20–30 min',
+    htmlPath: '/games/play/time-thief-mystery/index.html',
+    // A placeholder card picture until the game is screenshotted with
+    // `npm run thumbnails -- --only time-thief-mystery`.
+    thumbnail: '/games/thumbnails/time-thief-mystery.jpg',
+    // Built, waiting for the team's QA: hidden until this Vercel Flag is on.
+    // Delete this line to publish. See docs/GAME_FLAGS.md.
+    flag: 'game-time-thief-mystery',
   },
   {
     slug: 'seeds-of-genius',

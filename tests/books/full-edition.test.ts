@@ -50,7 +50,6 @@ afterEach(() => vi.unstubAllEnvs());
 
 function openPreview() {
   vi.stubEnv('NODE_ENV', 'development');
-  vi.stubEnv('READER_FULL_BOOKS', '1');
   vi.stubEnv('READER_FULL_BOOKS_DIR', dir);
 }
 
@@ -60,12 +59,12 @@ const request = (file: string, slug = 'the-plant-doctor') =>
   });
 
 describe('local full-book preview', () => {
-  it('is off unless both npm run dev and READER_FULL_BOOKS=1', () => {
+  it('is off unless both npm run dev and READER_FULL_BOOKS_DIR', () => {
     vi.stubEnv('NODE_ENV', 'development');
-    vi.stubEnv('READER_FULL_BOOKS', '');
+    vi.stubEnv('READER_FULL_BOOKS_DIR', '');
     expect(fullBooksEnabled()).toBe(false);
     vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('READER_FULL_BOOKS', '1');
+    vi.stubEnv('READER_FULL_BOOKS_DIR', dir);
     expect(fullBooksEnabled()).toBe(false);
     openPreview();
     expect(fullBooksEnabled()).toBe(true);

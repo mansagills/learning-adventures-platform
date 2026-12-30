@@ -8,7 +8,8 @@
  * server when both of these are true:
  * - the site runs with `npm run dev` (never in a built site, so never on
  *   Vercel or the live site), and
- * - READER_FULL_BOOKS=1 is set (`npm run dev:full-book` sets it).
+ * - READER_FULL_BOOKS_DIR names the folder (`npm run dev:full-book` sets it
+ *   to private-books).
  * Otherwise every function here acts as if no full book exists, and the
  * reader shows the free sample. Query strings, bookmarks and browser
  * settings can't change that.
@@ -31,18 +32,15 @@ const PICTURE = /^(cover|p\d{2})\.jpg$/;
 export function fullBooksEnabled(): boolean {
   return (
     process.env.NODE_ENV === 'development' &&
-    process.env.READER_FULL_BOOKS === '1'
+    Boolean(process.env.READER_FULL_BOOKS_DIR)
   );
 }
 
 function bookFolder(slug: string): string {
-  // Built from the working folder at run time so the private files are
-  // never copied into a production build.
-  return resolve(
-    process.cwd(),
-    process.env.READER_FULL_BOOKS_DIR ?? 'private-books',
-    slug
-  );
+  // The folder comes only from the setting, with no fixed path in the code,
+  // so the build's file tracer can't follow it: otherwise it copies the
+  // private books (and the rest of the repo) into the built site.
+  return resolve(process.env.READER_FULL_BOOKS_DIR ?? '', slug);
 }
 
 /** The full edition of a book, or undefined when it isn't available here. */
