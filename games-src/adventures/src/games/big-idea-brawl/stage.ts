@@ -6,9 +6,13 @@ import { EINSTEIN_GLOW, einsteinRig } from './legends/einstein';
 import { TESLA_GLOW, teslaRig } from './legends/tesla';
 import { idlePose, MOVES, moveLength, poseInMove, type Move } from './poses';
 import { apply, drawOrder, matString, mul, scale, solve, translate, type Mat, type Pose, type Rig } from './rig';
+import { EINSTEIN_SPRITES, TESLA_SPRITES } from './sorc/frames';
+import { SpriteFighterView } from './spriteFighter';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const FIGHTER_SCALE = 1.15;
+/** Stage pixels per sprite pixel for the Sorceress art (Tesla stands about 540 tall). */
+const SPRITE_SCALE = 1.02;
 export const YOU_X = 470;
 export const FOE_X = 1130;
 
@@ -25,8 +29,22 @@ function div(cls: string, html = ''): HTMLDivElement {
   return el;
 }
 
+/** What the match needs from a fighter, whether it is the code puppet or Sorceress frames. */
+export interface Fighter {
+  readonly group: SVGGElement;
+  play(name: keyof typeof MOVES, now: number): number;
+  holdLast(): void;
+  reset(): void;
+  update(now: number): void;
+  handPoint(): [number, number];
+  chestPoint(): [number, number];
+}
+
+/** Which art the fighters use: the code puppet, or frames made in Sorceress. */
+export type FighterArt = 'puppet' | 'sorceress';
+
 /** One fighter on the stage: its parts, where it stands and what it's doing. */
-export class FighterView {
+export class FighterView implements Fighter {
   readonly group: SVGGElement;
   private parts = new Map<string, SVGGElement>();
   private move: { m: Move; t0: number; from: Pose } | null = null;
@@ -156,8 +174,9 @@ export class BrawlMatch {
   private frame: HTMLDivElement;
   private svg: SVGSVGElement;
   private fx: SVGGElement;
-  private you!: FighterView;
-  private foe!: FighterView;
+  private you!: Fighter;
+  private foe!: Fighter;
+  private art: FighterArt;
   private effects: Fx[] = [];
   private raf = 0;
   private state!: DuelState;
@@ -172,9 +191,10 @@ export class BrawlMatch {
 
   constructor(
     private host: HTMLElement,
-    opts: { seed?: number } = {},
+    opts: { seed?: number; art?: FighterArt } = {},
   ) {
     this.seed = opts.seed ?? (Date.now() % 100000);
+    this.art = opts.art ?? 'puppet';
     this.root = div('bib-root');
     this.frame = div('bib-frame');
     this.root.append(this.frame);
@@ -255,8 +275,13 @@ export class BrawlMatch {
     this.effects = [];
     this.you?.group.remove();
     this.foe?.group.remove();
-    this.you = new FighterView(teslaRig, YOU_X, 1, 0);
-    this.foe = new FighterView(einsteinRig, FOE_X, -1, 1.7);
+    if (this.art === 'sorceress') {
+      this.you = new SpriteFighterView(TESLA_SPRITES, YOU_X, 1, 0, SPRITE_SCALE);
+      this.foe = new SpriteFighterView(EINSTEIN_SPRITES, FOE_X, -1, 0.9, SPRITE_SCALE);
+    } else {
+      this.you = new FighterView(teslaRig, YOU_X, 1, 0);
+      this.foe = new FighterView(einsteinRig, FOE_X, -1, 1.7);
+    }
     this.svg.append(this.you.group, this.foe.group, this.fx);
     this.boatEl.setAttribute('opacity', '0');
     this.el.over.hidden = true;
@@ -560,7 +585,7 @@ export class BrawlMatch {
         this.bars();
         this.cardFact(c);
         const len = this.you.play(c.move, this.now);
-        if (c.move === 'cast') {
+        if (c.move === 'cast' && this.art === 'puppet') {
           await wait(0.28);
           this.rings(this.you.handPoint(), TESLA_GLOW);
         } else await wait(len * 0.35);
@@ -573,13 +598,14 @@ export class BrawlMatch {
         if (e.source === 'boat') {
           this.arc(() => [YOU_X - 150, FLOOR_Y - 20], at, TESLA_GLOW);
         } else if (e.target === 'foe') {
-          this.arc(() => this.you.handPoint(), at, TESLA_GLOW, 0.32);
+          // The Sorceress clip already throws the bolt, so only the puppet needs a drawn one.
+          if (this.art === 'puppet') this.arc(() => this.you.handPoint(), at, TESLA_GLOW, 0.32);
         } else if (e.source === 'packets') {
           this.packets(attacker.handPoint(), at, '#ffe27a', 0);
           await wait(0.3);
         } else if (e.source === 'dilation') {
           this.rings(at, EINSTEIN_GLOW);
-        } else {
+        } else if (this.art === 'puppet') {
           this.burst(attacker.handPoint(), '#f2c14e', 90);
           this.arc(() => this.foe.handPoint(), at, '#f2c14e', 0.35);
         }
@@ -643,7 +669,8 @@ export class BrawlMatch {
         this.toast(`Einstein: ${i.name}`, 1.1);
         const move = i.kind === 'attack' ? 'strike' : i.kind === 'shield' ? 'guard' : 'cast';
         if (move !== 'guard') this.foe.play(move, this.now);
-        if (i.kind === 'emc2' || i.kind === 'slow') {
+        if (move !== 'guard' && this.art === 'sorceress') await wait(0.45);
+        else if (i.kind === 'emc2' || i.kind === 'slow') {
           await wait(0.3);
           this.rings(this.foe.handPoint(), EINSTEIN_GLOW);
           await wait(0.3);

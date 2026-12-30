@@ -14,19 +14,21 @@ import { BrawlMatch, cardElement } from '../games/big-idea-brawl/stage';
 /**
  * Sprite test for Big Idea Brawl (not shipped; open with `npx vite` at
  * /lookdev/brawl/):
- *   #play   a test match: Nikola Tesla against Albert Einstein
+ *   #sorc   the test match with fighters made in Sorceress (video frames)
+ *   #play   the test match with the code-drawn puppets
  *   #cast   both fighters in every pose
  *   #cards  Tesla's cards and Einstein's moves, with their true stories
  */
 
 const PAGES: Array<[string, string]> = [
-  ['play', 'Test match'],
+  ['sorc', 'Match: Sorceress art'],
+  ['play', 'Match: code art'],
   ['cast', 'Fighters and poses'],
   ['cards', 'Cards and their true stories'],
 ];
 
 window.addEventListener('hashchange', () => location.reload());
-const view = location.hash.slice(1) || 'play';
+const view = location.hash.slice(1) || 'sorc';
 const app = document.getElementById('app')!;
 
 const style = document.createElement('style');
@@ -110,6 +112,6 @@ if (view === 'cast') {
   page.append(moves);
   app.append(page);
 } else {
-  new BrawlMatch(app);
+  new BrawlMatch(app, { art: view === 'play' ? 'puppet' : 'sorceress' });
 }
 document.body.append(nav);

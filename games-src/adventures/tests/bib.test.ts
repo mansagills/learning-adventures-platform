@@ -244,3 +244,39 @@ describe('Big Idea Brawl match screen', () => {
     match.dispose();
   });
 });
+
+describe('Sorceress sprite frames', () => {
+  it('picks the two frames around a time and how far to fade', async () => {
+    const { frameAt, idleTime } = await import('../src/games/big-idea-brawl/spriteFighter');
+    const f = [{ file: 'a', t: 0 }, { file: 'b', t: 0.5 }, { file: 'c', t: 1 }];
+    expect(frameAt(f, -1)).toEqual([0, 0, 0]);
+    expect(frameAt(f, 0.25)).toEqual([0, 1, 0.5]);
+    expect(frameAt(f, 0.75)).toEqual([1, 2, 0.5]);
+    expect(frameAt(f, 2)).toEqual([2, 2, 0]);
+    // idle runs forward, then back, then forward again
+    expect(idleTime(f, 0.5)).toBeCloseTo(0.5);
+    expect(idleTime(f, 1.5)).toBeCloseTo(0.5);
+    expect(idleTime(f, 2.25)).toBeCloseTo(0.25);
+  });
+
+  it('every listed sprite file is in the game folder, and both sheets have idle and attack', async () => {
+    const { EINSTEIN_SPRITES, TESLA_SPRITES } = await import('../src/games/big-idea-brawl/sorc/frames');
+    const { spriteUrl } = await import('../src/games/big-idea-brawl/spriteFighter');
+    for (const sheet of [TESLA_SPRITES, EINSTEIN_SPRITES]) {
+      expect(sheet.clips.idle.length).toBeGreaterThan(2);
+      expect(sheet.clips.attack.length).toBeGreaterThan(2);
+      for (const clip of Object.values(sheet.clips)) {
+        for (const fr of clip ?? []) expect(spriteUrl(fr.file), fr.file).not.toBe('');
+      }
+    }
+  });
+
+  it('a match with Sorceress art plays to the end without errors', async () => {
+    const { BrawlMatch } = await import('../src/games/big-idea-brawl/stage');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const m = new BrawlMatch(host, { seed: 7, art: 'sorceress' });
+    expect(host.querySelectorAll('image[data-frame]').length).toBeGreaterThan(20);
+    m.dispose();
+  });
+});

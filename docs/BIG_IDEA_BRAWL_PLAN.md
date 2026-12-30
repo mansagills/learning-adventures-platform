@@ -18,7 +18,9 @@ A look preview page, not part of the site build:
 `games-src/adventures/lookdev/brawl/` (open `/lookdev/brawl/` with
 `npx vite` in `games-src/adventures`).
 
-- `#play`: a test match, Nikola Tesla (you) against Albert Einstein.
+- `#sorc` (opens first): the test match with fighters made in Sorceress.
+- `#play`: the same match with the code-drawn puppets (the first try; the
+  owner wasn't keen on its animation, 2026-12-30).
 - `#cast`: both fighters in all nine poses.
 - `#cards`: Tesla's five cards and Einstein's four moves, with facts and sources.
 
@@ -38,6 +40,35 @@ Code in `games-src/adventures/src/games/big-idea-brawl/`:
 
 Tests: `games-src/adventures/tests/bib.test.ts` (rig, leg solver, poses, card
 facts, every rule, a 200-match balance check, and two full matches in jsdom).
+
+## Sorceress art test (2026-12-30)
+
+The owner asked to try the fighters in Sorceress (sorceress.games, the owner's
+account, Auto-Sprite V3). What was made, about 88 credits:
+
+- Stills, Nano Banana 3, 2:3, 4 credits each: Tesla facing right with a
+  glowing bulb, Einstein facing left with a violet pocket watch, comic ink
+  style on a flat green screen.
+- Clips, Imagine 1.5, 2 seconds, 8 credits each: Tesla idle, electric attack
+  and hit; Einstein idle and time-ripple attack. Press **Calibrate canvas**
+  (16:9, center) first, or the clips crop the legs. Ask for "a plain flat
+  bright green screen that stays solid green the whole time", or the model
+  can swap in a gray studio.
+- Downloads don't reach the cloud computer, so frames were taken from the
+  source video viewer (one screenshot per frame, every 5 to 12 frames).
+
+Pipeline (scripts kept outside the repo; easy to redo): key out the green
+(alpha from how much greener than red and blue a pixel is, then unmix and cut
+green spill), push see-through glow back to its own color (Einstein's violet
+keys out teal otherwise), fade the clip's edges, line every clip up on the
+feet, crop to 1088 by 604 and save as WebP. 34 frames, about 2 MB, in
+`src/games/big-idea-brawl/sorc/` with their list in `sorc/frames.ts`.
+
+`spriteFighter.ts` plays them: idle loops forward and back, moves play the
+attack or hit clip with a cross-fade between frames, and code adds the shove,
+shake and tap-out lean. Einstein has no hit clip yet, so he shakes on his idle
+frame. `BrawlMatch` takes `{ art: 'puppet' | 'sorceress' }`; with Sorceress art
+it skips the code-drawn bolts and rings, since the clips draw their own.
 
 Next: the owner picks code art or Sorceress art, then Phase 1 (one real match)
 only on the owner's word.
