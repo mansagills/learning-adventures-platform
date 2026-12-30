@@ -66,6 +66,9 @@ interface Turn {
   scroll: number;
 }
 
+/** "Back to the story" on a game's page adds this to reopen the saved page. */
+export const RESUME_PARAM = 'resume';
+
 /** After an instant turn, ignore another for this long (a double tap). */
 const INSTANT_TURN_COOLDOWN_MS = 300;
 
@@ -143,7 +146,28 @@ export default function BookReader({
     const store = createSafeStore(browserStorage());
     storeRef.current = store;
     const bookmark = parseBookmark(store.get(storageKey));
-    setSaved(bookmark && resumeIndex(edition, bookmark) > 0 ? bookmark : null);
+    const resumeAt = bookmark ? resumeIndex(edition, bookmark) : 0;
+    // Coming back from a companion game ("Back to the story" adds
+    // ?resume=1): open straight on the saved page instead of the cover. It
+    // can only move to a page this edition already has.
+    const params = new URLSearchParams(window.location.search);
+    const resuming = params.has(RESUME_PARAM) && resumeAt > 0;
+    if (params.has(RESUME_PARAM)) {
+      params.delete(RESUME_PARAM);
+      const rest = params.toString();
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${window.location.pathname}${rest ? `?${rest}` : ''}`
+      );
+    }
+    if (resuming) {
+      setIndex(resumeAt);
+      live.current.index = resumeAt;
+      setSaved(null);
+    } else {
+      setSaved(bookmark && resumeAt > 0 ? bookmark : null);
+    }
     setFinished(bookmark?.finished ?? false);
     setPrefs(parsePrefs(store.get(PREFS_KEY)));
     hydratedRef.current = true;

@@ -3,9 +3,10 @@ import Container from '@/components/Container';
 import GamePlayer from '@/components/play/GamePlayer';
 import PlayableGameCard from '@/components/play/PlayableGameCard';
 import BookCard from '@/components/books/BookCard';
+import BackToStoryLink from '@/components/play/BackToStoryLink';
 import { cn } from '@/lib/utils';
 import { getGamesBySubject, type PlayableGame } from '@/lib/content/games';
-import { getBooksForGame } from '@/lib/content/books';
+import { books, getBooksForGame } from '@/lib/content/books';
 import { getSubject } from '@/lib/content/subjects';
 import { generateMetadata as seoMetadata } from '@/lib/seo';
 import SiteIcon from '@/components/icons/SiteIcon';
@@ -39,6 +40,11 @@ const difficultyLabel = { easy: 'Easy', medium: 'Medium', hard: 'Challenging' };
 export default function GamePageView({ game }: { game: PlayableGame }) {
   const subject = getSubject(game.subject);
   const [book] = getBooksForGame(game.slug);
+  // The book a reader page linked here from (shown only with ?from=, which
+  // only the reader adds, so this works while the Books pages are hidden).
+  const storyBook = books.find((other) =>
+    other.companionGameSlugs.includes(game.slug)
+  );
   const moreGames = getGamesBySubject(game.subject)
     .filter((other) => other.slug !== game.slug)
     .slice(0, 4);
@@ -70,6 +76,15 @@ export default function GamePageView({ game }: { game: PlayableGame }) {
             {game.title}
           </span>
         </nav>
+
+        {storyBook && (
+          <div className="mt-4 empty:hidden">
+            <BackToStoryLink
+              bookSlug={storyBook.slug}
+              bookTitle={storyBook.title}
+            />
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
           <h1 className="font-display text-3xl font-extrabold text-ink-900 md:text-4xl">

@@ -69,6 +69,8 @@ export interface StoryPage {
   id: string;
   /** Printed page number, 1 to n with no gaps */
   number: number;
+  /** A heading above the text, e.g. "The true story" (most pages have none) */
+  heading?: string;
   picture: Picture;
   paragraphs: string[];
   activity?: Activity;

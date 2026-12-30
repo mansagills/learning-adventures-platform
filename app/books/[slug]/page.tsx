@@ -16,6 +16,7 @@ import { generateMetadata as seoMetadata } from '@/lib/seo';
 import SiteIcon from '@/components/icons/SiteIcon';
 import UiIcon from '@/components/icons/UiIcon';
 import { getSampleEdition } from '@/lib/books/editions';
+import { getFullEdition } from '@/lib/books/fullEdition';
 import { booksAreOpen, readerIsOpen } from '@/lib/books/access';
 
 interface BookPageProps {
@@ -51,7 +52,9 @@ export default async function BookPage({ params }: BookPageProps) {
 
   // Books with a reader edition open it; older books keep the picture
   // preview below.
-  const edition = getSampleEdition(book.slug);
+  // In the local full-book preview the whole book opens instead.
+  const edition =
+    (await getFullEdition(book.slug)) ?? getSampleEdition(book.slug);
   const canRead = Boolean(edition) && (await readerIsOpen());
 
   const subject = getSubject(book.subject);
@@ -123,6 +126,7 @@ export default async function BookPage({ params }: BookPageProps) {
                 {canRead && edition && (
                   <ReadSampleButton
                     slug={book.slug}
+                    mode={edition.mode}
                     pageIds={edition.pages.map((page) => page.id)}
                   />
                 )}
@@ -139,11 +143,14 @@ export default async function BookPage({ params }: BookPageProps) {
             id="free-sample"
             className="font-display text-2xl font-bold text-ink-900 md:text-3xl"
           >
-            Read a free sample
+            {canRead && edition?.mode === 'full'
+              ? 'Read the book'
+              : 'Read a free sample'}
           </h2>
           {canRead && edition ? (
             <ReaderSampleCard
               slug={book.slug}
+              mode={edition.mode}
               title={book.title}
               pageIds={edition.pages.map((page) => page.id)}
               picture={
@@ -205,11 +212,13 @@ export default async function BookPage({ params }: BookPageProps) {
 /** The free sample section for a book that opens in the reader. */
 function ReaderSampleCard({
   slug,
+  mode,
   title,
   pageIds,
   picture,
 }: {
   slug: string;
+  mode: 'sample' | 'full';
   title: string;
   pageIds: string[];
   picture?: { src: string; alt: string; width: number; height: number };
@@ -228,10 +237,18 @@ function ReaderSampleCard({
       )}
       <div>
         <p className="text-lg text-ink-700">
-          Open the first pages of {title} right here. Turn the pages, find clues
-          in the pictures, and come back later to carry on where you stopped.
+          {mode === 'full'
+            ? `Open all of ${title}`
+            : `Open the first pages of ${title}`}{' '}
+          right here. Turn the pages, find clues in the pictures, and come back
+          later to carry on where you stopped.
         </p>
-        <ReadSampleButton slug={slug} pageIds={pageIds} className="mt-5" />
+        <ReadSampleButton
+          slug={slug}
+          mode={mode}
+          pageIds={pageIds}
+          className="mt-5"
+        />
       </div>
     </div>
   );

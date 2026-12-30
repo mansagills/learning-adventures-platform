@@ -6,6 +6,7 @@ import { getBook } from '@/lib/content/books';
 import { getGame } from '@/lib/content/games';
 import { siteConfig } from '@/lib/siteConfig';
 import { getSampleEdition } from '@/lib/books/editions';
+import { getFullEdition } from '@/lib/books/fullEdition';
 import { readerIsOpen } from '@/lib/books/access';
 
 /**
@@ -13,7 +14,8 @@ import { readerIsOpen } from '@/lib/books/access';
  * header and footer are hidden here, see HeaderFooterWrapper).
  *
  * It looks up the book and its allowed edition on the server and hands the
- * reader plain data. Unknown books, books without a reader edition, and
+ * reader plain data: the free sample, or the whole book in the local
+ * full-book preview (`npm run dev:full-book`, see lib/books/fullEdition.ts). Unknown books, books without a reader edition, and
  * (while the reader is a preview) visitors without preview access get a
  * 404. One address per book: turning pages doesn't add browser history.
  */
@@ -39,9 +41,11 @@ export function generateMetadata({ params }: ReadPageProps): Metadata {
 
 export default async function ReadPage({ params }: ReadPageProps) {
   const book = getBook(params.slug);
-  const edition = getSampleEdition(params.slug);
-  if (!book || !edition) notFound();
+  if (!book) notFound();
   if (!(await readerIsOpen())) notFound();
+  const edition =
+    (await getFullEdition(params.slug)) ?? getSampleEdition(params.slug);
+  if (!edition) notFound();
 
   const games: Record<string, ReaderGameLink> = {};
   for (const slug of book.companionGameSlugs) {
@@ -50,7 +54,8 @@ export default async function ReadPage({ params }: ReadPageProps) {
       games[slug] = {
         slug,
         title: game.title,
-        href: `/games/${slug}`,
+        // ?from= lets the game's page offer "Back to the story".
+        href: `/games/${slug}?from=${book.slug}`,
         thumbnail: game.thumbnail,
       };
     }
