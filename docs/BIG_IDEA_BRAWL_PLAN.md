@@ -44,7 +44,7 @@ facts, every rule, a 200-match balance check, and two full matches in jsdom).
 ## Sorceress art test (2026-12-30)
 
 The owner asked to try the fighters in Sorceress (sorceress.games, the owner's
-account, Auto-Sprite V3). What was made, about 88 credits:
+account, Auto-Sprite V3). What was made, 80 credits (950 down to 870):
 
 - Stills, Nano Banana 3, 2:3, 4 credits each: Tesla facing right with a
   glowing bulb, Einstein facing left with a violet pocket watch, comic ink
