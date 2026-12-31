@@ -433,3 +433,100 @@ describe('Big Idea Brawl screens', () => {
     match.dispose();
   });
 });
+
+describe('Big Idea Brawl power effects', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => setTimeout(() => cb(performance.now()), 16) as unknown as number);
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  it('every card has its own effect listed, and attacks from the same Legend do not all look alike', async () => {
+    const { CARD_FX, fxForCard, fxForIntent, isTravel } = await import('../src/games/big-idea-brawl/fx');
+    for (const c of Object.values(ALL_CARDS)) expect(CARD_FX[c.id], c.id).toBeDefined();
+    expect(Object.keys(CARD_FX).sort()).toEqual(Object.keys(ALL_CARDS).sort());
+    for (const l of LEGENDS) {
+      const attacks = Object.values(l.cards).filter((c) => c.effects.some((e) => e.kind === 'damage'));
+      const kinds = new Set(attacks.map(fxForCard));
+      expect(kinds.size, `${l.id} attack effects`).toBeGreaterThanOrEqual(Math.min(3, attacks.length));
+      // Every card that hurts the opponent sends something across to them.
+      for (const c of attacks) expect(isTravel(fxForCard(c)), c.id).toBe(true);
+      for (const i of l.intents) expect(fxForIntent(l.id, i)).toBeTruthy();
+    }
+    // A few that must match their idea.
+    expect(CARD_FX.ac).toBe('wave');
+    expect(CARD_FX['woods-multiplex']).toBe('morse');
+    expect(CARD_FX['kj-orbit']).toBe('numbers');
+    expect(CARD_FX['curie-radium']).toBe('beam');
+    expect(CARD_FX['curie-polonium']).toBe('glow');
+    expect(CARD_FX['bann-eclipse']).toBe('eclipse');
+  });
+
+  it('draws every effect kind without errors or broken numbers', async () => {
+    const fx = await import('../src/games/big-idea-brawl/fx');
+    const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const ticks: Array<(age: number, el: SVGElement) => void> = [];
+    const els: SVGElement[] = [];
+    const host = {
+      add: (el: SVGElement, _life: number, tick: (age: number, el: SVGElement) => void) => {
+        layer.append(el);
+        els.push(el);
+        ticks.push(tick);
+      },
+    };
+    const kinds = new Set(Object.values(fx.CARD_FX));
+    kinds.add('clockHit');
+    for (const k of kinds) {
+      if (fx.isTravel(k)) expect(fx.playTravel(host, k, [500, 400], [1100, 450], '#7fd8ff')).toBeGreaterThan(0);
+      else fx.playSelf(host, k, [470, 450], [560, 400], '#7fd8ff', 1);
+    }
+    for (const age of [0, 0.25, 0.5, 0.75, 0.99]) ticks.forEach((t, i) => t(age, els[i]));
+    expect(layer.innerHTML).not.toContain('NaN');
+    expect(layer.innerHTML).not.toContain('undefined');
+    expect(els.length).toBeGreaterThan(kinds.size);
+  });
+
+  it('a played card shows its own effect, and the opponent’s move shows its own', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const match = new BrawlMatch(host, { seed: 3, art: 'sorceress', you: 'woods', foe: 'curie' });
+    await vi.advanceTimersByTimeAsync(1500);
+    const s = (match as unknown as { state: DuelState }).state;
+    s.hand = ['woods-multiplex'];
+    s.spark = 3;
+    (match as unknown as { renderHand(h: string[]): void }).renderHand(s.hand);
+    host.querySelector<HTMLButtonElement>('.bib-card')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(400);
+    expect(match.lastFx).toBe('morse');
+    await vi.advanceTimersByTimeAsync(3000);
+    (host.querySelector('.bib-end') as HTMLButtonElement).click();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(match.lastFx).toBe('glow'); // Curie opens with Polonium
+    match.dispose();
+  });
+
+  it('a card under the mouse is lifted so its whole text shows', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const match = new BrawlMatch(host, { seed: 3, art: 'sorceress' });
+    await vi.advanceTimersByTimeAsync(1500);
+    const cards = host.querySelectorAll<HTMLButtonElement>('.bib-card');
+    const before = cards[1].style.transform;
+    const enter = new Event('pointerenter') as Event & { pointerType: string };
+    Object.defineProperty(enter, 'pointerType', { value: 'mouse' });
+    cards[1].dispatchEvent(enter);
+    expect(cards[1].classList.contains('lifted')).toBe(true);
+    expect(cards[1].style.transform).not.toBe(before);
+    expect(cards[1].style.transform).toContain('scale(1.12)');
+    const leave = new Event('pointerleave') as Event & { pointerType: string };
+    Object.defineProperty(leave, 'pointerType', { value: 'mouse' });
+    cards[1].dispatchEvent(leave);
+    expect(cards[1].classList.contains('lifted')).toBe(false);
+    match.dispose();
+  });
+});

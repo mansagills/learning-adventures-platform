@@ -2,8 +2,9 @@ import { arenaSvg, FLOOR_Y, STAGE_H, STAGE_W } from './arena';
 import { cardArt, INTENT_ICON } from './cardArt';
 import type { CardDef, Intent, LegendId } from './cards';
 import { canPlay, card, currentIntent, endTurn, newDuel, playCard, type Badges, type DuelEvent, type DuelState, type Side } from './duel';
-import { EINSTEIN_GLOW, einsteinRig } from './legends/einstein';
+import { einsteinRig } from './legends/einstein';
 import { teslaRig } from './legends/tesla';
+import { fxForCard, fxForIntent, isTravel, playSelf, playTravel, type FxHost } from './fx';
 import { cardElement, cardFigure, legendPortrait, notebookPanel, selectPanel, titlePanel } from './menus';
 import { idlePose, MOVES, moveLength, poseInMove, type Move } from './poses';
 import { apply, drawOrder, matString, mul, scale, solve, translate, type Mat, type Pose, type Rig } from './rig';
@@ -185,6 +186,8 @@ export class BrawlMatch {
   private state!: DuelState;
   private busy = false;
   private picked = -1;
+  /** The card under the mouse, lifted like a picked card. */
+  private hovered = -1;
   private seen = new Set<string>();
   private boatEl: SVGGElement;
   private el: Record<string, HTMLElement> = {};
@@ -349,6 +352,11 @@ export class BrawlMatch {
     });
   }
 
+  /** Lets fx.ts draw into this stage's effect layer. */
+  private fxHost: FxHost = { add: (el, life, tick) => this.addFx(el, life, tick) };
+  /** The last card or move effect played (for tests). */
+  lastFx = '';
+
   private addFx(el: SVGElement, life: number, tick: Fx['tick']): void {
     this.fx.append(el);
     const f: Fx = { el, t0: this.now, life, tick };
@@ -391,26 +399,6 @@ export class BrawlMatch {
     });
   }
 
-  private rings(at: [number, number], color: string): void {
-    const g = svgEl('g');
-    let ticks = '';
-    for (let k = 0; k < 12; k++) {
-      const r = (k / 12) * Math.PI * 2;
-      ticks += `M${(Math.cos(r) * 80).toFixed(1)},${(Math.sin(r) * 80).toFixed(1)} L${(Math.cos(r) * 96).toFixed(1)},${(Math.sin(r) * 96).toFixed(1)} `;
-    }
-    const outer = svgEl('circle', { r: 88, fill: 'none', stroke: color, 'stroke-width': 6 });
-    const inner = svgEl('circle', { r: 56, fill: color, opacity: 0.18, stroke: color, 'stroke-width': 3 });
-    const tk = svgEl('path', { d: ticks, stroke: '#ffffff', 'stroke-width': 4, 'stroke-linecap': 'round' });
-    const hand = svgEl('path', { d: 'M0,0 L0,-62', stroke: '#ffffff', 'stroke-width': 6, 'stroke-linecap': 'round' });
-    g.append(inner, outer, tk, hand);
-    this.addFx(g, 0.9, (age, el) => {
-      const s = 0.4 + age * 0.9;
-      el.setAttribute('transform', `translate(${at[0]},${at[1]}) scale(${s}) rotate(${age * 140})`);
-      hand.setAttribute('transform', `rotate(${-age * 400})`);
-      el.setAttribute('opacity', String(1 - age * age));
-    });
-  }
-
   /** A soft glow that swells and fades: Glow ticking, healing, a Big Idea switching on. */
   private halo(at: [number, number], color: string, size = 120): void {
     const c = svgEl('circle', { r: size, fill: color, opacity: 0 });
@@ -419,16 +407,6 @@ export class BrawlMatch {
       el.setAttribute('cy', String(at[1]));
       el.setAttribute('r', (size * (0.5 + age * 0.6)).toFixed(1));
       el.setAttribute('opacity', String(0.45 * Math.sin(age * Math.PI)));
-    });
-  }
-
-  private packets(from: [number, number], to: [number, number], color: string, i: number): void {
-    const c = svgEl('g');
-    c.append(svgEl('circle', { r: 22, fill: color, opacity: 0.35 }), svgEl('circle', { r: 10, fill: '#fffbe6', stroke: '#1f1a24', 'stroke-width': 3 }));
-    this.addFx(c, 0.32, (age, el) => {
-      const x = from[0] + (to[0] - from[0]) * age;
-      const y = from[1] + (to[1] - from[1]) * age - Math.sin(age * Math.PI) * (30 + i * 20);
-      el.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
     });
   }
 
@@ -533,6 +511,7 @@ export class BrawlMatch {
   private renderHand(hand: string[]): void {
     this.el.hand.innerHTML = '';
     this.picked = -1;
+    this.hovered = -1;
     const n = hand.length;
     hand.forEach((id, i) => {
       const c = card(id);
@@ -540,10 +519,17 @@ export class BrawlMatch {
       el.dataset.index = String(i);
       el.style.transform = this.cardTransform(i, n, false);
       el.addEventListener('pointerenter', (e) => {
-        if (e.pointerType === 'mouse') this.cardFact(c);
+        if (e.pointerType !== 'mouse') return;
+        // Lift the card under the mouse so its whole rules text shows before it is played.
+        this.hovered = i;
+        this.cardFact(c);
+        this.refreshHand();
       });
       el.addEventListener('pointerleave', (e) => {
-        if (e.pointerType === 'mouse' && this.picked < 0) this.hideFact();
+        if (e.pointerType !== 'mouse') return;
+        if (this.hovered === i) this.hovered = -1;
+        if (this.picked < 0) this.hideFact();
+        this.refreshHand();
       });
       el.addEventListener('click', (e) => {
         const pe = e as PointerEvent;
@@ -570,8 +556,10 @@ export class BrawlMatch {
     const cards = [...this.el.hand.querySelectorAll<HTMLButtonElement>('.bib-card')];
     cards.forEach((el, i) => {
       el.classList.toggle('cant', !canPlay(this.state, i) || this.busy);
+      const up = i === this.picked || (this.picked < 0 && i === this.hovered);
       el.classList.toggle('picked', i === this.picked);
-      el.style.transform = this.cardTransform(i, cards.length, i === this.picked);
+      el.classList.toggle('lifted', up);
+      el.style.transform = this.cardTransform(i, cards.length, up);
     });
   }
 
@@ -669,34 +657,31 @@ export class BrawlMatch {
         this.bars();
         this.cardFact(c);
         const len = this.you.play(c.move, this.now);
-        if (c.move === 'cast' && this.art === 'puppet') {
-          await wait(0.28);
-          this.rings(this.you.handPoint(), this.youL.glow);
-        } else await wait(len * 0.35);
+        const kind = fxForCard(c);
+        this.lastFx = kind;
+        if (isTravel(kind)) {
+          // Let the clip wind up, then send the card's own effect across.
+          await wait(len * 0.3);
+          await wait(playTravel(this.fxHost, kind, this.you.handPoint(), this.foe.chestPoint(), this.youL.glow));
+        } else {
+          await wait(c.move === 'guard' ? 0.1 : len * 0.25);
+          playSelf(this.fxHost, kind, this.you.chestPoint(), this.you.handPoint(), this.youL.glow, 1);
+          await wait(0.3);
+        }
         return;
       }
       case 'hit': {
         const target = this.fighter(e.target);
-        const attacker = this.fighter(e.target === 'foe' ? 'you' : 'foe');
         const owner = this.legendOf(e.target === 'foe' ? 'you' : 'foe');
         const at = target.chestPoint();
         const ownerX = e.target === 'foe' ? YOU_X : FOE_X;
         const isDevice = [...this.state.you.devices, ...this.state.foe.devices].some((dv) => dv.id === e.source);
+        // The card or move already sent its own effect across (see fx.ts);
+        // here only Glow and Big Ideas need something drawn.
         if (e.source === 'glow') {
           this.halo(at, GLOW_COLOR, 110);
         } else if (isDevice) {
           this.arc(() => [ownerX - (e.target === 'foe' ? 150 : -150), FLOOR_Y - 20], at, owner.glow);
-        } else if (e.target === 'foe') {
-          // The Sorceress clip already throws the power, so only the puppet needs a drawn one.
-          if (this.art === 'puppet') this.arc(() => this.you.handPoint(), at, owner.glow, 0.32);
-        } else if (e.source === 'packets') {
-          this.packets(attacker.handPoint(), at, '#ffe27a', 0);
-          await wait(0.3);
-        } else if (e.source === 'dilation') {
-          this.rings(at, EINSTEIN_GLOW);
-        } else if (this.art === 'puppet') {
-          this.burst(attacker.handPoint(), '#f2c14e', 90);
-          this.arc(() => this.foe.handPoint(), at, '#f2c14e', 0.35);
         }
         await wait(0.06);
         this.burst(at, e.source === 'glow' ? GLOW_COLOR : owner.glow, 60);
@@ -811,13 +796,17 @@ export class BrawlMatch {
         this.fact(`<b>${this.foeL.short}: ${i.name}.</b> ${i.fact}`);
         this.toast(`${this.foeL.short}: ${i.name}`, 1.1);
         const move = i.kind === 'attack' || i.kind === 'pierce' ? 'strike' : i.kind === 'shield' || i.kind === 'dodge' || i.kind === 'heal' ? 'guard' : 'cast';
+        const kind = fxForIntent(this.foeL.id, i);
+        this.lastFx = kind;
         if (move !== 'guard') this.foe.play(move, this.now);
-        if (move !== 'guard' && this.art === 'sorceress') await wait(0.45);
-        else if (i.kind === 'emc2' || i.kind === 'slow') {
+        if (isTravel(kind)) {
+          await wait(0.35);
+          await wait(playTravel(this.fxHost, kind, this.foe.handPoint(), this.you.chestPoint(), this.foeL.glow));
+        } else {
+          await wait(0.15);
+          playSelf(this.fxHost, kind, this.foe.chestPoint(), this.foe.handPoint(), this.foeL.glow, -1);
           await wait(0.3);
-          this.rings(this.foe.handPoint(), this.foeL.glow);
-          await wait(0.3);
-        } else await wait(0.3);
+        }
         return;
       }
       case 'intent':

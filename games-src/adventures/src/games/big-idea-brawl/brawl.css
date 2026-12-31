@@ -462,6 +462,7 @@
 }
 
 .bib-card.picked,
+.bib-card.lifted,
 .bib-card:hover {
   z-index: 10;
 }
