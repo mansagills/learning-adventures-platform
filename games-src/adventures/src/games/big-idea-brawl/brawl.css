@@ -1,0 +1,774 @@
+/* Big Idea Brawl: the match screen. Everything lives in a 1600 x 900 frame
+   that is scaled to fit the window, so positions below are in frame pixels. */
+
+.bib-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #120e18;
+  font-family: 'Atkinson Hyperlegible', 'Trebuchet MS', sans-serif;
+  color: #f6eedb;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bib-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1600px;
+  height: 900px;
+  transform-origin: 0 0;
+}
+
+.bib-stage {
+  position: absolute;
+  inset: 0;
+  width: 1600px;
+  height: 900px;
+  display: block;
+}
+
+.bib-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bib-hud > * {
+  pointer-events: auto;
+}
+
+/* Name plates and Resolve bars above each fighter's head, clear of the
+   card hand. Stage sets the bottom edge (PLATE_BOTTOM_Y) so extra badges
+   grow upward, away from the head. */
+.bib-plate {
+  position: absolute;
+  width: 340px;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.bib-plate .bib-name {
+  font-family: 'Fredoka', 'Atkinson Hyperlegible', sans-serif;
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: 0.5px;
+  text-shadow: 0 2px 0 #1f1a24, 0 0 6px #1f1a24;
+}
+
+.bib-plate .bib-years {
+  font-size: 15px;
+  opacity: 0.85;
+  margin-left: 6px;
+}
+
+.bib-bar {
+  position: relative;
+  height: 18px;
+  margin-top: 4px;
+  border: 3px solid #1f1a24;
+  border-radius: 10px;
+  background: #3a2c34;
+  overflow: hidden;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.bib-bar .bib-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(#f0806a, #c8463b);
+  transition: width 0.35s ease-out;
+}
+
+.bib-bar .bib-hp {
+  position: absolute;
+  inset: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 13px;
+  text-shadow: 0 1px 0 #1f1a24;
+}
+
+.bib-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  margin-top: 6px;
+  min-height: 30px;
+}
+
+.bib-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px 2px 6px;
+  border: 3px solid #1f1a24;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 16px;
+  color: #1f1a24;
+}
+
+.bib-badge.shield {
+  background: #8fd6e6;
+}
+
+.bib-badge.charge {
+  background: #bff0ff;
+}
+
+.bib-badge.device {
+  background: #e8e2d2;
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bib-badge.glow {
+  background: #b8ffb0;
+}
+
+.bib-badge.dodge {
+  background: #ffd678;
+}
+
+.bib-badge.weak {
+  background: #e8c9ff;
+}
+
+.bib-badge.double {
+  background: #ffd98a;
+}
+
+.bib-badge.slow {
+  background: #d9c2ff;
+}
+
+.bib-badge[hidden] {
+  display: none;
+}
+
+/* The opponent's next move, over its head */
+.bib-intent {
+  position: absolute;
+  left: 1130px;
+  top: 64px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+  background: #2a2234;
+  border: 3px solid #1f1a24;
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px #f6eedb55, 0 4px 0 rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.bib-intent svg {
+  width: 40px;
+  height: 40px;
+}
+
+.bib-intent .bib-num {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 28px;
+  color: #ffb3a1;
+}
+
+.bib-intent .bib-iname {
+  font-size: 15px;
+  opacity: 0.9;
+  max-width: 170px;
+  text-align: left;
+  line-height: 1.1;
+}
+
+/* Spark, deck and discard */
+.bib-spark {
+  position: absolute;
+  left: 40px;
+  bottom: 40px;
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 40% 35%, #fff3c4, #f2c14e 45%, #b47b1f);
+  border: 4px solid #1f1a24;
+  border-radius: 50%;
+  box-shadow: 0 0 24px #f2c14e88, 0 5px 0 rgba(0, 0, 0, 0.4);
+  color: #1f1a24;
+  text-align: center;
+  pointer-events: none;
+}
+
+.bib-spark b {
+  display: block;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 38px;
+  line-height: 1;
+}
+
+.bib-spark span {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.bib-pile {
+  position: absolute;
+  bottom: 44px;
+  width: 64px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  border: 3px solid #1f1a24;
+  border-radius: 8px;
+  background: #3b3348;
+  box-shadow: 4px 4px 0 #2a2436, 0 5px 0 rgba(0, 0, 0, 0.4);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 26px;
+  pointer-events: none;
+}
+
+.bib-pile small {
+  position: absolute;
+  bottom: -26px;
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  font-size: 13px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.bib-pile.deck {
+  left: 176px;
+}
+
+.bib-pile.discard {
+  right: 40px;
+}
+
+.bib-end {
+  position: absolute;
+  right: 136px;
+  bottom: 66px;
+  padding: 14px 26px;
+  border: 4px solid #1f1a24;
+  border-radius: 14px;
+  background: linear-gradient(#5fd0b0, #2f9a80);
+  box-shadow: 0 5px 0 #1f1a24;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 26px;
+  color: #10241e;
+  cursor: pointer;
+}
+
+.bib-end:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.bib-end:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #1f1a24;
+}
+
+.bib-end:disabled {
+  filter: grayscale(0.8) brightness(0.7);
+  cursor: default;
+}
+
+/* The fact strip: what the card or move is really about */
+.bib-fact {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  width: 980px;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  background: #f3ead6;
+  color: #1f1a24;
+  border: 3px solid #1f1a24;
+  border-radius: 12px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+  font-size: 19px;
+  line-height: 1.3;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+
+.bib-fact.show {
+  opacity: 1;
+}
+
+.bib-fact b {
+  font-family: 'Fredoka', sans-serif;
+  color: #7b2f38;
+}
+
+.bib-toast {
+  position: absolute;
+  left: 50%;
+  top: 470px;
+  transform: translate(-50%, -50%);
+  padding: 10px 26px;
+  border: 4px solid #1f1a24;
+  border-radius: 14px;
+  background: #ffd98a;
+  color: #1f1a24;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 30px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.bib-toast.show {
+  opacity: 1;
+}
+
+/* Cards */
+.bib-hand {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0;
+  height: 0;
+}
+
+.bib-card {
+  position: absolute;
+  left: 0;
+  bottom: -64px;
+  width: 176px;
+  height: 248px;
+  margin-left: -88px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  box-sizing: border-box;
+  background: #f3ead6;
+  color: #1f1a24;
+  border: 4px solid #1f1a24;
+  border-radius: 12px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  transform-origin: 50% 100%;
+  transition: transform 0.18s ease-out, filter 0.18s, opacity 0.25s;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.bib-card::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 7px;
+  border: 3px solid var(--bib-type);
+  pointer-events: none;
+}
+
+.bib-card.type-strike {
+  --bib-type: #d9693f;
+}
+
+.bib-card.type-guard {
+  --bib-type: #3fa6a0;
+}
+
+.bib-card.type-trick {
+  --bib-type: #8d6bd6;
+}
+
+.bib-card.type-idea {
+  --bib-type: #e0aa2e;
+}
+
+.bib-card .bib-cost {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 40% 35%, #fff3c4, #f2c14e 50%, #b47b1f);
+  border: 3px solid #1f1a24;
+  border-radius: 50%;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 24px;
+  z-index: 2;
+}
+
+.bib-card .bib-art {
+  height: 98px;
+  border: 3px solid #1f1a24;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.bib-card .bib-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bib-card .bib-cname {
+  margin: 6px 0 2px;
+  padding: 2px 6px;
+  background: var(--bib-type);
+  border: 2px solid #1f1a24;
+  border-radius: 5px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.15;
+  color: #1f1a24;
+}
+
+.bib-card .bib-ctext {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.22;
+  padding: 2px 2px 0;
+}
+
+.bib-card .bib-year {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  padding: 0 6px;
+  border: 2px solid #1f1a24;
+  border-radius: 4px;
+  background: #e9dcc0;
+  font-size: 12px;
+  font-weight: 700;
+  transform: rotate(-4deg);
+}
+
+.bib-card.cant {
+  filter: grayscale(0.6) brightness(0.75);
+}
+
+.bib-card.picked,
+.bib-card.lifted,
+.bib-card:hover {
+  z-index: 10;
+}
+
+.bib-card.leaving {
+  opacity: 0;
+}
+
+/* Match over */
+.bib-over {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(14, 10, 20, 0.72);
+}
+
+.bib-over[hidden] {
+  display: none;
+}
+
+.bib-panel {
+  width: 900px;
+  max-height: 760px;
+  overflow: auto;
+  padding: 26px 34px;
+  background: #f3ead6;
+  color: #1f1a24;
+  border: 5px solid #1f1a24;
+  border-radius: 18px;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.45);
+}
+
+.bib-panel h2 {
+  margin: 0 0 6px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 40px;
+  color: #7b2f38;
+}
+
+.bib-panel h3 {
+  margin: 18px 0 6px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 24px;
+}
+
+.bib-panel p,
+.bib-panel li {
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.bib-panel ul {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.bib-panel button {
+  margin-top: 16px;
+  padding: 12px 26px;
+  border: 4px solid #1f1a24;
+  border-radius: 12px;
+  background: #5fd0b0;
+  box-shadow: 0 4px 0 #1f1a24;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.bib-help {
+  position: absolute;
+  left: 30px;
+  top: 20px;
+  width: 250px;
+  padding: 10px 14px;
+  background: rgba(31, 26, 36, 0.78);
+  border: 2px solid #f6eedb44;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+/* Title card */
+.bib-intro {
+  width: 760px;
+}
+.bib-intro h2 {
+  font-size: 54px;
+}
+.bib-intro .bib-intro-sub {
+  margin-top: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Buttons in a row at the bottom of a panel */
+.bib-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.bib-panel button.alt {
+  background: #f6eedb;
+}
+
+/* Legend pickers */
+.bib-select {
+  width: 1180px;
+}
+
+.bib-select h2 {
+  margin-bottom: 0;
+}
+
+.bib-select-sub {
+  margin-top: 4px;
+}
+
+.bib-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.bib-tile {
+  position: relative;
+}
+
+.bib-panel button.bib-tile-pick {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px 12px;
+  text-align: left;
+  background: #fffaf0;
+  border-color: #1f1a24;
+  box-shadow: 0 4px 0 #1f1a24, inset 0 0 0 4px var(--legend, #f2c14e);
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.bib-tile-pick .bib-portrait {
+  grid-row: 1 / span 4;
+}
+
+.bib-tile-name {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 23px;
+}
+
+.bib-tile-years,
+.bib-tile-role {
+  font-size: 15px;
+  opacity: 0.8;
+}
+
+.bib-tile-style {
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+.bib-panel button.bib-tile-nb {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 15px;
+  border-width: 3px;
+  box-shadow: 0 2px 0 #1f1a24;
+  background: #f3ead6;
+}
+
+.bib-portrait {
+  width: 120px;
+  height: 150px;
+  border-radius: 10px;
+  border: 3px solid #1f1a24;
+  background: radial-gradient(circle at 50% 35%, var(--legend, #f2c14e) 0%, #2a2234 70%);
+  overflow: hidden;
+}
+
+.bib-portrait svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bib-portrait.big {
+  width: 220px;
+  height: 275px;
+  flex: none;
+}
+
+/* The Legend's Notebook */
+.bib-notebook {
+  width: 1240px;
+  max-height: 840px;
+  background: #f6efdc repeating-linear-gradient(transparent 0 33px, #d9cfb8 33px 34px);
+}
+
+.bib-nb-label {
+  margin: 0;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 18px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.bib-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 14px;
+}
+
+.bib-panel .bib-tabs button {
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 18px;
+  border-width: 3px;
+  box-shadow: 0 2px 0 #1f1a24;
+  background: #fffaf0;
+}
+
+.bib-panel .bib-tabs button.on {
+  background: var(--legend, #ffd98a);
+}
+
+.bib-nb-top {
+  display: flex;
+  gap: 22px;
+  align-items: flex-start;
+}
+
+.bib-nb-text h2 {
+  margin-top: 0;
+}
+
+.bib-nb-sub {
+  margin-top: 0;
+  font-weight: 700;
+}
+
+.bib-nb-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px 18px;
+  margin-top: 8px;
+}
+
+.bib-cardfig {
+  margin: 0;
+}
+
+.bib-cardfig .bib-card {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  margin: 6px 0 8px 6px;
+  transform: none !important;
+  cursor: default;
+  pointer-events: none;
+}
+
+.bib-cardfig figcaption {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.bib-cardfig a,
+.bib-nb-sources a {
+  color: #1f5a8a;
+}
+
+.bib-nb-moves {
+  list-style: none;
+  padding: 0;
+}
+
+.bib-nb-moves li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 6px 0;
+}
+
+.bib-nb-icon svg {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
+.bib-nb-note {
+  margin-top: 0;
+}

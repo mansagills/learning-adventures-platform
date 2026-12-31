@@ -1,0 +1,158 @@
+import type { Intent } from '../cards';
+import { cardSet } from './build';
+import { src } from './sources';
+
+/**
+ * Benjamin Banneker (1731 to 1806): self-taught astronomer, clockmaker,
+ * surveyor and almanac maker. Plays a patient game: Shield, a clock that
+ * keeps ticking, and seeing hits coming.
+ */
+
+const LOC = src('bannekerLoc');
+const MON = src('bannekerMonticello');
+
+export const BANNEKER_CARDS = cardSet('banneker', [
+  {
+    id: 'bann-math',
+    name: 'A Respectable Mathematician',
+    cost: 1,
+    type: 'strike',
+    text: 'Deal 6 damage.',
+    year: '1791',
+    fact: 'In 1791 Thomas Jefferson wrote to a French scientist that Banneker was “a very respectable Mathematician.”',
+    source: MON,
+    effects: [{ kind: 'damage', amount: 6 }],
+    move: 'strike',
+    icon: 'compass',
+  },
+  {
+    id: 'bann-eclipse',
+    name: 'Eclipse Forecast',
+    cost: 1,
+    type: 'guard',
+    text: 'The next hit against you misses. Gain 3 Shield.',
+    year: '1789',
+    fact: 'In 1789 Banneker worked out when a solar eclipse would happen, long before it came. His answer disagreed with better-known astronomers.',
+    source: LOC,
+    effects: [{ kind: 'dodge' }, { kind: 'shield', amount: 3 }],
+    move: 'guard',
+    icon: 'star',
+  },
+  {
+    id: 'bann-clock',
+    name: 'Wooden Clock',
+    cost: 2,
+    type: 'idea',
+    text: 'Big Idea: gain 4 Shield at the end of each of your turns.',
+    year: '1752',
+    fact: 'In 1752 Banneker built a clock made entirely of wood. It kept good time for decades.',
+    source: LOC,
+    effects: [{ kind: 'device', device: { id: 'clock', name: 'Wooden Clock', shield: 4 } }],
+    move: 'cast',
+    icon: 'clock',
+  },
+  {
+    id: 'bann-survey',
+    name: 'Surveying the Capital',
+    cost: 2,
+    type: 'guard',
+    text: 'Gain 11 Shield.',
+    year: '1791',
+    fact: 'In 1791 Banneker helped surveyor Andrew Ellicott measure out the land for Washington, D.C.',
+    source: MON,
+    effects: [{ kind: 'shield', amount: 11 }],
+    move: 'guard',
+    icon: 'compass',
+  },
+  {
+    id: 'bann-almanac',
+    name: 'Almanac',
+    cost: 1,
+    type: 'trick',
+    text: 'Draw 2 cards.',
+    year: '1791',
+    fact: 'Banneker made a yearly almanac, a book of tides, eclipses and star positions for the year ahead. The first one went to press in 1791.',
+    source: LOC,
+    effects: [{ kind: 'draw', amount: 2 }],
+    move: 'cast',
+    icon: 'book',
+  },
+  {
+    id: 'bann-letter',
+    name: 'Letter to Jefferson',
+    cost: 2,
+    type: 'strike',
+    text: 'Deal 10 damage.',
+    year: '1791',
+    fact: 'On August 19, 1791, Banneker sent Thomas Jefferson his almanac and a letter asking how a man who wrote about liberty could keep people enslaved.',
+    source: LOC,
+    effects: [{ kind: 'damage', amount: 10 }],
+    move: 'strike',
+    icon: 'scroll',
+  },
+  {
+    id: 'bann-tides',
+    name: 'Tide Tables',
+    cost: 1,
+    type: 'strike',
+    text: 'Deal 3 damage twice: high tide, low tide.',
+    year: '1791',
+    fact: 'Banneker’s almanacs listed the tides, so sailors and fishers knew when the water would rise and fall.',
+    source: LOC,
+    effects: [{ kind: 'damage', amount: 3, times: 2 }],
+    move: 'cast',
+    icon: 'wave',
+  },
+  {
+    id: 'bann-ephemeris',
+    name: 'Ephemeris',
+    cost: 2,
+    type: 'strike',
+    text: 'Deal 5 damage plus your Shield.',
+    year: '1791',
+    fact: 'Banneker’s almanac was called an “Almanack and Ephemeris.” An ephemeris is a table of where the Sun, Moon and planets will be.',
+    source: LOC,
+    effects: [{ kind: 'damage', amount: 5, plusShield: true }],
+    move: 'cast',
+    icon: 'planet',
+  },
+  {
+    id: 'bann-born',
+    name: 'Born Free',
+    cost: 0,
+    type: 'trick',
+    text: 'Gain 1 Spark.',
+    year: '1731',
+    fact: 'Banneker was born free in 1731. His mother was free and his father had been freed from slavery.',
+    source: MON,
+    effects: [{ kind: 'spark', amount: 1 }],
+    move: 'cast',
+    icon: 'star',
+  },
+  {
+    id: 'bann-journal',
+    name: 'The Surviving Journal',
+    cost: 1,
+    type: 'guard',
+    text: 'Gain 4 Shield. Heal 4.',
+    year: '1806',
+    fact: 'On the day of Banneker’s funeral in 1806, a fire burned his home and most of his writings. One journal survived.',
+    source: MON,
+    effects: [
+      { kind: 'shield', amount: 4 },
+      { kind: 'heal', amount: 4 },
+    ],
+    move: 'guard',
+    icon: 'book',
+  },
+]);
+
+export const BANNEKER_DECK: string[] = ['bann-math', 'bann-math', 'bann-eclipse', 'bann-eclipse', 'bann-clock', 'bann-survey', 'bann-almanac', 'bann-letter', 'bann-tides', 'bann-ephemeris', 'bann-born', 'bann-journal'];
+
+export const BANNEKER_INTENTS: Intent[] = [
+  { id: 'tides', name: 'Tide Tables', kind: 'attack', amount: 4, times: 3, text: 'Will deal 4 damage three times.', year: '1791', fact: BANNEKER_CARDS['bann-tides'].fact, source: LOC },
+  { id: 'eclipse', name: 'Eclipse Forecast', kind: 'dodge', amount: 4, text: 'Will gain 4 Shield and see your next hit coming: it will miss.', year: '1789', fact: BANNEKER_CARDS['bann-eclipse'].fact, source: LOC },
+  { id: 'letter', name: 'Letter to Jefferson', kind: 'pierce', amount: 11, text: 'Will deal 11 damage that goes around Shield: a true argument is hard to block.', year: '1791', fact: BANNEKER_CARDS['bann-letter'].fact, source: LOC },
+  { id: 'survey', name: 'Surveying the Capital', kind: 'shield', amount: 10, text: 'Will gain 10 Shield.', year: '1791', fact: BANNEKER_CARDS['bann-survey'].fact, source: MON },
+  { id: 'math', name: 'A Respectable Mathematician', kind: 'attack', amount: 9, text: 'Will deal 9 damage.', year: '1791', fact: BANNEKER_CARDS['bann-math'].fact, source: MON },
+];
