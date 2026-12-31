@@ -3,7 +3,7 @@ import type { CardDef, LegendId } from '../src/games/big-idea-brawl/cards';
 import { endTurn, newDuel, playCard, winRate, type DuelState } from '../src/games/big-idea-brawl/duel';
 import { ALL_CARDS, LEGENDS, legend, SOURCES } from '../src/games/big-idea-brawl/roster';
 import { spriteUrl } from '../src/games/big-idea-brawl/spriteFighter';
-import { BrawlMatch } from '../src/games/big-idea-brawl/stage';
+import { BrawlMatch, PLATE_BOTTOM_Y } from '../src/games/big-idea-brawl/stage';
 
 const IDS = LEGENDS.map((l) => l.id);
 const CHECKED = new Set<string>(Object.values(SOURCES).map((s) => s.url));
@@ -528,5 +528,20 @@ describe('Big Idea Brawl power effects', () => {
     cards[1].dispatchEvent(leave);
     expect(cards[1].classList.contains('lifted')).toBe(false);
     match.dispose();
+  });
+});
+
+describe('status plates', () => {
+  it('sit above the fighters, clear of the card hand', () => {
+    // Cards stand 248 px tall with 64 px below the 900 px stage, so the highest card top is y 716.
+    expect(PLATE_BOTTOM_Y).toBeLessThan(900 + 64 - 248);
+    // The tallest Legend's head is about y 260 (529 sprite px at scale 1.02 above the floor at y 800).
+    expect(PLATE_BOTTOM_Y).toBeLessThanOrEqual(262);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const match = new BrawlMatch(host, { seed: 8, art: 'sorceress' });
+    for (const p of host.querySelectorAll<HTMLElement>('.bib-plate')) expect(p.style.bottom).toBe(`${900 - PLATE_BOTTOM_Y}px`);
+    match.dispose();
+    host.remove();
   });
 });

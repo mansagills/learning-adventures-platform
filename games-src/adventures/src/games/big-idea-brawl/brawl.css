@@ -40,11 +40,12 @@
   pointer-events: auto;
 }
 
-/* Name plates and Resolve bars under each fighter */
+/* Name plates and Resolve bars above each fighter's head, clear of the
+   card hand. Stage sets the bottom edge (PLATE_BOTTOM_Y) so extra badges
+   grow upward, away from the head. */
 .bib-plate {
   position: absolute;
-  top: 818px;
-  width: 300px;
+  width: 340px;
   transform: translateX(-50%);
   text-align: center;
   pointer-events: none;
@@ -156,7 +157,7 @@
 .bib-intent {
   position: absolute;
   left: 1130px;
-  top: 92px;
+  top: 64px;
   transform: translateX(-50%);
   display: flex;
   align-items: center;

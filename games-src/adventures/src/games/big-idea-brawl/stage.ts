@@ -17,6 +17,9 @@ const FIGHTER_SCALE = 1.15;
 const SPRITE_SCALE = 1.02;
 export const YOU_X = 470;
 export const FOE_X = 1130;
+/** Where the status plates end: above the tallest Legend's head (about y 260)
+ *  and well clear of the card hand, whose cards reach up to y 716. */
+export const PLATE_BOTTOM_Y = 258;
 const GLOW_COLOR = '#b8ffb0';
 
 function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
@@ -258,6 +261,7 @@ export class BrawlMatch {
     const plate = (x: number) => {
       const p = div('bib-plate');
       p.style.left = `${x}px`;
+      p.style.bottom = `${STAGE_H - PLATE_BOTTOM_Y}px`;
       p.innerHTML = `<div class="bib-name"><span class="bib-pname"></span><span class="bib-years"></span></div><div class="bib-bar"><div class="bib-fill"></div><div class="bib-hp"></div></div><div class="bib-badges">${['shield', 'charge', 'glow', 'dodge', 'weak', 'device', 'double', 'slow']
         .map((b) => `<span class="bib-badge ${b}" hidden></span>`)
         .join('')}</div>`;
