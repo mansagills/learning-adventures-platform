@@ -115,4 +115,47 @@ The owner said to go on with the next phase after picking the art. Built
   bolt, which the violet glow tint turns purple; Tesla's victory lightning
   is cut off at the top of the window.
 
-Next: Phase 2 (six Legends) on the owner's word, about 30 credits each.
+## Phase 2: six Legends (built on draft PR #305, not merged)
+
+The owner said "Start Phase 2" on 2026-12-31 (about 120 Sorceress credits
+approved). Built the same day:
+
+- **Four new Legends:** Granville T. Woods, Katherine Johnson, Marie Curie and
+  Benjamin Banneker join Tesla and Einstein. Sorceress art, 112 credits (2,846
+  down to 2,734): one still and idle, attack and hit clips each, 18 frames per
+  Legend. No victory clips: a Legend without one holds the attack at full
+  power. Woods's hit clip had a stray letter next to his telegraph key; the
+  `ERASE` boxes in `build_sprites.py` wipe it (code-art repair).
+- **Sprite tools are in the repo now:** `games-src/adventures/scripts/brawl-sprites/`
+  (`key.py`, `build_sprites.py`, `write_frames_ts.py`, `grab.sh`, README).
+  Each sheet in `sorc/frames.ts` has `faces` (which way the art looks);
+  `spriteFighter.ts` mirrors a fighter standing the other way.
+- **Cards:** 10 cards per Legend (60), each with a year, a one- or two-line
+  fact and the page it was checked against. Every page is listed in
+  `roster/sources.ts`, and the tests fail if a card names any other page.
+  Decks are 12 cards: all ten, with the two basics twice.
+- **New rules** (`duel.ts`, any Legend against any Legend): Glow (hurts at the
+  start of a turn, around Shield, then fades by 1), dodge (the next hit
+  misses), weaken, healing, card draw, extra Spark, hits that go around
+  Shield, and Big Ideas that stay in play and act at the end of each turn. A
+  played Big Idea leaves the deck, so it can't pile up. Each Legend has 4 or 5
+  opponent moves.
+- **Screens** (`menus.ts`): title card, choose your Legend, choose the
+  opponent, the match, and the Legend's Notebook (life, the hard parts told
+  plainly, all ten cards with sources, their moves, source links). The end
+  screen offers Play again, Choose Legends and the Notebook.
+- **Balance:** a test player plays 200 matches of each of the 30 matchups;
+  every one is between 61% and 98% wins (average about 0.8). Health values
+  are in `roster/index.ts` (`hp` when you play them, `foeHp` as opponent).
+- **Tests:** `tests/bib-roster.test.ts` checks every card's numbers, every
+  source, the Notebook, the select-to-match flow, a full match between two
+  new Legends, and the balance table. 1,033 game tests pass.
+
+| File | What it does |
+| --- | --- |
+| `roster/<legend>.ts` | One Legend's cards, deck and opponent moves |
+| `roster/index.ts` | `LEGENDS`: names, colors, health, sprites, Notebook pages |
+| `roster/sources.ts` | Every checked source page |
+| `menus.ts` | Title, Legend pickers, Notebook, card figures |
+
+Next: Phase 3 on the owner's word.

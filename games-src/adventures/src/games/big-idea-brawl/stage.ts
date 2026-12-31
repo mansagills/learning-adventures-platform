@@ -1,12 +1,13 @@
 import { arenaSvg, FLOOR_Y, STAGE_H, STAGE_W } from './arena';
 import { cardArt, INTENT_ICON } from './cardArt';
-import { EINSTEIN_INTENTS, TESLA_CARDS, type CardDef, type Intent } from './cards';
-import { canPlay, currentIntent, endTurn, newDuel, playCard, type DuelEvent, type DuelState, type Side } from './duel';
+import type { CardDef, Intent, LegendId } from './cards';
+import { canPlay, card, currentIntent, endTurn, newDuel, playCard, type Badges, type DuelEvent, type DuelState, type Side } from './duel';
 import { EINSTEIN_GLOW, einsteinRig } from './legends/einstein';
-import { TESLA_GLOW, teslaRig } from './legends/tesla';
+import { teslaRig } from './legends/tesla';
+import { cardElement, cardFigure, legendPortrait, notebookPanel, selectPanel, titlePanel } from './menus';
 import { idlePose, MOVES, moveLength, poseInMove, type Move } from './poses';
 import { apply, drawOrder, matString, mul, scale, solve, translate, type Mat, type Pose, type Rig } from './rig';
-import { EINSTEIN_SPRITES, TESLA_SPRITES } from './sorc/frames';
+import { legend, type LegendDef } from './roster';
 import { SpriteFighterView } from './spriteFighter';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -15,6 +16,7 @@ const FIGHTER_SCALE = 1.15;
 const SPRITE_SCALE = 1.02;
 export const YOU_X = 470;
 export const FOE_X = 1130;
+const GLOW_COLOR = '#b8ffb0';
 
 function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
   const el = document.createElementNS(SVGNS, tag);
@@ -22,7 +24,7 @@ function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<strin
   return el;
 }
 
-function div(cls: string, html = ''): HTMLDivElement {
+export function div(cls: string, html = ''): HTMLDivElement {
   const el = document.createElement('div');
   el.className = cls;
   if (html) el.innerHTML = html;
@@ -142,32 +144,33 @@ function jagged(a: [number, number], b: [number, number], n: number, amp: number
 
 const wait = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
 
-function freshDisplay() {
+function emptyBadges(): Badges {
+  return { shield: 0, glow: 0, dodge: 0, devices: [], charge: 0, double: false, slowed: false, weak: 0 };
+}
+
+function freshDisplay(you: LegendDef, foe: LegendDef) {
   return {
-    you: { hp: 50, maxHp: 50, shield: 0 },
-    foe: { hp: 72, maxHp: 72, shield: 0 },
-    charge: 0,
-    boats: 0,
-    double: false,
-    slowed: false,
+    you: { hp: you.hp, maxHp: you.hp, shield: 0 },
+    foe: { hp: foe.foeHp, maxHp: foe.foeHp, shield: 0 },
+    badges: { you: emptyBadges(), foe: emptyBadges() },
     spark: 3,
     deck: 0,
     discard: 0,
   };
 }
 
-export function cardElement(c: CardDef): HTMLButtonElement {
-  const el = document.createElement('button');
-  el.type = 'button';
-  el.className = `bib-card type-${c.type}`;
-  el.innerHTML = `<div class="bib-cost">${c.cost}</div><div class="bib-art">${cardArt(c.id)}</div><div class="bib-cname">${c.name}</div><div class="bib-ctext">${c.text}</div><div class="bib-year">${c.year}</div>`;
-  el.setAttribute('aria-label', `${c.name}, costs ${c.cost} Spark. ${c.text}`);
-  return el;
+export interface MatchOptions {
+  seed?: number;
+  art?: FighterArt;
+  you?: LegendId;
+  foe?: LegendId;
 }
 
 /**
  * The match screen: the arena, two fighters, the hand of cards and the HUD.
- * It runs the duel rules and plays their events back as animation.
+ * It runs the duel rules and plays their events back as animation. It also
+ * shows the title card, the Legend pickers and the Legend's Notebook in its
+ * overlay panel.
  */
 export class BrawlMatch {
   readonly root: HTMLDivElement;
@@ -186,19 +189,25 @@ export class BrawlMatch {
   private boatEl: SVGGElement;
   private el: Record<string, HTMLElement> = {};
   private seed: number;
+  private youL: LegendDef;
+  private foeL: LegendDef;
+  /** Bumped by every new match, so a match that was replaced stops playing its events. */
+  private matchId = 0;
   private onResize = () => this.fit();
   private onKey = (e: KeyboardEvent) => this.key(e);
 
   constructor(
     private host: HTMLElement,
-    opts: { seed?: number; art?: FighterArt } = {},
+    opts: MatchOptions = {},
   ) {
-    this.seed = opts.seed ?? (Date.now() % 100000);
+    this.seed = opts.seed ?? Date.now() % 100000;
     this.art = opts.art ?? 'puppet';
+    this.youL = legend(opts.you ?? 'tesla');
+    this.foeL = legend(opts.foe ?? (this.youL.id === 'einstein' ? 'tesla' : 'einstein'));
     this.root = div('bib-root');
     this.frame = div('bib-frame');
     this.root.append(this.frame);
-    this.svg = svgEl('svg', { class: 'bib-stage', viewBox: `0 0 ${STAGE_W} ${STAGE_H}`, role: 'img', 'aria-label': 'Nikola Tesla and Albert Einstein face each other in the Hall of Big Ideas' });
+    this.svg = svgEl('svg', { class: 'bib-stage', viewBox: `0 0 ${STAGE_W} ${STAGE_H}`, role: 'img' });
     const bg = svgEl('g');
     bg.innerHTML = arenaSvg();
     this.svg.append(bg);
@@ -222,10 +231,16 @@ export class BrawlMatch {
   }
 
   dispose(): void {
+    this.matchId++;
     cancelAnimationFrame(this.raf);
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('keydown', this.onKey);
     this.root.remove();
+  }
+
+  /** Who is fighting right now. */
+  get legends(): { you: LegendId; foe: LegendId } {
+    return { you: this.youL.id, foe: this.foeL.id };
   }
 
   private fit(): void {
@@ -237,16 +252,16 @@ export class BrawlMatch {
 
   private buildHud(): void {
     const hud = div('bib-hud');
-    const plate = (x: number, name: string, years: string, who: Side) => {
+    const plate = (x: number) => {
       const p = div('bib-plate');
       p.style.left = `${x}px`;
-      p.innerHTML = `<div class="bib-name">${name}<span class="bib-years">${years}</span></div><div class="bib-bar"><div class="bib-fill"></div><div class="bib-hp"></div></div><div class="bib-badges"><span class="bib-badge shield" hidden></span>${
-        who === 'you' ? '<span class="bib-badge charge" hidden></span><span class="bib-badge boat" hidden></span><span class="bib-badge double" hidden>Double!</span><span class="bib-badge slow" hidden>Slowed</span>' : ''
-      }</div>`;
+      p.innerHTML = `<div class="bib-name"><span class="bib-pname"></span><span class="bib-years"></span></div><div class="bib-bar"><div class="bib-fill"></div><div class="bib-hp"></div></div><div class="bib-badges">${['shield', 'charge', 'glow', 'dodge', 'weak', 'device', 'double', 'slow']
+        .map((b) => `<span class="bib-badge ${b}" hidden></span>`)
+        .join('')}</div>`;
       return p;
     };
-    const youPlate = plate(YOU_X, 'Nikola Tesla', '1856 to 1943', 'you');
-    const foePlate = plate(FOE_X, 'Albert Einstein', '1879 to 1955', 'foe');
+    const youPlate = plate(YOU_X);
+    const foePlate = plate(FOE_X);
     const intent = document.createElement('button');
     intent.type = 'button';
     intent.className = 'bib-intent';
@@ -262,32 +277,57 @@ export class BrawlMatch {
     const fact = div('bib-fact');
     const toast = div('bib-toast');
     const hand = div('bib-hand');
-    const help = div('bib-help', 'Play cards to spend your Spark. The icon over Einstein shows his next move. Tap a card to read its true story, tap again to play it. Keys: 1 to 5, E to end the turn.');
+    const help = div('bib-help');
     const over = div('bib-over');
     over.hidden = true;
     hud.append(youPlate, foePlate, intent, spark, deck, discard, end, help, fact, toast, hand, over);
     this.frame.append(hud);
-    this.el = { youPlate, foePlate, intent, spark, deck, discard, end, fact, toast, hand, over };
+    this.el = { youPlate, foePlate, intent, spark, deck, discard, end, fact, toast, hand, over, help };
+  }
+
+  /** Pick the two Legends for the next match and start it. */
+  setLegends(you: LegendId, foe: LegendId): void {
+    this.youL = legend(you);
+    this.foeL = legend(foe);
+    this.you?.reset();
+    this.foe?.reset();
+    this.newMatch();
   }
 
   newMatch(): void {
+    this.matchId++;
+    this.busy = false;
     this.fx.remove();
     this.effects = [];
     this.you?.group.remove();
     this.foe?.group.remove();
-    if (this.art === 'sorceress') {
-      this.you = new SpriteFighterView(TESLA_SPRITES, YOU_X, 1, 0, SPRITE_SCALE);
-      this.foe = new SpriteFighterView(EINSTEIN_SPRITES, FOE_X, -1, 0.9, SPRITE_SCALE);
+    const puppet = (id: LegendId) => (id === 'tesla' ? teslaRig : id === 'einstein' ? einsteinRig : null);
+    const yp = puppet(this.youL.id);
+    const fp = puppet(this.foeL.id);
+    if (this.art === 'puppet' && yp && fp) {
+      this.you = new FighterView(yp, YOU_X, 1, 0);
+      this.foe = new FighterView(fp, FOE_X, -1, 1.7);
     } else {
-      this.you = new FighterView(teslaRig, YOU_X, 1, 0);
-      this.foe = new FighterView(einsteinRig, FOE_X, -1, 1.7);
+      this.you = new SpriteFighterView(this.youL.sprites, YOU_X, 1, 0, SPRITE_SCALE);
+      this.foe = new SpriteFighterView(this.foeL.sprites, FOE_X, -1, 0.9, SPRITE_SCALE);
     }
     this.svg.append(this.you.group, this.foe.group, this.fx);
+    this.svg.setAttribute('aria-label', `${this.youL.name} and ${this.foeL.name} face each other in the Hall of Big Ideas`);
     this.boatEl.setAttribute('opacity', '0');
+    const setName = (plate: HTMLElement, l: LegendDef) => {
+      plate.querySelector('.bib-pname')!.textContent = l.name;
+      plate.querySelector('.bib-years')!.textContent = l.years;
+      plate.style.setProperty('--legend', l.glow);
+    };
+    setName(this.el.youPlate, this.youL);
+    setName(this.el.foePlate, this.foeL);
+    this.el.help.textContent = `Play cards to spend your Spark. The icon over ${this.foeL.short} shows ${this.foeL.pronoun === 'she' ? 'her' : 'his'} next move. Tap a card to read its true story, tap again to play it. Keys: 1 to 5, E to end the turn.`;
     this.el.over.hidden = true;
+    this.el.over.innerHTML = '';
+    this.el.hand.innerHTML = '';
     this.seen.clear();
-    this.disp = freshDisplay();
-    const { state, events } = newDuel(this.seed++);
+    this.disp = freshDisplay(this.youL, this.foeL);
+    const { state, events } = newDuel(this.seed++, { you: this.youL.id, foe: this.foeL.id });
     this.state = state;
     this.bars();
     void this.run(events);
@@ -371,6 +411,17 @@ export class BrawlMatch {
     });
   }
 
+  /** A soft glow that swells and fades: Glow ticking, healing, a Big Idea switching on. */
+  private halo(at: [number, number], color: string, size = 120): void {
+    const c = svgEl('circle', { r: size, fill: color, opacity: 0 });
+    this.addFx(c, 0.6, (age, el) => {
+      el.setAttribute('cx', String(at[0]));
+      el.setAttribute('cy', String(at[1]));
+      el.setAttribute('r', (size * (0.5 + age * 0.6)).toFixed(1));
+      el.setAttribute('opacity', String(0.45 * Math.sin(age * Math.PI)));
+    });
+  }
+
   private packets(from: [number, number], to: [number, number], color: string, i: number): void {
     const c = svgEl('g');
     c.append(svgEl('circle', { r: 22, fill: color, opacity: 0.35 }), svgEl('circle', { r: 10, fill: '#fffbe6', stroke: '#1f1a24', 'stroke-width': 3 }));
@@ -405,23 +456,29 @@ export class BrawlMatch {
 
   private bars(): void {
     const s = this.state;
-    const setPlate = (plate: HTMLElement, f: { hp: number; maxHp: number; shield: number }) => {
+    const setPlate = (plate: HTMLElement, f: { hp: number; maxHp: number; shield: number }, b: Badges) => {
       (plate.querySelector('.bib-fill') as HTMLElement).style.width = `${(100 * f.hp) / f.maxHp}%`;
       plate.querySelector('.bib-hp')!.textContent = `${f.hp} / ${f.maxHp}`;
-      const sh = plate.querySelector('.bib-badge.shield') as HTMLElement;
-      sh.hidden = f.shield <= 0;
-      sh.textContent = `${f.shield} Shield`;
+      const badge = (cls: string, show: boolean, text: string) => {
+        const el = plate.querySelector(`.bib-badge.${cls}`) as HTMLElement;
+        el.hidden = !show;
+        el.textContent = text;
+      };
+      badge('shield', f.shield > 0, `${f.shield} Shield`);
+      badge('charge', b.charge > 0, `${b.charge} Charge`);
+      badge('glow', b.glow > 0, `${b.glow} Glow`);
+      badge('dodge', b.dodge > 0, b.dodge > 1 ? `Dodge \u00d7${b.dodge}` : 'Dodge');
+      badge('weak', b.weak > 0, `-${b.weak} per hit`);
+      const names = [...new Set(b.devices)].map((n) => {
+        const k = b.devices.filter((d) => d === n).length;
+        return k > 1 ? `${n} \u00d7${k}` : n;
+      });
+      badge('device', names.length > 0, names.join(', '));
+      badge('double', b.double, 'Double!');
+      badge('slow', b.slowed, 'Slowed');
     };
-    setPlate(this.el.youPlate, this.disp.you);
-    setPlate(this.el.foePlate, this.disp.foe);
-    const charge = this.el.youPlate.querySelector('.bib-badge.charge') as HTMLElement;
-    charge.hidden = this.disp.charge <= 0;
-    charge.textContent = `${this.disp.charge} Charge`;
-    const boat = this.el.youPlate.querySelector('.bib-badge.boat') as HTMLElement;
-    boat.hidden = this.disp.boats <= 0;
-    boat.textContent = this.disp.boats > 1 ? `${this.disp.boats} Radio Boats` : 'Radio Boat';
-    (this.el.youPlate.querySelector('.bib-badge.double') as HTMLElement).hidden = !this.disp.double;
-    (this.el.youPlate.querySelector('.bib-badge.slow') as HTMLElement).hidden = !this.disp.slowed;
+    setPlate(this.el.youPlate, this.disp.you, this.disp.badges.you);
+    setPlate(this.el.foePlate, this.disp.foe, this.disp.badges.foe);
     this.el.spark.querySelector('b')!.textContent = `${this.disp.spark}/3`;
     this.el.deck.querySelector('b')!.textContent = String(this.disp.deck);
     this.el.discard.querySelector('b')!.textContent = String(this.disp.discard);
@@ -429,12 +486,23 @@ export class BrawlMatch {
   }
 
   /** What the HUD shows, updated as events play back (the rules run ahead). */
-  private disp = freshDisplay();
+  private disp = freshDisplay(legend('tesla'), legend('einstein'));
 
   private intentView(intent: Intent): void {
-    const num = intent.kind === 'shield' ? `+${intent.amount}` : intent.times ? `${intent.amount}\u00d7${intent.times}` : intent.kind === 'emc2' ? `${intent.amount}+` : String(intent.amount);
-    this.el.intent.innerHTML = `${INTENT_ICON[intent.kind]}<span class="bib-num">${num}</span><span class="bib-iname">${intent.name}</span>`;
-    this.el.intent.setAttribute('aria-label', `Einstein's next move: ${intent.name}. ${intent.text}`);
+    const num =
+      intent.kind === 'shield' || intent.kind === 'dodge' || intent.kind === 'heal'
+        ? `+${intent.amount}`
+        : intent.kind === 'glow'
+          ? intent.amount > 0
+            ? `${intent.amount}+${intent.glow ?? 0}`
+            : `+${intent.glow ?? 0}`
+          : intent.times
+            ? `${intent.amount}\u00d7${intent.times}`
+            : intent.kind === 'emc2'
+              ? `${intent.amount}+`
+              : String(intent.amount);
+    this.el.intent.innerHTML = `${INTENT_ICON[intent.kind] ?? INTENT_ICON.attack}<span class="bib-num">${num}</span><span class="bib-iname">${intent.name}</span>`;
+    this.el.intent.setAttribute('aria-label', `${this.foeL.short}'s next move: ${intent.name}. ${intent.text}`);
   }
 
   private showIntentFact(): void {
@@ -467,7 +535,7 @@ export class BrawlMatch {
     this.picked = -1;
     const n = hand.length;
     hand.forEach((id, i) => {
-      const c = TESLA_CARDS[id];
+      const c = card(id);
       const el = cardElement(c);
       el.dataset.index = String(i);
       el.style.transform = this.cardTransform(i, n, false);
@@ -491,7 +559,8 @@ export class BrawlMatch {
   private cardTransform(i: number, n: number, up: boolean): string {
     const mid = (n - 1) / 2;
     const off = i - mid;
-    const x = off * 158;
+    const spread = n > 6 ? 118 : n > 5 ? 138 : 158;
+    const x = off * spread;
     const y = Math.abs(off) * 10 - (up ? 70 : 0);
     const r = up ? 0 : off * 4;
     return `translate(${x}px, ${y}px) rotate(${r}deg)${up ? ' scale(1.12)' : ''}`;
@@ -513,11 +582,12 @@ export class BrawlMatch {
   private pick(i: number): void {
     this.picked = i;
     const id = this.state.hand[i];
-    if (id) this.cardFact(TESLA_CARDS[id]);
+    if (id) this.cardFact(card(id));
     this.refreshHand();
   }
 
   private key(e: KeyboardEvent): void {
+    if (!this.el.over.hidden) return;
     if (e.key >= '1' && e.key <= '9') {
       const i = Number(e.key) - 1;
       if (this.picked === i) this.play(i);
@@ -547,14 +617,27 @@ export class BrawlMatch {
 
   /** Play a list of rule events back as animation, then unlock input. */
   private async run(events: DuelEvent[], after?: () => void): Promise<void> {
+    const id = this.matchId;
     this.busy = true;
     this.refreshHand();
     this.bars();
-    for (const e of events) await this.show(e);
+    for (const e of events) {
+      if (id !== this.matchId) return;
+      await this.show(e);
+    }
+    if (id !== this.matchId) return;
     this.busy = false;
     after?.();
     this.refreshHand();
     this.bars();
+  }
+
+  private fighter(side: Side): Fighter {
+    return side === 'you' ? this.you : this.foe;
+  }
+
+  private legendOf(side: Side): LegendDef {
+    return side === 'you' ? this.youL : this.foeL;
   }
 
   private async show(e: DuelEvent): Promise<void> {
@@ -564,8 +647,9 @@ export class BrawlMatch {
         if (e.turn > 1) this.toast(`Turn ${e.turn}`, 0.8);
         return;
       case 'spark':
+      case 'gainSpark':
         d.spark = e.spark;
-        d.slowed = e.spark < 3;
+        if (e.t === 'gainSpark') this.popNumber(this.you.handPoint(), '+1 Spark', '#ffd98a');
         this.bars();
         return;
       case 'draw':
@@ -580,26 +664,31 @@ export class BrawlMatch {
         await wait(0.4);
         return;
       case 'play': {
-        const c = TESLA_CARDS[e.card];
+        const c = card(e.card);
         d.spark = e.spark;
         this.bars();
         this.cardFact(c);
         const len = this.you.play(c.move, this.now);
         if (c.move === 'cast' && this.art === 'puppet') {
           await wait(0.28);
-          this.rings(this.you.handPoint(), TESLA_GLOW);
+          this.rings(this.you.handPoint(), this.youL.glow);
         } else await wait(len * 0.35);
         return;
       }
       case 'hit': {
-        const target = e.target === 'foe' ? this.foe : this.you;
-        const attacker = e.target === 'foe' ? this.you : this.foe;
+        const target = this.fighter(e.target);
+        const attacker = this.fighter(e.target === 'foe' ? 'you' : 'foe');
+        const owner = this.legendOf(e.target === 'foe' ? 'you' : 'foe');
         const at = target.chestPoint();
-        if (e.source === 'boat') {
-          this.arc(() => [YOU_X - 150, FLOOR_Y - 20], at, TESLA_GLOW);
+        const ownerX = e.target === 'foe' ? YOU_X : FOE_X;
+        const isDevice = [...this.state.you.devices, ...this.state.foe.devices].some((dv) => dv.id === e.source);
+        if (e.source === 'glow') {
+          this.halo(at, GLOW_COLOR, 110);
+        } else if (isDevice) {
+          this.arc(() => [ownerX - (e.target === 'foe' ? 150 : -150), FLOOR_Y - 20], at, owner.glow);
         } else if (e.target === 'foe') {
-          // The Sorceress clip already throws the bolt, so only the puppet needs a drawn one.
-          if (this.art === 'puppet') this.arc(() => this.you.handPoint(), at, TESLA_GLOW, 0.32);
+          // The Sorceress clip already throws the power, so only the puppet needs a drawn one.
+          if (this.art === 'puppet') this.arc(() => this.you.handPoint(), at, owner.glow, 0.32);
         } else if (e.source === 'packets') {
           this.packets(attacker.handPoint(), at, '#ffe27a', 0);
           await wait(0.3);
@@ -610,21 +699,30 @@ export class BrawlMatch {
           this.arc(() => this.foe.handPoint(), at, '#f2c14e', 0.35);
         }
         await wait(0.06);
-        this.burst(at, e.target === 'foe' ? TESLA_GLOW : '#ffd98a', 60);
+        this.burst(at, e.source === 'glow' ? GLOW_COLOR : owner.glow, 60);
         target.play('hit', this.now);
         const lost = e.amount - e.blocked;
         if (e.blocked > 0) this.popNumber([at[0], at[1] - 50], `${e.blocked} blocked`, '#8fd6e6');
-        if (lost > 0) this.popNumber(at, `-${lost}`, '#ff8a70');
+        if (lost > 0) this.popNumber(at, `-${lost}`, e.source === 'glow' ? GLOW_COLOR : '#ff8a70');
         const f = e.target === 'foe' ? d.foe : d.you;
         f.hp = e.hp;
         f.shield = e.shield;
-        if (e.target === 'foe' && d.double) d.double = false;
+        if (e.target === 'foe') d.badges.you.double = false;
         this.bars();
         await wait(0.38);
         return;
       }
+      case 'miss': {
+        const at = this.fighter(e.target).chestPoint();
+        this.popNumber(at, 'Miss!', '#ffd678');
+        this.fighter(e.target).play('guard', this.now);
+        d.badges[e.target].dodge = Math.max(0, d.badges[e.target].dodge - 1);
+        this.bars();
+        await wait(0.4);
+        return;
+      }
       case 'shield': {
-        const who = e.who === 'you' ? this.you : this.foe;
+        const who = this.fighter(e.who);
         if (e.who === 'foe') who.play('guard', this.now);
         const f = e.who === 'you' ? d.you : d.foe;
         f.shield = e.shield;
@@ -633,27 +731,66 @@ export class BrawlMatch {
         await wait(0.45);
         return;
       }
+      case 'heal': {
+        const who = this.fighter(e.who);
+        (e.who === 'you' ? d.you : d.foe).hp = e.hp;
+        this.halo(who.chestPoint(), '#8fe08a');
+        if (e.amount > 0) this.popNumber(who.chestPoint(), `+${e.amount}`, '#8fe08a');
+        this.bars();
+        await wait(0.4);
+        return;
+      }
       case 'charge':
-        d.charge = e.charge;
-        if (e.charge > 0) this.popNumber(this.you.handPoint(), '+1 Charge', '#bff0ff');
+        d.badges.you.charge = e.charge;
+        if (e.charge > 0) this.popNumber(this.you.handPoint(), '+Charge', '#bff0ff');
         this.bars();
         await wait(0.2);
         return;
       case 'double':
-        d.double = true;
+        d.badges.you.double = true;
         this.toast('Next attack deals double!', 1.2);
         this.bars();
         await wait(0.3);
         return;
-      case 'boat':
-        d.boats = e.boats;
-        this.boatEl.setAttribute('opacity', '1');
-        this.toast('A radio boat joins the fight', 1.2);
+      case 'glow':
+        d.badges[e.who].glow = e.glow;
+        if (e.amount > 0) {
+          this.halo(this.fighter(e.who).chestPoint(), GLOW_COLOR, 90);
+          this.popNumber(this.fighter(e.who).chestPoint(), `+${e.amount} Glow`, GLOW_COLOR);
+          await wait(0.35);
+        }
+        this.bars();
+        return;
+      case 'weaken':
+        d.badges.foe.weak = e.amount;
+        this.toast(`${this.foeL.short}'s next move: ${e.amount} less with each hit`, 1.4);
         this.bars();
         await wait(0.4);
         return;
+      case 'dodge':
+        d.badges[e.who].dodge += 1;
+        this.toast(e.who === 'you' ? 'The next hit against you will miss' : `${this.foeL.short} will see your next hit coming`, 1.4);
+        this.bars();
+        await wait(0.4);
+        return;
+      case 'device': {
+        d.badges[e.who].devices = [...d.badges[e.who].devices, e.device.name];
+        if (e.who === 'you' && e.device.id === 'boat') this.boatEl.setAttribute('opacity', '1');
+        const x = e.who === 'you' ? YOU_X - 150 : FOE_X + 150;
+        this.halo([x, FLOOR_Y - 60], this.legendOf(e.who).glow, 90);
+        this.toast(`Big Idea: ${e.device.name} joins the fight`, 1.3);
+        this.bars();
+        await wait(0.45);
+        return;
+      }
+      case 'deviceAct': {
+        const x = e.who === 'you' ? YOU_X - 150 : FOE_X + 150;
+        this.halo([x, FLOOR_Y - 60], this.legendOf(e.who).glow, 70);
+        await wait(0.15);
+        return;
+      }
       case 'slow':
-        d.slowed = true;
+        d.badges.you.slowed = true;
         this.toast('Slowed: 1 less Spark next turn', 1.4);
         this.bars();
         await wait(0.5);
@@ -663,16 +800,22 @@ export class BrawlMatch {
         this.el.hand.innerHTML = '';
         this.bars();
         return;
+      case 'status':
+        d.badges = { you: e.you, foe: e.foe };
+        d.you.shield = e.you.shield;
+        d.foe.shield = e.foe.shield;
+        this.bars();
+        return;
       case 'foeTurn': {
         const i = e.intent;
-        this.fact(`<b>Einstein: ${i.name}.</b> ${i.fact}`);
-        this.toast(`Einstein: ${i.name}`, 1.1);
-        const move = i.kind === 'attack' ? 'strike' : i.kind === 'shield' ? 'guard' : 'cast';
+        this.fact(`<b>${this.foeL.short}: ${i.name}.</b> ${i.fact}`);
+        this.toast(`${this.foeL.short}: ${i.name}`, 1.1);
+        const move = i.kind === 'attack' || i.kind === 'pierce' ? 'strike' : i.kind === 'shield' || i.kind === 'dodge' || i.kind === 'heal' ? 'guard' : 'cast';
         if (move !== 'guard') this.foe.play(move, this.now);
         if (move !== 'guard' && this.art === 'sorceress') await wait(0.45);
         else if (i.kind === 'emc2' || i.kind === 'slow') {
           await wait(0.3);
-          this.rings(this.foe.handPoint(), EINSTEIN_GLOW);
+          this.rings(this.foe.handPoint(), this.foeL.glow);
           await wait(0.3);
         } else await wait(0.3);
         return;
@@ -690,52 +833,115 @@ export class BrawlMatch {
     }
   }
 
-  /** The title card shown over the arena before the first turn. */
-  showIntro(): void {
-    const panel = div('bib-panel bib-intro');
-    panel.innerHTML = `<h2>Big Idea Brawl</h2>
-      <p class="bib-intro-sub">Nikola Tesla against Albert Einstein, in the Hall of Big Ideas.</p>
-      <p>Every card is something Tesla really invented. Play cards with your Spark, watch the icon over Einstein to see his next move, and guard before his big ones.</p>
-      <ul><li><b>Spark:</b> you get 3 each turn to play cards.</li><li><b>Shield:</b> blocks damage until your next turn.</li><li><b>Tap a card</b> to read its true story, tap again to play it.</li></ul>
-      <button type="button">Start the match</button>`;
-    panel.querySelector('button')!.addEventListener('click', () => {
-      this.el.over.hidden = true;
-      this.el.over.innerHTML = '';
-    });
+  // ---- menus ---------------------------------------------------------------
+
+  private showPanel(panel: HTMLElement): void {
     this.el.over.innerHTML = '';
     this.el.over.append(panel);
     this.el.over.hidden = false;
-    (panel.querySelector('button') as HTMLButtonElement).focus();
+    this.hideFact();
+    (panel.querySelector('button') as HTMLButtonElement | null)?.focus();
+  }
+
+  private closePanel(): void {
+    this.el.over.hidden = true;
+    this.el.over.innerHTML = '';
+  }
+
+  /** The title card shown over the arena before the first match. */
+  showIntro(): void {
+    this.showPanel(
+      titlePanel({
+        choose: () => this.showSelect(),
+        quick: () => {
+          this.closePanel();
+          if (this.youL.id !== 'tesla' || this.foeL.id !== 'einstein') this.setLegends('tesla', 'einstein');
+        },
+        notebook: () => this.showNotebook(this.youL.id, () => this.showIntro()),
+      }),
+    );
+  }
+
+  /** Pick your Legend, then the opponent, then start the match. */
+  showSelect(): void {
+    this.showPanel(
+      selectPanel({
+        heading: 'Choose your Legend',
+        sub: 'You play their cards. Every card is something they really did.',
+        exclude: null,
+        pick: (you) => {
+          this.showPanel(
+            selectPanel({
+              heading: `${legend(you).short} will face...`,
+              sub: 'Pick the opponent. Their next move always shows over their head.',
+              exclude: you,
+              pick: (foe) => {
+                this.closePanel();
+                this.setLegends(you, foe);
+              },
+              back: () => this.showSelect(),
+              notebook: (id) => this.showNotebook(id, () => this.showSelect()),
+            }),
+          );
+        },
+        back: () => this.showIntro(),
+        notebook: (id) => this.showNotebook(id, () => this.showSelect()),
+      }),
+    );
+  }
+
+  /** The Legend's Notebook: their life, the hard parts, every card and move, and the sources. */
+  showNotebook(id: LegendId, back: () => void): void {
+    this.showPanel(notebookPanel(id, (other) => this.showNotebook(other, back), back));
   }
 
   private async finish(winner: Side): Promise<void> {
+    const id = this.matchId;
     const loser = winner === 'you' ? this.foe : this.you;
     const champ = winner === 'you' ? this.you : this.foe;
     await wait(0.4);
+    if (id !== this.matchId) return;
     loser.play('tapOut', this.now);
     loser.holdLast();
     await wait(0.5);
+    if (id !== this.matchId) return;
     champ.play('victory', this.now);
     champ.holdLast();
     this.el.hand.innerHTML = '';
     this.hideFact();
     await wait(1.2);
-    const facts = [...this.seen].map((id) => TESLA_CARDS[id]).map((c) => `<li><b>${c.year}, ${c.name}:</b> ${c.fact}</li>`);
-    const foeFacts = EINSTEIN_INTENTS.map((i) => `<li><b>${i.year}, ${i.name}:</b> ${i.fact}</li>`);
+    if (id !== this.matchId) return;
+    const you = this.youL;
+    const foe = this.foeL;
+    const loserL = winner === 'you' ? foe : you;
+    const facts = [...this.seen].map((cid) => card(cid)).map((c) => `<li><b>${c.year}, ${c.name}:</b> ${c.fact}</li>`);
+    const foeFacts = foe.intents.map((i) => `<li><b>${i.year}, ${i.name}:</b> ${i.fact}</li>`);
+    const teslaEinstein = (you.id === 'tesla' && foe.id === 'einstein') || (you.id === 'einstein' && foe.id === 'tesla');
+    const winLine = teslaEinstein
+      ? 'The two shake hands. Two big ideas from the same years: Tesla’s alternating current powered the cities Einstein worked in.'
+      : `The two shake hands. Every card you played is something ${you.short} really did.`;
+    const loseLine = `The two shake hands. Try guarding before ${foe.short}’s big moves: ${foe.pronoun === 'she' ? 'her' : 'his'} next move always shows over ${foe.pronoun === 'she' ? 'her' : 'his'} head.`;
     const panel = div('bib-panel');
-    panel.innerHTML = `<h2>${winner === 'you' ? 'Einstein taps out. Good match!' : 'Tesla taps out. Good match!'}</h2>
-      <p>${winner === 'you' ? 'The two shake hands. Two big ideas from the same years: Tesla’s alternating current powered the cities Einstein worked in.' : 'The two shake hands. Try guarding before Einstein’s big moves: his next move always shows over his head.'}</p>
+    panel.innerHTML = `<h2>${loserL.short} taps out. Good match!</h2>
+      <p>${winner === 'you' ? winLine : loseLine}</p>
       <h3>What really happened</h3><ul>${facts.join('')}${foeFacts.join('')}</ul>
-      <button type="button">Play again</button>`;
-    panel.querySelector('button')!.addEventListener('click', () => {
+      <div class="bib-buttons"><button type="button" data-act="again">Play again</button><button type="button" class="alt" data-act="choose">Choose Legends</button><button type="button" class="alt" data-act="notebook">Legend’s Notebook</button></div>`;
+    panel.querySelector('[data-act="again"]')!.addEventListener('click', () => {
       this.you.reset();
       this.foe.reset();
       this.newMatch();
     });
-    this.el.over.innerHTML = '';
-    this.el.over.append(panel);
-    this.el.over.hidden = false;
+    panel.querySelector('[data-act="choose"]')!.addEventListener('click', () => this.showSelect());
+    panel.querySelector('[data-act="notebook"]')!.addEventListener('click', () =>
+      this.showNotebook(you.id, () => {
+        this.you.reset();
+        this.foe.reset();
+        this.newMatch();
+      }),
+    );
+    this.showPanel(panel);
     this.bars();
-    (panel.querySelector('button') as HTMLButtonElement).focus();
   }
 }
+
+export { cardElement, cardFigure, legendPortrait };

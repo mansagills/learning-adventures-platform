@@ -3,12 +3,12 @@ import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/600.css';
 import '../games/big-idea-brawl/brawl.css';
-import { EINSTEIN_INTENTS, TESLA_CARDS } from '../games/big-idea-brawl/cards';
 import { INTENT_ICON } from '../games/big-idea-brawl/cardArt';
 import { einsteinRig } from '../games/big-idea-brawl/legends/einstein';
 import { teslaRig } from '../games/big-idea-brawl/legends/tesla';
 import { POSES, type PoseName } from '../games/big-idea-brawl/poses';
 import { renderPose, translate } from '../games/big-idea-brawl/rig';
+import { LEGENDS } from '../games/big-idea-brawl/roster';
 import { BrawlMatch, cardElement } from '../games/big-idea-brawl/stage';
 
 /**
@@ -17,7 +17,7 @@ import { BrawlMatch, cardElement } from '../games/big-idea-brawl/stage';
  *   #sorc   the test match with fighters made in Sorceress (video frames)
  *   #play   the test match with the code-drawn puppets
  *   #cast   both fighters in every pose
- *   #cards  Tesla's cards and Einstein's moves, with their true stories
+ *   #cards  every Legend's cards and moves, with their true stories
  */
 
 const PAGES: Array<[string, string]> = [
@@ -85,31 +85,33 @@ if (view === 'cast') {
 } else if (view === 'cards') {
   const page = document.createElement('div');
   page.className = 'ld-page';
-  page.innerHTML = `<h1>Cards and their true stories</h1><p>Every card is one real contribution. The year stamp and the fact line come with it; the link is where the fact was checked.</p>`;
-  const grid = document.createElement('div');
-  grid.className = 'ld-cards';
-  for (const c of Object.values(TESLA_CARDS)) {
-    const cell = document.createElement('div');
-    cell.className = 'ld-cardcell';
-    cell.append(cardElement(c));
-    const note = document.createElement('small');
-    note.innerHTML = `${c.fact} <a href="${c.source}" target="_blank" rel="noopener">Source</a>`;
-    cell.append(note);
-    grid.append(cell);
+  page.innerHTML = `<h1>Cards and their true stories</h1><p>Every card is one real contribution. The year stamp and the fact line come with it; the link is where the fact was checked. The same pages open in the game as the Legend's Notebook.</p>`;
+  for (const l of LEGENDS) {
+    const h = document.createElement('h2');
+    h.textContent = `${l.name} (${l.years})`;
+    page.append(h);
+    const grid = document.createElement('div');
+    grid.className = 'ld-cards';
+    for (const c of Object.values(l.cards)) {
+      const cell = document.createElement('div');
+      cell.className = 'ld-cardcell';
+      cell.append(cardElement(c));
+      const note = document.createElement('small');
+      note.innerHTML = `${c.fact} <a href="${c.source}" target="_blank" rel="noopener">Source</a>`;
+      cell.append(note);
+      grid.append(cell);
+    }
+    page.append(grid);
+    const moves = document.createElement('div');
+    moves.className = 'ld-cards';
+    for (const i of l.intents) {
+      const cell = document.createElement('div');
+      cell.className = 'ld-intent';
+      cell.innerHTML = `${INTENT_ICON[i.kind]}<div><b>${i.name}</b> (${i.year})<br><small>${i.text}</small><br><small>${i.fact}</small></div>`;
+      moves.append(cell);
+    }
+    page.append(moves);
   }
-  page.append(grid);
-  const h = document.createElement('h2');
-  h.textContent = "Einstein's moves";
-  page.append(h);
-  const moves = document.createElement('div');
-  moves.className = 'ld-cards';
-  for (const i of EINSTEIN_INTENTS) {
-    const cell = document.createElement('div');
-    cell.className = 'ld-intent';
-    cell.innerHTML = `${INTENT_ICON[i.kind]}<div><b>${i.name}</b> (${i.year})<br><small>${i.text}</small><br><small>${i.fact}</small></div>`;
-    moves.append(cell);
-  }
-  page.append(moves);
   app.append(page);
 } else {
   new BrawlMatch(app, { art: view === 'play' ? 'puppet' : 'sorceress' });

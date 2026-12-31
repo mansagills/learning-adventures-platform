@@ -1,10 +1,11 @@
-import { EINSTEIN_INTENTS, TESLA_CARDS, TESLA_DECK, type CardDef, type Intent } from './cards';
+import type { CardDef, DeviceDef, Intent, LegendId } from './cards';
+import { ALL_CARDS, legend } from './roster';
 
 /**
- * The rules of one test match, with no drawing in them: draw 5, 3 Spark a
- * turn, play cards, end the turn, then the opponent does what its intent
- * showed. Every action returns a list of events that the stage plays back
- * as animation, each carrying the numbers after it happened.
+ * The rules of one match, with no drawing in them: draw 5, 3 Spark a turn,
+ * play cards, end the turn, then the opponent does what its move showed.
+ * Every action returns a list of events that the stage plays back as
+ * animation, each carrying the numbers after it happened.
  */
 
 export type Side = 'you' | 'foe';
@@ -13,35 +14,65 @@ export interface Fighter {
   hp: number;
   maxHp: number;
   shield: number;
+  /** Hurts at the start of this fighter's turn, around Shield, then fades by 1. */
+  glow: number;
+  /** Big Ideas in play: they act at the end of each of this fighter's turns. */
+  devices: DeviceDef[];
+  /** How many hits against this fighter will miss. */
+  dodge: number;
 }
 
 export interface DuelState {
-  you: Fighter & { charge: number; boats: number; double: boolean; slowed: number };
-  foe: Fighter & { intentIndex: number };
+  you: Fighter & { charge: number; double: boolean; slowed: number };
+  foe: Fighter & { intentIndex: number; weak: number };
+  youLegend: LegendId;
+  foeLegend: LegendId;
   deck: string[];
   hand: string[];
   discard: string[];
+  /** Big Idea cards you have played: they stay in play instead of going back into the deck. */
+  inPlay: string[];
   spark: number;
   turn: number;
   over: Side | null;
   rand: () => number;
 }
 
+/** What the badges under a name plate show. */
+export interface Badges {
+  shield: number;
+  glow: number;
+  dodge: number;
+  devices: string[];
+  charge: number;
+  double: boolean;
+  slowed: boolean;
+  weak: number;
+}
+
 export type DuelEvent =
   | { t: 'draw'; hand: string[]; deck: number; discard: number }
   | { t: 'shuffle'; deck: number }
   | { t: 'spark'; spark: number }
+  | { t: 'gainSpark'; spark: number }
   | { t: 'play'; card: string; spark: number }
-  | { t: 'hit'; target: Side; amount: number; blocked: number; hp: number; shield: number; source: string }
+  | { t: 'hit'; target: Side; amount: number; blocked: number; hp: number; shield: number; source: string; pierce?: boolean }
+  | { t: 'miss'; target: Side; source: string }
   | { t: 'shield'; who: Side; amount: number; shield: number; source: string }
+  | { t: 'heal'; who: Side; amount: number; hp: number }
   | { t: 'charge'; charge: number }
   | { t: 'double' }
-  | { t: 'boat'; boats: number }
+  | { t: 'glow'; who: Side; amount: number; glow: number }
+  | { t: 'weaken'; amount: number }
+  | { t: 'dodge'; who: Side }
+  | { t: 'device'; who: Side; device: DeviceDef; count: number }
+  | { t: 'deviceAct'; who: Side; device: DeviceDef }
   | { t: 'slow'; amount: number }
   | { t: 'discard'; discard: number }
   | { t: 'foeTurn'; intent: Intent }
   | { t: 'intent'; intent: Intent }
   | { t: 'shieldReset'; who: Side }
+  | { t: 'status'; you: Badges; foe: Badges }
   | { t: 'turn'; turn: number }
   | { t: 'over'; winner: Side };
 
@@ -70,23 +101,48 @@ export function shuffle<T>(list: T[], rand: () => number): T[] {
 }
 
 export function card(id: string): CardDef {
-  const c = TESLA_CARDS[id];
+  const c = ALL_CARDS[id];
   if (!c) throw new Error(`No card ${id}`);
   return c;
 }
 
 export function currentIntent(s: DuelState): Intent {
-  return EINSTEIN_INTENTS[s.foe.intentIndex % EINSTEIN_INTENTS.length];
+  const list = legend(s.foeLegend).intents;
+  return list[s.foe.intentIndex % list.length];
 }
 
-export function newDuel(seed = 1): { state: DuelState; events: DuelEvent[] } {
+export function badges(s: DuelState): { you: Badges; foe: Badges } {
+  const you = s.you;
+  const foe = s.foe;
+  return {
+    you: { shield: you.shield, glow: you.glow, dodge: you.dodge, devices: you.devices.map((d) => d.name), charge: you.charge, double: you.double, slowed: you.slowed > 0, weak: 0 },
+    foe: { shield: foe.shield, glow: foe.glow, dodge: foe.dodge, devices: foe.devices.map((d) => d.name), charge: 0, double: false, slowed: false, weak: foe.weak },
+  };
+}
+
+function status(s: DuelState): DuelEvent {
+  return { t: 'status', ...badges(s) };
+}
+
+export interface DuelOptions {
+  you?: LegendId;
+  foe?: LegendId;
+}
+
+export function newDuel(seed = 1, opts: DuelOptions = {}): { state: DuelState; events: DuelEvent[] } {
   const rand = seeded(seed);
+  const youL = legend(opts.you ?? 'tesla');
+  const foeL = legend(opts.foe ?? (youL.id === 'einstein' ? 'tesla' : 'einstein'));
+  if (youL.id === foeL.id) throw new Error('A Legend cannot fight themselves');
   const state: DuelState = {
-    you: { hp: 50, maxHp: 50, shield: 0, charge: 0, boats: 0, double: false, slowed: 0 },
-    foe: { hp: 72, maxHp: 72, shield: 0, intentIndex: 0 },
-    deck: shuffle(TESLA_DECK, rand),
+    you: { hp: youL.hp, maxHp: youL.hp, shield: 0, glow: 0, devices: [], dodge: 0, charge: 0, double: false, slowed: 0 },
+    foe: { hp: foeL.foeHp, maxHp: foeL.foeHp, shield: 0, glow: 0, devices: [], dodge: 0, intentIndex: 0, weak: 0 },
+    youLegend: youL.id,
+    foeLegend: foeL.id,
+    deck: shuffle(youL.deck, rand),
     hand: [],
     discard: [],
+    inPlay: [],
     spark: 0,
     turn: 0,
     over: null,
@@ -112,6 +168,16 @@ function drawCards(s: DuelState, n: number): DuelEvent[] {
   return ev;
 }
 
+/** Glow hurts at the start of its fighter's turn, around Shield, then fades by 1. */
+function glowTick(s: DuelState, who: Side): DuelEvent[] {
+  const f = who === 'you' ? s.you : s.foe;
+  if (f.glow <= 0 || s.over) return [];
+  const ev = hurt(s, who, f.glow, 'glow', true);
+  f.glow -= 1;
+  ev.push({ t: 'glow', who, amount: -1, glow: f.glow });
+  return ev;
+}
+
 function startTurn(s: DuelState): DuelEvent[] {
   s.turn += 1;
   const ev: DuelEvent[] = [{ t: 'turn', turn: s.turn }];
@@ -119,26 +185,39 @@ function startTurn(s: DuelState): DuelEvent[] {
     s.you.shield = 0;
     ev.push({ t: 'shieldReset', who: 'you' });
   }
+  ev.push(...glowTick(s, 'you'));
+  if (s.over) return ev;
   s.you.double = false;
   s.spark = Math.max(0, SPARK_PER_TURN - s.you.slowed);
   s.you.slowed = 0;
   ev.push({ t: 'spark', spark: s.spark });
   ev.push(...drawCards(s, HAND_SIZE));
+  ev.push(status(s));
   return ev;
 }
 
-/** Damage to one side: Shield soaks it up first. */
-function hurt(s: DuelState, target: Side, amount: number, source: string): DuelEvent[] {
+/** Damage to one side: a dodge makes it miss, Shield soaks up the rest first (unless it goes around). */
+function hurt(s: DuelState, target: Side, amount: number, source: string, pierce = false): DuelEvent[] {
   const f = target === 'you' ? s.you : s.foe;
-  const blocked = Math.min(f.shield, amount);
+  if (f.dodge > 0 && source !== 'glow') {
+    f.dodge -= 1;
+    return [{ t: 'miss', target, source }];
+  }
+  const blocked = pierce ? 0 : Math.min(f.shield, amount);
   f.shield -= blocked;
   f.hp = Math.max(0, f.hp - (amount - blocked));
-  const ev: DuelEvent[] = [{ t: 'hit', target, amount, blocked, hp: f.hp, shield: f.shield, source }];
+  const ev: DuelEvent[] = [{ t: 'hit', target, amount, blocked, hp: f.hp, shield: f.shield, source, ...(pierce ? { pierce: true } : {}) }];
   if (f.hp === 0 && !s.over) {
     s.over = target === 'you' ? 'foe' : 'you';
     ev.push({ t: 'over', winner: s.over });
   }
   return ev;
+}
+
+function heal(f: Fighter, amount: number): number {
+  const before = f.hp;
+  f.hp = Math.min(f.maxHp, f.hp + amount);
+  return f.hp - before;
 }
 
 export function canPlay(s: DuelState, handIndex: number): boolean {
@@ -153,57 +232,107 @@ export function playCard(s: DuelState, handIndex: number): DuelEvent[] {
   s.hand.splice(handIndex, 1);
   s.spark -= c.cost;
   const ev: DuelEvent[] = [{ t: 'play', card: id, spark: s.spark }];
+  const you = s.you;
   for (const e of c.effects) {
     if (s.over) break;
     switch (e.kind) {
       case 'damage': {
-        const amount = e.amount + (e.perCharge ?? 0) * s.you.charge;
-        if (e.spendCharge && s.you.charge > 0) {
-          s.you.charge = 0;
+        let amount = e.amount + (e.perCharge ?? 0) * you.charge + (e.perDevice ?? 0) * you.devices.length + (e.perGlow ?? 0) * s.foe.glow;
+        if (e.plusShield) amount += you.shield;
+        if (e.spendCharge && you.charge > 0) {
+          you.charge = 0;
           ev.push({ t: 'charge', charge: 0 });
         }
         const times = e.times ?? 1;
-        for (let k = 0; k < times && !s.over; k++) {
-          let hitAmount = amount;
-          if (s.you.double) hitAmount *= 2;
-          ev.push(...hurt(s, 'foe', hitAmount, id));
-        }
-        if (s.you.double) s.you.double = false;
+        const mult = you.double ? 2 : 1;
+        for (let k = 0; k < times && !s.over; k++) ev.push(...hurt(s, 'foe', amount * mult, id, e.pierce));
+        you.double = false;
         break;
       }
       case 'shield':
-        s.you.shield += e.amount;
-        ev.push({ t: 'shield', who: 'you', amount: e.amount, shield: s.you.shield, source: id });
+        you.shield += e.amount;
+        ev.push({ t: 'shield', who: 'you', amount: e.amount, shield: you.shield, source: id });
         break;
       case 'charge':
-        s.you.charge += e.amount;
-        ev.push({ t: 'charge', charge: s.you.charge });
-        break;
-      case 'boat':
-        s.you.boats += 1;
-        ev.push({ t: 'boat', boats: s.you.boats });
+        you.charge += e.amount;
+        ev.push({ t: 'charge', charge: you.charge });
         break;
       case 'double':
-        s.you.double = true;
+        you.double = true;
         ev.push({ t: 'double' });
+        break;
+      case 'draw':
+        ev.push(...drawCards(s, e.amount));
+        break;
+      case 'heal':
+        ev.push({ t: 'heal', who: 'you', amount: heal(you, e.amount), hp: you.hp });
+        break;
+      case 'glow':
+        s.foe.glow += e.amount;
+        ev.push({ t: 'glow', who: 'foe', amount: e.amount, glow: s.foe.glow });
+        break;
+      case 'weaken':
+        s.foe.weak += e.amount;
+        ev.push({ t: 'weaken', amount: s.foe.weak });
+        break;
+      case 'dodge':
+        you.dodge += 1;
+        ev.push({ t: 'dodge', who: 'you' });
+        break;
+      case 'spark':
+        s.spark += e.amount;
+        ev.push({ t: 'gainSpark', spark: s.spark });
+        break;
+      case 'device':
+        you.devices.push(e.device);
+        ev.push({ t: 'device', who: 'you', device: e.device, count: you.devices.length });
         break;
     }
   }
-  s.discard.push(id);
+  // A Big Idea stays in play; everything else goes to the discard pile.
+  if (c.effects.some((e) => e.kind === 'device')) s.inPlay.push(id);
+  else s.discard.push(id);
+  ev.push(status(s));
+  return ev;
+}
+
+/** Big Ideas act at the end of their owner's turn. */
+function runDevices(s: DuelState, who: Side): DuelEvent[] {
+  const ev: DuelEvent[] = [];
+  const me = who === 'you' ? s.you : s.foe;
+  const other: Side = who === 'you' ? 'foe' : 'you';
+  for (const d of me.devices) {
+    if (s.over) break;
+    ev.push({ t: 'deviceAct', who, device: d });
+    if (d.damage) ev.push(...hurt(s, other, d.damage, d.id));
+    if (s.over) break;
+    if (d.shield) {
+      me.shield += d.shield;
+      ev.push({ t: 'shield', who, amount: d.shield, shield: me.shield, source: d.id });
+    }
+    if (d.charge && who === 'you') {
+      s.you.charge += d.charge;
+      ev.push({ t: 'charge', charge: s.you.charge });
+    }
+    if (d.glow) {
+      const o = who === 'you' ? s.foe : s.you;
+      o.glow += d.glow;
+      ev.push({ t: 'glow', who: other, amount: d.glow, glow: o.glow });
+    }
+  }
   return ev;
 }
 
 export function endTurn(s: DuelState): DuelEvent[] {
   if (s.over) return [];
   const ev: DuelEvent[] = [];
-  // Radio boats strike at the end of your turn.
-  for (let b = 0; b < s.you.boats && !s.over; b++) ev.push(...hurt(s, 'foe', 3, 'boat'));
+  ev.push(...runDevices(s, 'you'));
   s.discard.push(...s.hand);
   s.hand = [];
   ev.push({ t: 'discard', discard: s.discard.length });
   if (s.over) return ev;
 
-  // The opponent's turn: do what the intent showed.
+  // The opponent's turn: Glow first, then do what the move showed.
   const intent = currentIntent(s);
   ev.push({ t: 'foeTurn', intent });
   const stored = s.foe.shield;
@@ -211,41 +340,93 @@ export function endTurn(s: DuelState): DuelEvent[] {
     s.foe.shield = 0;
     ev.push({ t: 'shieldReset', who: 'foe' });
   }
+  ev.push(...glowTick(s, 'foe'));
+  if (s.over) return ev;
+  const hit = (n: number) => Math.max(0, n - s.foe.weak);
   switch (intent.kind) {
     case 'attack':
-      for (let k = 0; k < (intent.times ?? 1) && !s.over; k++) ev.push(...hurt(s, 'you', intent.amount, intent.id));
+      for (let k = 0; k < (intent.times ?? 1) && !s.over; k++) ev.push(...hurt(s, 'you', hit(intent.amount), intent.id));
+      break;
+    case 'pierce':
+      ev.push(...hurt(s, 'you', hit(intent.amount), intent.id, true));
       break;
     case 'shield':
       s.foe.shield += intent.amount;
       ev.push({ t: 'shield', who: 'foe', amount: intent.amount, shield: s.foe.shield, source: intent.id });
       break;
     case 'emc2':
-      ev.push(...hurt(s, 'you', intent.amount + stored, intent.id));
+      ev.push(...hurt(s, 'you', hit(intent.amount + stored), intent.id));
       break;
     case 'slow':
-      ev.push(...hurt(s, 'you', intent.amount, intent.id));
+      ev.push(...hurt(s, 'you', hit(intent.amount), intent.id));
       if (!s.over) {
         s.you.slowed = 1;
         ev.push({ t: 'slow', amount: 1 });
       }
       break;
+    case 'device':
+      if (intent.device) {
+        s.foe.devices.push(intent.device);
+        ev.push({ t: 'device', who: 'foe', device: intent.device, count: s.foe.devices.length });
+      }
+      break;
+    case 'glow':
+      if (intent.amount > 0) ev.push(...hurt(s, 'you', hit(intent.amount), intent.id));
+      if (!s.over && intent.glow) {
+        s.you.glow += intent.glow;
+        ev.push({ t: 'glow', who: 'you', amount: intent.glow, glow: s.you.glow });
+      }
+      break;
+    case 'heal':
+      ev.push({ t: 'heal', who: 'foe', amount: heal(s.foe, intent.amount), hp: s.foe.hp });
+      break;
+    case 'dodge':
+      s.foe.shield += intent.amount;
+      ev.push({ t: 'shield', who: 'foe', amount: intent.amount, shield: s.foe.shield, source: intent.id });
+      s.foe.dodge += 1;
+      ev.push({ t: 'dodge', who: 'foe' });
+      break;
   }
+  if (!s.over) ev.push(...runDevices(s, 'foe'));
   if (s.over) return ev;
+  s.foe.weak = 0;
   s.foe.intentIndex += 1;
   ev.push({ t: 'intent', intent: currentIntent(s) });
   ev.push(...startTurn(s));
   return ev;
 }
 
-/** A simple player for tests: plays the costliest affordable card first. */
+/**
+ * How the test player ranks a card: Spark and card draw first, then the
+ * costliest. When the opponent will dodge the next hit, it pops the dodge
+ * with its cheapest attack first, as a player reading the badge would.
+ */
+function botScore(c: CardDef, s: DuelState): number {
+  if (c.effects.some((e) => e.kind === 'spark' || e.kind === 'draw')) return 100 - c.cost;
+  if (s.foe.dodge > 0 && c.effects.some((e) => e.kind === 'damage')) return 50 - c.cost;
+  return c.cost;
+}
+
+/** A simple player for tests: plays Spark and draw cards first, then the costliest it can afford. */
 export function autoTurn(s: DuelState): DuelEvent[] {
   const ev: DuelEvent[] = [];
   for (;;) {
     let best = -1;
-    for (let i = 0; i < s.hand.length; i++) if (canPlay(s, i) && (best < 0 || card(s.hand[i]).cost > card(s.hand[best]).cost)) best = i;
+    for (let i = 0; i < s.hand.length; i++) if (canPlay(s, i) && (best < 0 || botScore(card(s.hand[i]), s) > botScore(card(s.hand[best]), s))) best = i;
     if (best < 0) break;
     ev.push(...playCard(s, best));
   }
   ev.push(...endTurn(s));
   return ev;
+}
+
+/** Plays whole matches with the test player and returns how often you win. */
+export function winRate(you: LegendId, foe: LegendId, games = 200, maxTurns = 60): number {
+  let wins = 0;
+  for (let seed = 1; seed <= games; seed++) {
+    const { state } = newDuel(seed, { you, foe });
+    for (let g = 0; g < maxTurns && !state.over; g++) autoTurn(state);
+    if (state.over === 'you') wins++;
+  }
+  return wins / games;
 }

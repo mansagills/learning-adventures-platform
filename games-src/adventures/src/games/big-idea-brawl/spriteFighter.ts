@@ -57,6 +57,8 @@ export class SpriteFighterView {
   private move: { name: MoveName; t0: number } | null = null;
   private hold = false;
   private s: number;
+  /** 1 when the art already faces the way this fighter stands, -1 to mirror it. */
+  private flip: 1 | -1;
 
   constructor(
     readonly sheet: SpriteSheet,
@@ -67,6 +69,7 @@ export class SpriteFighterView {
     scale: number,
   ) {
     this.s = scale;
+    this.flip = (facing * (sheet.faces ?? 1)) as 1 | -1;
     this.group = document.createElementNS(SVGNS, 'g');
     this.body = document.createElementNS(SVGNS, 'g');
     this.group.append(this.body);
@@ -143,7 +146,7 @@ export class SpriteFighterView {
     this.showFrames(frames[i].file, frames[j].file, fade, dim);
     const tx = this.x + dx;
     const ty = FLOOR_Y + dy;
-    this.body.setAttribute('transform', `translate(${tx.toFixed(1)},${ty.toFixed(1)}) rotate(${rot.toFixed(2)}) scale(${this.s})`);
+    this.body.setAttribute('transform', `translate(${tx.toFixed(1)},${ty.toFixed(1)}) rotate(${rot.toFixed(2)}) scale(${this.flip * this.s},${this.s})`);
   }
 
   /** The clip to play for a move, falling back when a Legend doesn't have that clip yet. */
@@ -175,7 +178,7 @@ export class SpriteFighterView {
 
   handPoint(): [number, number] {
     const [hx, hy] = this.sheet.hand;
-    return [this.x + hx * this.s, FLOOR_Y + hy * this.s];
+    return [this.x + hx * this.flip * this.s, FLOOR_Y + hy * this.s];
   }
 
   chestPoint(): [number, number] {

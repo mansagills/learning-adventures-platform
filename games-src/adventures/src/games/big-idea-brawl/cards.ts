@@ -1,104 +1,103 @@
 /**
- * The cards in the sprite test: Tesla's starting deck and Einstein's moves.
- * Every card is one real contribution, with a year, a one-line fact and the
- * page the fact was checked against.
+ * Card and move types. Every card is one real contribution, with a year, a
+ * one-line fact and the page the fact was checked against. Each Legend's
+ * cards and moves live in `roster/<legend>.ts`.
  */
 
 export type CardType = 'strike' | 'guard' | 'trick' | 'idea';
 
+/** A Big Idea: stays in play and does something at the end of each of its owner's turns. */
+export interface DeviceDef {
+  id: string;
+  name: string;
+  /** Damage to the other fighter. */
+  damage?: number;
+  /** Shield for its owner. */
+  shield?: number;
+  /** Charge for its owner (player only). */
+  charge?: number;
+  /** Glow put on the other fighter. */
+  glow?: number;
+}
+
 export type Effect =
-  | { kind: 'damage'; amount: number; times?: number; perCharge?: number; spendCharge?: boolean }
+  | {
+      kind: 'damage';
+      amount: number;
+      times?: number;
+      /** Extra damage for each Charge you have. */
+      perCharge?: number;
+      spendCharge?: boolean;
+      /** Extra damage for each Big Idea you have in play. */
+      perDevice?: number;
+      /** Extra damage for each Glow on the opponent. */
+      perGlow?: number;
+      /** Add your Shield to the damage (your Shield stays). */
+      plusShield?: boolean;
+      /** Goes around Shield. */
+      pierce?: boolean;
+    }
   | { kind: 'shield'; amount: number }
   | { kind: 'charge'; amount: number }
-  | { kind: 'boat'; amount: number }
-  | { kind: 'double' };
+  | { kind: 'double' }
+  | { kind: 'draw'; amount: number }
+  | { kind: 'heal'; amount: number }
+  /** Glow: hurts at the start of the opponent's turn (around Shield), then fades by 1. */
+  | { kind: 'glow'; amount: number }
+  /** The opponent's next move deals this much less with each hit. */
+  | { kind: 'weaken'; amount: number }
+  /** The next hit against you misses. */
+  | { kind: 'dodge' }
+  | { kind: 'spark'; amount: number }
+  | { kind: 'device'; device: DeviceDef };
+
+/** Which Legend a card or move belongs to. */
+export type LegendId = 'tesla' | 'einstein' | 'woods' | 'johnson' | 'curie' | 'banneker';
+
+/** A small picture for the card window, drawn in `cardArt.ts`. */
+export type CardIcon =
+  | 'bolt'
+  | 'gear'
+  | 'tower'
+  | 'book'
+  | 'medal'
+  | 'atom'
+  | 'clock'
+  | 'star'
+  | 'planet'
+  | 'train'
+  | 'telegraph'
+  | 'wire'
+  | 'furnace'
+  | 'rocket'
+  | 'orbit'
+  | 'pencil'
+  | 'flask'
+  | 'scroll'
+  | 'compass'
+  | 'wave'
+  | 'shieldIcon'
+  | 'car';
 
 export interface CardDef {
   id: string;
+  legend: LegendId;
   name: string;
   cost: number;
   type: CardType;
   /** What the card does, in plain words. */
   text: string;
   year: string;
-  /** The true thing behind the card, one sentence. */
+  /** The true thing behind the card, one or two sentences. */
   fact: string;
   source: string;
   effects: Effect[];
   /** Which way the Legend acts it out. */
   move: 'strike' | 'cast' | 'guard';
+  icon?: CardIcon;
 }
 
-export const TESLA_CARDS: Record<string, CardDef> = {
-  ac: {
-    id: 'ac',
-    name: 'Alternating Current',
-    cost: 1,
-    type: 'strike',
-    text: 'Deal 3 damage twice: back and forth.',
-    year: '1888',
-    fact: 'Tesla patented his AC induction motor in 1888. Alternating current flows back and forth, and it can be sent a long way down a wire.',
-    source: 'https://press.rebus.community/historyoftech/chapter/nikola-tesla/',
-    effects: [{ kind: 'damage', amount: 3, times: 2 }],
-    move: 'strike',
-  },
-  motor: {
-    id: 'motor',
-    name: 'Induction Motor',
-    cost: 1,
-    type: 'guard',
-    text: 'Gain 5 Shield and 1 Charge.',
-    year: '1888',
-    fact: 'His induction motor ran on alternating current, with a turning magnetic field and no sparking brushes.',
-    source: 'https://press.rebus.community/historyoftech/chapter/nikola-tesla/',
-    effects: [
-      { kind: 'shield', amount: 5 },
-      { kind: 'charge', amount: 1 },
-    ],
-    move: 'guard',
-  },
-  coil: {
-    id: 'coil',
-    name: 'Tesla Coil',
-    cost: 2,
-    type: 'strike',
-    text: 'Deal 5 damage, plus 3 for each Charge. Uses up your Charge.',
-    year: '1891',
-    fact: 'In 1891 Tesla patented the Tesla coil, a transformer that makes very high voltages and long, crackling sparks.',
-    source: 'https://press.rebus.community/historyoftech/chapter/nikola-tesla/',
-    effects: [{ kind: 'damage', amount: 5, perCharge: 3, spendCharge: true }],
-    move: 'cast',
-  },
-  boat: {
-    id: 'boat',
-    name: 'Radio Boat',
-    cost: 2,
-    type: 'idea',
-    text: 'Big Idea: a little radio boat deals 3 damage at the end of each of your turns.',
-    year: '1898',
-    fact: 'In 1898 Tesla steered a model boat by radio in front of a crowd at Madison Square Garden in New York.',
-    source: 'https://www.pbs.org/tesla/ins/lab_remotec.html',
-    effects: [{ kind: 'boat', amount: 3 }],
-    move: 'cast',
-  },
-  lights: {
-    id: 'lights',
-    name: "World's Fair Lights",
-    cost: 1,
-    type: 'trick',
-    text: 'Your next attack this turn deals double damage. Gain 1 Charge.',
-    year: '1893',
-    fact: "Tesla's alternating current system lit the 1893 World's Fair in Chicago, the first world's fair lit by electricity.",
-    source: 'https://press.rebus.community/historyoftech/chapter/nikola-tesla/',
-    effects: [{ kind: 'double' }, { kind: 'charge', amount: 1 }],
-    move: 'cast',
-  },
-};
-
-/** Tesla's starting deck for the test match: 10 cards. */
-export const TESLA_DECK: string[] = ['ac', 'ac', 'ac', 'motor', 'motor', 'motor', 'coil', 'coil', 'boat', 'lights'];
-
-export type IntentKind = 'attack' | 'shield' | 'emc2' | 'slow';
+export type IntentKind = 'attack' | 'shield' | 'emc2' | 'slow' | 'device' | 'pierce' | 'glow' | 'heal' | 'dodge';
 
 export interface Intent {
   id: string;
@@ -106,54 +105,16 @@ export interface Intent {
   kind: IntentKind;
   amount: number;
   times?: number;
+  /** Glow put on you (glow moves). */
+  glow?: number;
+  /** The Big Idea a device move puts in play. */
+  device?: DeviceDef;
   /** What the icon's tooltip says the move will do. */
   text: string;
   fact: string;
   year: string;
+  source: string;
 }
 
-/** Einstein's moves, in the order he uses them. */
-export const EINSTEIN_INTENTS: Intent[] = [
-  {
-    id: 'packets',
-    name: 'Light Packets',
-    kind: 'attack',
-    amount: 4,
-    times: 3,
-    text: 'Will deal 4 damage three times.',
-    year: '1905',
-    fact: 'Einstein explained that light comes in tiny packets of energy. The 1921 Nobel Prize in Physics was for this work.',
-  },
-  {
-    id: 'thought',
-    name: 'Thought Experiment',
-    kind: 'shield',
-    amount: 10,
-    text: 'Will gain 10 Shield.',
-    year: '1905',
-    fact: 'Einstein worked out many of his ideas as thought experiments, imagining things like riding alongside a beam of light.',
-  },
-  {
-    id: 'emc2',
-    name: 'E = mc\u00b2',
-    kind: 'emc2',
-    amount: 8,
-    text: 'Will deal 8 damage plus any Shield he still has: stored energy let loose.',
-    year: '1905',
-    fact: 'In 1905 Einstein showed that mass and energy are two forms of the same thing: E = mc\u00b2.',
-  },
-  {
-    id: 'dilation',
-    name: 'Time Dilation',
-    kind: 'slow',
-    amount: 6,
-    text: 'Will deal 6 damage and slow you: 1 less Spark next turn.',
-    year: '1905',
-    fact: 'Special relativity (1905) says a clock that is moving ticks slower than one that is standing still.',
-  },
-];
-
-export const EINSTEIN_SOURCES = [
-  'https://www.nobelprize.org/prizes/physics/1921/einstein/facts',
-  'https://www.esa.int/Science_Exploration/Space_Science/Relativity_and_the_1919_eclipse',
-];
+export { EINSTEIN_INTENTS, EINSTEIN_SOURCES } from './roster/einstein';
+export { TESLA_CARDS, TESLA_DECK } from './roster/tesla';

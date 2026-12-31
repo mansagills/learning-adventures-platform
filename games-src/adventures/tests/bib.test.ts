@@ -95,7 +95,7 @@ describe('Big Idea Brawl duel rules', () => {
     setHand(state, ['ac']);
     const ev = playCard(state, 0);
     expect(ev.filter((e) => e.t === 'hit')).toHaveLength(2);
-    expect(state.foe.hp).toBe(72 - 6);
+    expect(state.foe.hp).toBe(state.foe.maxHp - 6);
     expect(state.spark).toBe(2);
     expect(state.discard).toContain('ac');
   });
@@ -115,7 +115,7 @@ describe('Big Idea Brawl duel rules', () => {
     expect(state.you.charge).toBe(1);
     expect(state.you.shield).toBe(5);
     playCard(state, 0);
-    expect(state.foe.hp).toBe(72 - 8);
+    expect(state.foe.hp).toBe(state.foe.maxHp - 8);
     expect(state.you.charge).toBe(0);
   });
 
@@ -125,7 +125,7 @@ describe('Big Idea Brawl duel rules', () => {
     playCard(state, 0);
     playCard(state, 0);
     // Both halves of Alternating Current are one attack, doubled: 6 + 6.
-    expect(state.foe.hp).toBe(72 - 12);
+    expect(state.foe.hp).toBe(state.foe.maxHp - 12);
     expect(state.you.double).toBe(false);
   });
 
@@ -135,7 +135,7 @@ describe('Big Idea Brawl duel rules', () => {
     playCard(state, 0);
     playCard(state, 0);
     endTurn(state); // Light Packets: 4 x 3 = 12 against 10 Shield
-    expect(state.you.hp).toBe(48);
+    expect(state.you.hp).toBe(state.you.maxHp - 2);
     expect(state.you.shield).toBe(0);
   });
 
@@ -144,10 +144,11 @@ describe('Big Idea Brawl duel rules', () => {
     setHand(state, ['boat']);
     playCard(state, 0);
     endTurn(state);
-    expect(state.foe.hp).toBe(72 - 3);
+    expect(state.you.devices.map((d) => d.id)).toEqual(['boat']);
+    expect(state.foe.hp).toBe(state.foe.maxHp - 3);
     state.hand = [];
     endTurn(state);
-    expect(state.foe.hp).toBe(72 - 6);
+    expect(state.foe.hp).toBe(state.foe.maxHp - 6);
   });
 
   it('turns leftover Shield into damage with E = mc\u00b2 and slows with Time Dilation', () => {
@@ -244,7 +245,7 @@ describe('Big Idea Brawl match screen', () => {
     match.dispose();
   });
 
-  it('opens with a title card that starts the match', async () => {
+  it('opens with a title card; the quick match starts Tesla against Einstein', async () => {
     const host = document.createElement('div');
     document.body.append(host);
     const match = new BrawlMatch(host, { seed: 3, art: 'sorceress' });
@@ -252,11 +253,12 @@ describe('Big Idea Brawl match screen', () => {
     const over = host.querySelector('.bib-over')!;
     expect(over.hasAttribute('hidden')).toBe(false);
     expect(over.textContent).toContain('Big Idea Brawl');
-    const start = [...over.querySelectorAll('button')].find((b) => b.textContent!.includes('Start the match'))!;
+    const start = [...over.querySelectorAll('button')].find((b) => b.textContent!.includes('Quick match'))!;
     start.click();
     expect(over.hasAttribute('hidden')).toBe(true);
     await vi.advanceTimersByTimeAsync(1500);
     expect(host.querySelectorAll('.bib-card')).toHaveLength(5);
+    expect(match.legends).toEqual({ you: 'tesla', foe: 'einstein' });
     match.dispose();
   });
 
