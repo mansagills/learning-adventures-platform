@@ -158,4 +158,16 @@ approved). Built the same day:
 | `roster/sources.ts` | Every checked source page |
 | `menus.ts` | Title, Legend pickers, Notebook, card figures |
 
+### Power effects (2026-12-31)
+
+The owner liked how it plays and asked for attacks that match each power.
+`fx.ts` draws a code effect for every card over the Sorceress clip (no new
+credits): an alternating-current wave, Morse code, a train, flying numbers,
+a flight-data chart, glowing specks, a radium beam, an eclipse, a tide, a
+star chart, bending starlight, a gravity well, lightning from the sky, and
+more. Guards, tricks and Big Ideas get effects on the player (a shield of
+light, a survey grid, a medal, sparkles, an X-ray sweep). Opponent moves use
+the matching card's effect. The card under the mouse now lifts so its whole
+text shows (a Codex review note).
+
 Next: Phase 3 on the owner's word.
