@@ -170,4 +170,10 @@ light, a survey grid, a medal, sparkles, an X-ray sweep). Opponent moves use
 the matching card's effect. The card under the mouse now lifts so its whole
 text shows (a Codex review note).
 
-Next: Phase 3 on the owner's word.
+Merged in PR #305 on 2026-12-31 (the owner: "merge PR 305 and then move to the next phase"), still hidden behind `game-big-idea-brawl`.
+
+## Phase 3 (started 2026-12-31, paused for the story plan)
+
+Started as runs: `run.ts` (halls, rooms, rewards, Workshop, Library questions, Rest stops, rivals, Mentor cards, Idea Points, unlocks, saving, and a test player `simulateRun`), `refine.ts` (refined "+" cards), `runUi.ts` (the run screens) and run options in `duel.ts` (`deck`, `hp`, `foeHp`, `foePower`; one reshuffle a turn so free draw cards cannot loop). Run tuning (`TUNING` in `run.ts`) gives the test player 47% to 77% run wins.
+
+The same day the owner asked for a story mode instead of Legends fighting each other: an evil entity collected the Legends through time rifts, and the Legends fight villains that fit the Learning Adventures story. The proposal (the Collector, Myths made of wrong ideas, six chapters and a finale, credits for villain art) is in the "Story mode and villains" section of the owner's Claude Doc. The run code is kept and would become Rift Runs against Myths. Nothing more is built until the owner picks.

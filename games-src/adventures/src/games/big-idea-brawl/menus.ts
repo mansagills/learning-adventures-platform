@@ -29,8 +29,8 @@ export function cardElement(c: CardDef): HTMLButtonElement {
   const l = legend(c.legend);
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = `bib-card type-${c.type}`;
-  b.innerHTML = `<div class="bib-cost">${c.cost}</div><div class="bib-art">${cardArt(c.id, c.icon, l.glow, l.cardBg)}</div><div class="bib-cname">${c.name}</div><div class="bib-ctext">${c.text}</div><div class="bib-year">${c.year}</div>`;
+  b.className = `bib-card type-${c.type}${c.base ? ' refined' : ''}`;
+  b.innerHTML = `<div class="bib-cost">${c.cost}</div><div class="bib-art">${cardArt(c.base ?? c.id, c.icon, l.glow, l.cardBg)}</div><div class="bib-cname">${c.name}</div><div class="bib-ctext">${c.text}</div><div class="bib-year">${c.year}</div>`;
   b.setAttribute('aria-label', `${c.name}, costs ${c.cost} Spark. ${c.text}`);
   return b;
 }
@@ -63,14 +63,16 @@ export function legendPortrait(id: LegendId, cls = 'bib-portrait'): HTMLElement 
   return box;
 }
 
-export function titlePanel(on: { choose: () => void; quick: () => void; notebook: () => void }): HTMLElement {
+export function titlePanel(on: { choose: () => void; quick: () => void; notebook: () => void; run?: () => void; resume?: () => void }): HTMLElement {
   const panel = el('div', 'bib-panel bib-intro');
   panel.innerHTML = `<h2>Big Idea Brawl</h2>
     <p class="bib-intro-sub">Six Legends of science and invention, one friendly fight in the Hall of Big Ideas.</p>
     <p>Pick a Legend and play their cards: every card is something they really did. Watch the icon over your opponent to see their next move, and guard before the big ones.</p>
     <ul><li><b>Spark:</b> you get 3 each turn to play cards.</li><li><b>Shield:</b> blocks damage until your next turn.</li><li><b>Big Ideas</b> stay in play and work at the end of every turn.</li><li><b>Tap a card</b> to read its true story, tap again to play it.</li></ul>`;
   const row = el('div', 'bib-buttons');
-  row.append(button('Choose your Legends', on.choose), button('Quick match: Tesla vs Einstein', on.quick, 'alt'), button('Legend’s Notebook', on.notebook, 'alt'));
+  if (on.resume) row.append(button('Continue your run', on.resume));
+  if (on.run) row.append(button('Start a run', on.run, on.resume ? 'alt' : ''));
+  row.append(button(on.run ? 'One match' : 'Choose your Legends', on.choose, on.run ? 'alt' : ''), button('Quick match: Tesla vs Einstein', on.quick, 'alt'), button('Legend’s Notebook', on.notebook, 'alt'));
   panel.append(row);
   return panel;
 }

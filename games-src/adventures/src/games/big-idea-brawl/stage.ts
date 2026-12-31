@@ -163,6 +163,24 @@ function freshDisplay(you: LegendDef, foe: LegendDef) {
   };
 }
 
+/** A match played as a room of a run: its settings, and who to tell when it ends. */
+export interface RunMatch {
+  deck: string[];
+  hp: number;
+  maxHp: number;
+  foeHp: number;
+  foePower: number;
+  rival: boolean;
+  done: (won: boolean, hp: number) => void;
+}
+
+/** What the title card offers for runs, set by the run screens. */
+export interface RunMenu {
+  start: () => void;
+  /** Set when a saved run can be picked up. */
+  resume?: () => void;
+}
+
 export interface MatchOptions {
   seed?: number;
   art?: FighterArt;
@@ -199,6 +217,10 @@ export class BrawlMatch {
   private foeL: LegendDef;
   /** Bumped by every new match, so a match that was replaced stops playing its events. */
   private matchId = 0;
+  /** The run room this match is part of, if any. */
+  private runMatch: RunMatch | null = null;
+  /** Set by the run screens so the title card can start or continue a run. */
+  runMenu: RunMenu | null = null;
   private onResize = () => this.fit();
   private onKey = (e: KeyboardEvent) => this.key(e);
 
@@ -294,11 +316,28 @@ export class BrawlMatch {
 
   /** Pick the two Legends for the next match and start it. */
   setLegends(you: LegendId, foe: LegendId): void {
+    this.runMatch = null;
     this.youL = legend(you);
     this.foeL = legend(foe);
     this.you?.reset();
     this.foe?.reset();
     this.newMatch();
+  }
+
+  /** Play one match of a run: your run deck and Resolve against a run opponent. */
+  startRunMatch(you: LegendId, foe: LegendId, run: RunMatch): void {
+    this.youL = legend(you);
+    this.foeL = legend(foe);
+    this.you?.reset();
+    this.foe?.reset();
+    this.runMatch = run;
+    this.closePanel();
+    this.newMatch();
+    if (run.rival) this.toast(`Rival match: ${this.foeL.short}`, 1.8);
+  }
+
+  get inRunMatch(): boolean {
+    return !!this.runMatch;
   }
 
   newMatch(): void {
@@ -334,7 +373,12 @@ export class BrawlMatch {
     this.el.hand.innerHTML = '';
     this.seen.clear();
     this.disp = freshDisplay(this.youL, this.foeL);
-    const { state, events } = newDuel(this.seed++, { you: this.youL.id, foe: this.foeL.id });
+    const r = this.runMatch;
+    const { state, events } = newDuel(this.seed++, {
+      you: this.youL.id,
+      foe: this.foeL.id,
+      ...(r ? { deck: r.deck, hp: r.hp, maxHp: r.maxHp, foeHp: r.foeHp, foePower: r.foePower } : {}),
+    });
     this.state = state;
     this.bars();
     void this.run(events);
@@ -828,7 +872,7 @@ export class BrawlMatch {
 
   // ---- menus ---------------------------------------------------------------
 
-  private showPanel(panel: HTMLElement): void {
+  showPanel(panel: HTMLElement): void {
     this.el.over.innerHTML = '';
     this.el.over.append(panel);
     this.el.over.hidden = false;
@@ -836,7 +880,7 @@ export class BrawlMatch {
     (panel.querySelector('button') as HTMLButtonElement | null)?.focus();
   }
 
-  private closePanel(): void {
+  closePanel(): void {
     this.el.over.hidden = true;
     this.el.over.innerHTML = '';
   }
@@ -851,6 +895,7 @@ export class BrawlMatch {
           if (this.youL.id !== 'tesla' || this.foeL.id !== 'einstein') this.setLegends('tesla', 'einstein');
         },
         notebook: () => this.showNotebook(this.youL.id, () => this.showIntro()),
+        ...(this.runMenu ? { run: this.runMenu.start, resume: this.runMenu.resume } : {}),
       }),
     );
   }
@@ -908,6 +953,21 @@ export class BrawlMatch {
     const foe = this.foeL;
     const loserL = winner === 'you' ? foe : you;
     const facts = [...this.seen].map((cid) => card(cid)).map((c) => `<li><b>${c.year}, ${c.name}:</b> ${c.fact}</li>`);
+    const run = this.runMatch;
+    if (run) {
+      this.runMatch = null;
+      const won = winner === 'you';
+      const hp = this.state.you.hp;
+      const panel = div('bib-panel');
+      panel.innerHTML = `<h2>${loserL.short} taps out. ${won ? 'You win!' : 'Good match!'}</h2>
+        <p>${won ? `You finish with ${hp} of ${run.maxHp} Resolve.` : `${foe.short} wins this one. Your run ends here, and you keep the Idea Points you earned.`}</p>
+        <h3>What really happened</h3><ul>${facts.slice(0, 4).join('')}</ul>
+        <div class="bib-buttons"><button type="button" data-act="go">Continue</button></div>`;
+      panel.querySelector('[data-act="go"]')!.addEventListener('click', () => run.done(won, hp));
+      this.showPanel(panel);
+      this.bars();
+      return;
+    }
     const foeFacts = foe.intents.map((i) => `<li><b>${i.year}, ${i.name}:</b> ${i.fact}</li>`);
     const teslaEinstein = (you.id === 'tesla' && foe.id === 'einstein') || (you.id === 'einstein' && foe.id === 'tesla');
     const winLine = teslaEinstein

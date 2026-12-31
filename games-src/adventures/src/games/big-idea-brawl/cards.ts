@@ -95,6 +95,8 @@ export interface CardDef {
   /** Which way the Legend acts it out. */
   move: 'strike' | 'cast' | 'guard';
   icon?: CardIcon;
+  /** For a refined card (id ending in "+"), the card it was refined from. */
+  base?: string;
 }
 
 export type IntentKind = 'attack' | 'shield' | 'emc2' | 'slow' | 'device' | 'pierce' | 'glow' | 'heal' | 'dodge';

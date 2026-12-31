@@ -1,5 +1,6 @@
 import type { CardDef, DeviceDef, Intent, LegendId } from './cards';
 import { ALL_CARDS, legend } from './roster';
+import { refine } from './refine';
 
 /**
  * The rules of one match, with no drawing in them: draw 5, 3 Spark a turn,
@@ -36,6 +37,10 @@ export interface DuelState {
   turn: number;
   over: Side | null;
   rand: () => number;
+  /** A tougher opponent's moves (a run's rival hits harder), in place of the Legend's own. */
+  foeIntents?: Intent[];
+  /** Whether the discard pile has gone back into the deck this turn. */
+  shuffledThisTurn?: boolean;
 }
 
 /** What the badges under a name plate show. */
@@ -100,14 +105,24 @@ export function shuffle<T>(list: T[], rand: () => number): T[] {
   return a;
 }
 
+const refinedCache = new Map<string, CardDef>();
+
 export function card(id: string): CardDef {
+  if (id.endsWith('+')) {
+    let r = refinedCache.get(id);
+    if (!r) {
+      r = refine(card(id.slice(0, -1)));
+      refinedCache.set(id, r);
+    }
+    return r;
+  }
   const c = ALL_CARDS[id];
   if (!c) throw new Error(`No card ${id}`);
   return c;
 }
 
 export function currentIntent(s: DuelState): Intent {
-  const list = legend(s.foeLegend).intents;
+  const list = s.foeIntents ?? legend(s.foeLegend).intents;
   return list[s.foe.intentIndex % list.length];
 }
 
@@ -127,6 +142,21 @@ function status(s: DuelState): DuelEvent {
 export interface DuelOptions {
   you?: LegendId;
   foe?: LegendId;
+  /** Your deck, if not your Legend's starting deck (a run's deck). */
+  deck?: string[];
+  /** Your Resolve now and at most, if not your Legend's own (a run carries it between matches). */
+  hp?: number;
+  maxHp?: number;
+  /** The opponent's Resolve, if not their own. */
+  foeHp?: number;
+  /** Extra damage on every hit of the opponent's attacks (a run's rivals). */
+  foePower?: number;
+}
+
+/** The opponent's moves with `power` added to each hit that deals damage. */
+export function powered(intents: Intent[], power: number): Intent[] {
+  if (!power) return intents;
+  return intents.map((i) => (i.amount > 0 && i.kind !== 'shield' && i.kind !== 'heal' && i.kind !== 'dodge' ? { ...i, amount: i.amount + power } : i));
 }
 
 export function newDuel(seed = 1, opts: DuelOptions = {}): { state: DuelState; events: DuelEvent[] } {
@@ -135,11 +165,11 @@ export function newDuel(seed = 1, opts: DuelOptions = {}): { state: DuelState; e
   const foeL = legend(opts.foe ?? (youL.id === 'einstein' ? 'tesla' : 'einstein'));
   if (youL.id === foeL.id) throw new Error('A Legend cannot fight themselves');
   const state: DuelState = {
-    you: { hp: youL.hp, maxHp: youL.hp, shield: 0, glow: 0, devices: [], dodge: 0, charge: 0, double: false, slowed: 0 },
-    foe: { hp: foeL.foeHp, maxHp: foeL.foeHp, shield: 0, glow: 0, devices: [], dodge: 0, intentIndex: 0, weak: 0 },
+    you: { hp: opts.hp ?? youL.hp, maxHp: opts.maxHp ?? youL.hp, shield: 0, glow: 0, devices: [], dodge: 0, charge: 0, double: false, slowed: 0 },
+    foe: { hp: opts.foeHp ?? foeL.foeHp, maxHp: opts.foeHp ?? foeL.foeHp, shield: 0, glow: 0, devices: [], dodge: 0, intentIndex: 0, weak: 0 },
     youLegend: youL.id,
     foeLegend: foeL.id,
-    deck: shuffle(youL.deck, rand),
+    deck: shuffle(opts.deck ?? youL.deck, rand),
     hand: [],
     discard: [],
     inPlay: [],
@@ -147,6 +177,7 @@ export function newDuel(seed = 1, opts: DuelOptions = {}): { state: DuelState; e
     turn: 0,
     over: null,
     rand,
+    ...(opts.foePower ? { foeIntents: powered(foeL.intents, opts.foePower) } : {}),
   };
   const events: DuelEvent[] = [{ t: 'intent', intent: currentIntent(state) }];
   events.push(...startTurn(state));
@@ -157,7 +188,9 @@ function drawCards(s: DuelState, n: number): DuelEvent[] {
   const ev: DuelEvent[] = [];
   for (let k = 0; k < n; k++) {
     if (s.deck.length === 0) {
-      if (s.discard.length === 0) break;
+      // The discard pile goes back in at most once a turn, so free draw cards cannot loop forever.
+      if (s.discard.length === 0 || s.shuffledThisTurn) break;
+      s.shuffledThisTurn = true;
       s.deck = shuffle(s.discard, s.rand);
       s.discard = [];
       ev.push({ t: 'shuffle', deck: s.deck.length });
@@ -180,6 +213,7 @@ function glowTick(s: DuelState, who: Side): DuelEvent[] {
 
 function startTurn(s: DuelState): DuelEvent[] {
   s.turn += 1;
+  s.shuffledThisTurn = false;
   const ev: DuelEvent[] = [{ t: 'turn', turn: s.turn }];
   if (s.you.shield > 0) {
     s.you.shield = 0;

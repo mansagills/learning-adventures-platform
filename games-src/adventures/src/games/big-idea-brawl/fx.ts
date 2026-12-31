@@ -90,7 +90,7 @@ export const CARD_FX: Record<string, FxKind> = {
 
 /** A self effect that hits (a glow card that adds Glow from a guard) still travels if the card deals damage. */
 export function fxForCard(c: CardDef): FxKind {
-  const k = CARD_FX[c.id] ?? (c.type === 'guard' ? 'dome' : c.type === 'strike' ? 'bolt' : 'sparkle');
+  const k = CARD_FX[c.base ?? c.id] ?? (c.type === 'guard' ? 'dome' : c.type === 'strike' ? 'bolt' : 'sparkle');
   // Time Dilation slows the opponent, so its clock lands on them.
   if (k === 'clock' && c.effects.some((e) => e.kind === 'weaken')) return 'clockHit';
   return k;
