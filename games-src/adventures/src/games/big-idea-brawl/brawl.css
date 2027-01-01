@@ -772,3 +772,154 @@
 .bib-nb-note {
   margin-top: 0;
 }
+
+/* Story mode */
+.bib-story-map {
+  width: 1240px;
+  max-height: 840px;
+}
+.bib-chapters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-top: 10px;
+}
+.bib-panel button.bib-chapter {
+  margin: 0;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  grid-template-rows: auto auto auto auto;
+  column-gap: 12px;
+  text-align: left;
+  background: #fffaf0;
+  border-color: var(--legend, #1f1a24);
+  box-shadow: 0 4px 0 #1f1a24;
+  font-size: 18px;
+}
+.bib-panel button.bib-chapter.done {
+  background: #e6f6ee;
+}
+.bib-panel button.bib-chapter.locked {
+  opacity: 0.55;
+  cursor: default;
+}
+.bib-chapter .bib-portrait.small {
+  grid-row: 1 / span 4;
+  width: 96px;
+  height: 120px;
+}
+.bib-portrait.shadow svg {
+  filter: brightness(0) opacity(0.6);
+}
+.bib-ch-num {
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6b5d72;
+}
+.bib-ch-title {
+  font-size: 21px;
+  line-height: 1.15;
+}
+.bib-ch-who {
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+}
+.bib-ch-status {
+  font-size: 16px;
+  color: #7b2f38;
+}
+.bib-chapter.done .bib-ch-status {
+  color: #1d6b4a;
+}
+
+.bib-scene {
+  width: 980px;
+}
+.bib-scene-place {
+  margin: 0 0 8px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 22px;
+  color: #6b5d72;
+}
+.bib-scene-row {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  min-height: 160px;
+}
+.bib-scene-row .bib-portrait.small {
+  flex: none;
+  width: 130px;
+  height: 160px;
+}
+.bib-moon {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 40%, #6c5a9e 0%, #2a2234 75%);
+}
+.bib-moon svg {
+  width: 84px;
+  height: 84px;
+}
+.bib-scene-text .bib-speaker {
+  margin: 0 0 4px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 24px;
+  color: #7b2f38;
+}
+.bib-panel .bib-scene-text .bib-line,
+.bib-panel .bib-scene-text .bib-narration {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.45;
+}
+.bib-panel .bib-scene-text .bib-narration {
+  font-style: italic;
+}
+
+.bib-villain,
+.bib-joined {
+  width: 1040px;
+}
+.bib-villain .bib-portrait.big {
+  width: 340px;
+  height: 275px;
+}
+
+.bib-library {
+  width: 900px;
+}
+.bib-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.bib-panel .bib-answers button {
+  margin: 0;
+  text-align: left;
+  background: #fffaf0;
+  font-size: 22px;
+}
+.bib-panel .bib-prize,
+.bib-boss-deck .bib-card {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  margin: 8px 0 0 6px;
+  transform: none !important;
+  cursor: default;
+  pointer-events: none;
+}
+.bib-boss-deck {
+  width: 1040px;
+}
+.bib-team {
+  display: flex;
+  gap: 10px;
+  margin: 10px 0;
+}

@@ -1,6 +1,7 @@
 import { cardArt, INTENT_ICON } from './cardArt';
 import type { CardDef, LegendId } from './cards';
 import { LEGENDS, legend, SOURCES } from './roster';
+import type { SpriteSheet } from './sorc/frames';
 import { spriteUrl } from './spriteFighter';
 
 /**
@@ -50,26 +51,43 @@ export function cardFigure(c: CardDef): HTMLElement {
 /** A Legend's first idle frame, cropped to head and shoulders' worth of body and turned to face right. */
 export function legendPortrait(id: LegendId, cls = 'bib-portrait'): HTMLElement {
   const l = legend(id);
-  const sh = l.sprites;
+  return spritePortrait(l.sprites, l.glow, cls);
+}
+
+/** Any fighter's first idle frame, cropped the same way (villains keep facing left). */
+export function spritePortrait(sh: SpriteSheet, glow: string, cls = 'bib-portrait', o: { faceRight?: boolean; full?: boolean } = {}): HTMLElement {
+  const l = { glow };
+  const faceRight = o.faceRight ?? true;
   const [w, h] = sh.size;
   const [ax, ay] = sh.anchor;
-  const top = ay - sh.height - 16;
-  const vw = 360;
-  const vh = sh.height * 0.82;
-  const flip = (sh.faces ?? 1) === -1 ? `transform="translate(${2 * ax},0) scale(-1,1)"` : '';
+  // Head and shoulders, or (full) the whole body with room for wings and tails.
+  const top = ay - sh.height - (o.full ? 30 : 16);
+  const vw = o.full ? Math.max(520, sh.height * 1.5) : 360;
+  const vh = o.full ? sh.height + 60 : sh.height * 0.82;
+  const flip = faceRight && (sh.faces ?? 1) === -1 ? `transform="translate(${2 * ax},0) scale(-1,1)"` : '';
   const box = el('div', cls);
   box.style.setProperty('--legend', l.glow);
   box.innerHTML = `<svg viewBox="${ax - vw / 2} ${top} ${vw} ${vh}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g ${flip}><image href="${spriteUrl(sh.clips.idle[0].file)}" x="0" y="0" width="${w}" height="${h}"/></g></svg>`;
   return box;
 }
 
-export function titlePanel(on: { choose: () => void; quick: () => void; notebook: () => void; run?: () => void; resume?: () => void }): HTMLElement {
+export function titlePanel(on: { choose: () => void; quick: () => void; notebook: () => void; run?: () => void; resume?: () => void; story?: () => void; storyLabel?: string }): HTMLElement {
   const panel = el('div', 'bib-panel bib-intro');
-  panel.innerHTML = `<h2>Big Idea Brawl</h2>
+  panel.innerHTML = on.story
+    ? `<h2>Big Idea Brawl</h2>
+    <p class="bib-intro-sub">The Collector has stolen six Legends of science and invention. Win them back!</p>
+    <p>Play a Legend’s cards: every card is something they really did. Watch the icon over your opponent to see their next move, and guard before the big ones.</p>`
+    : `<h2>Big Idea Brawl</h2>
     <p class="bib-intro-sub">Six Legends of science and invention, one friendly fight in the Hall of Big Ideas.</p>
-    <p>Pick a Legend and play their cards: every card is something they really did. Watch the icon over your opponent to see their next move, and guard before the big ones.</p>
+    <p>Pick a Legend and play their cards: every card is something they really did. Watch the icon over your opponent to see their next move, and guard before the big ones.</p>`;
+  panel.innerHTML += `
     <ul><li><b>Spark:</b> you get 3 each turn to play cards.</li><li><b>Shield:</b> blocks damage until your next turn.</li><li><b>Big Ideas</b> stay in play and work at the end of every turn.</li><li><b>Tap a card</b> to read its true story, tap again to play it.</li></ul>`;
   const row = el('div', 'bib-buttons');
+  if (on.story) {
+    row.append(button(on.storyLabel ?? 'Story: the Collector', on.story), button('Training Room', on.choose, 'alt'), button('Legend’s Notebook', on.notebook, 'alt'));
+    panel.append(row);
+    return panel;
+  }
   if (on.resume) row.append(button('Continue your run', on.resume));
   if (on.run) row.append(button('Start a run', on.run, on.resume ? 'alt' : ''));
   row.append(button(on.run ? 'One match' : 'Choose your Legends', on.choose, on.run ? 'alt' : ''), button('Quick match: Tesla vs Einstein', on.quick, 'alt'), button('Legend’s Notebook', on.notebook, 'alt'));

@@ -1,4 +1,5 @@
-import type { CardDef, DeviceDef, Intent, LegendId } from './cards';
+import type { CardDef, DeviceDef, FoeId, Intent, LegendId } from './cards';
+import { foe as foeDef } from './foes';
 import { ALL_CARDS, legend } from './roster';
 import { refine } from './refine';
 
@@ -27,7 +28,8 @@ export interface DuelState {
   you: Fighter & { charge: number; double: boolean; slowed: number };
   foe: Fighter & { intentIndex: number; weak: number };
   youLegend: LegendId;
-  foeLegend: LegendId;
+  /** Who you face: a Legend, or one of the Collector's villains. */
+  foeLegend: FoeId;
   deck: string[];
   hand: string[];
   discard: string[];
@@ -122,7 +124,7 @@ export function card(id: string): CardDef {
 }
 
 export function currentIntent(s: DuelState): Intent {
-  const list = s.foeIntents ?? legend(s.foeLegend).intents;
+  const list = s.foeIntents ?? foeDef(s.foeLegend).intents;
   return list[s.foe.intentIndex % list.length];
 }
 
@@ -141,7 +143,7 @@ function status(s: DuelState): DuelEvent {
 
 export interface DuelOptions {
   you?: LegendId;
-  foe?: LegendId;
+  foe?: FoeId;
   /** Your deck, if not your Legend's starting deck (a run's deck). */
   deck?: string[];
   /** Your Resolve now and at most, if not your Legend's own (a run carries it between matches). */
@@ -162,7 +164,7 @@ export function powered(intents: Intent[], power: number): Intent[] {
 export function newDuel(seed = 1, opts: DuelOptions = {}): { state: DuelState; events: DuelEvent[] } {
   const rand = seeded(seed);
   const youL = legend(opts.you ?? 'tesla');
-  const foeL = legend(opts.foe ?? (youL.id === 'einstein' ? 'tesla' : 'einstein'));
+  const foeL = foeDef(opts.foe ?? (youL.id === 'einstein' ? 'tesla' : 'einstein'));
   if (youL.id === foeL.id) throw new Error('A Legend cannot fight themselves');
   const state: DuelState = {
     you: { hp: opts.hp ?? youL.hp, maxHp: opts.maxHp ?? youL.hp, shield: 0, glow: 0, devices: [], dodge: 0, charge: 0, double: false, slowed: 0 },
@@ -455,10 +457,10 @@ export function autoTurn(s: DuelState): DuelEvent[] {
 }
 
 /** Plays whole matches with the test player and returns how often you win. */
-export function winRate(you: LegendId, foe: LegendId, games = 200, maxTurns = 60): number {
+export function winRate(you: LegendId, foe: FoeId, games = 200, maxTurns = 60, opts: Pick<DuelOptions, 'deck' | 'hp'> = {}): number {
   let wins = 0;
   for (let seed = 1; seed <= games; seed++) {
-    const { state } = newDuel(seed, { you, foe });
+    const { state } = newDuel(seed, { you, foe, ...opts, ...(opts.hp ? { maxHp: opts.hp } : {}) });
     for (let g = 0; g < maxTurns && !state.over; g++) autoTurn(state);
     if (state.over === 'you') wins++;
   }

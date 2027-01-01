@@ -1,4 +1,5 @@
-import type { CardDef, Intent } from './cards';
+import type { CardDef, FoeId, Intent } from './cards';
+import { isLegend } from './foes';
 import { legend } from './roster';
 
 /**
@@ -97,8 +98,9 @@ export function fxForCard(c: CardDef): FxKind {
 }
 
 /** An opponent's move plays the effect of the card with the same name, or one that fits its kind. */
-export function fxForIntent(legendId: Parameters<typeof legend>[0], i: Intent): FxKind {
-  const match = Object.values(legend(legendId).cards).find((c) => c.name === i.name);
+export function fxForIntent(foeId: FoeId, i: Intent): FxKind {
+  if (i.fx) return i.fx;
+  const match = isLegend(foeId) ? Object.values(legend(foeId).cards).find((c) => c.name === i.name) : undefined;
   if (match) {
     const k = fxForCard(match);
     if (i.kind === 'shield' && isTravel(k)) return 'dome';

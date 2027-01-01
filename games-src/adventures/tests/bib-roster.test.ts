@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardDef, LegendId } from '../src/games/big-idea-brawl/cards';
 import { endTurn, newDuel, playCard, winRate, type DuelState } from '../src/games/big-idea-brawl/duel';
+import { foe } from '../src/games/big-idea-brawl/foes';
 import { ALL_CARDS, LEGENDS, legend, SOURCES } from '../src/games/big-idea-brawl/roster';
 import { spriteUrl } from '../src/games/big-idea-brawl/spriteFighter';
 import { BrawlMatch, PLATE_BOTTOM_Y } from '../src/games/big-idea-brawl/stage';
@@ -280,7 +281,7 @@ describe('Big Idea Brawl: statuses and Big Ideas', () => {
 });
 
 function currentId(s: DuelState): string {
-  const list = legend(s.foeLegend).intents;
+  const list = foe(s.foeLegend).intents;
   return list[s.foe.intentIndex % list.length].id;
 }
 

@@ -28,3 +28,15 @@ art changes.
 
 Frame picks used so far: idle 0, 10, 20, 30, 40, 50; attack 0, 6, 12, 18, 24,
 32, 42, 54; hit 14, 22, 34, 46 (lined up on frame 46).
+
+## Villains (story mode)
+
+The nine villains use the same steps with `BRAWL_VILLAINS=1` (their clip
+list is `VILLAINS` in `build_sprites.py`). A frame name like
+`ecl_idle/f00=f34` borrows a frame from another clip under a new time, which
+ends a hit clip back in the idle stance when the video never comes back up.
+`SIZE` bakes each villain's height next to the Legends into the frames,
+`LIFT` floats the fliers, and `TINT` recolors smoke and mist that keyed out
+greenish. Then write the frame list with
+`python3 write_frames_ts.py OUT/manifest.json --villains > ../../src/games/big-idea-brawl/sorc/villainFrames.ts`.
+Set `BRAWL_Q` for the WebP quality (villains use 74).

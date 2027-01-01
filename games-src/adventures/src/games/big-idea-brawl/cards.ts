@@ -4,6 +4,8 @@
  * cards and moves live in `roster/<legend>.ts`.
  */
 
+import type { FxKind } from './fx';
+
 export type CardType = 'strike' | 'guard' | 'trick' | 'idea';
 
 /** A Big Idea: stays in play and does something at the end of each of its owner's turns. */
@@ -53,6 +55,12 @@ export type Effect =
 
 /** Which Legend a card or move belongs to. */
 export type LegendId = 'tesla' | 'einstein' | 'woods' | 'johnson' | 'curie' | 'banneker';
+
+/** The Collector and his monsters (story mode). */
+export type VillainId = 'collector' | 'smudge' | 'pagemoth' | 'eclipse' | 'rails' | 'shortwire' | 'atom' | 'ether' | 'specter';
+
+/** Anyone who can stand on the opponent's side: a Legend (in the Training Room) or a villain. */
+export type FoeId = LegendId | VillainId;
 
 /** A small picture for the card window, drawn in `cardArt.ts`. */
 export type CardIcon =
@@ -114,8 +122,12 @@ export interface Intent {
   /** What the icon's tooltip says the move will do. */
   text: string;
   fact: string;
+  /** The year of the fact, or a label such as "The truth" for a villain's move. */
   year: string;
+  /** The page the fact was checked against (empty for a villain's general lesson). */
   source: string;
+  /** The effect to play, when it should not be guessed from the move (villains). */
+  fx?: FxKind;
 }
 
 export { EINSTEIN_INTENTS, EINSTEIN_SOURCES } from './roster/einstein';
