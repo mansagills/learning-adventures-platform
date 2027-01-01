@@ -1,5 +1,7 @@
-import type { CardDef, DeviceDef, Intent, LegendId } from './cards';
+import type { CardDef, DeviceDef, FoeId, Intent, LegendId } from './cards';
+import { foe as foeDef } from './foes';
 import { ALL_CARDS, legend } from './roster';
+import { refine } from './refine';
 
 /**
  * The rules of one match, with no drawing in them: draw 5, 3 Spark a turn,
@@ -26,7 +28,8 @@ export interface DuelState {
   you: Fighter & { charge: number; double: boolean; slowed: number };
   foe: Fighter & { intentIndex: number; weak: number };
   youLegend: LegendId;
-  foeLegend: LegendId;
+  /** Who you face: a Legend, or one of the Collector's villains. */
+  foeLegend: FoeId;
   deck: string[];
   hand: string[];
   discard: string[];
@@ -36,6 +39,10 @@ export interface DuelState {
   turn: number;
   over: Side | null;
   rand: () => number;
+  /** A tougher opponent's moves (a run's rival hits harder), in place of the Legend's own. */
+  foeIntents?: Intent[];
+  /** Whether the discard pile has gone back into the deck this turn. */
+  shuffledThisTurn?: boolean;
 }
 
 /** What the badges under a name plate show. */
@@ -69,8 +76,10 @@ export type DuelEvent =
   | { t: 'deviceAct'; who: Side; device: DeviceDef }
   | { t: 'slow'; amount: number }
   | { t: 'discard'; discard: number }
-  | { t: 'foeTurn'; intent: Intent }
-  | { t: 'intent'; intent: Intent }
+  /** One card of the opponent's turn: `step` of `of` (a villain can play two or three a turn). */
+  | { t: 'foeTurn'; intent: Intent; step: number; of: number }
+  /** The opponent's next turn: `intent` is its first card, `turn` every card it will play. */
+  | { t: 'intent'; intent: Intent; turn: Intent[] }
   | { t: 'shieldReset'; who: Side }
   | { t: 'status'; you: Badges; foe: Badges }
   | { t: 'turn'; turn: number }
@@ -100,15 +109,51 @@ export function shuffle<T>(list: T[], rand: () => number): T[] {
   return a;
 }
 
+const refinedCache = new Map<string, CardDef>();
+
 export function card(id: string): CardDef {
+  if (id.endsWith('+')) {
+    let r = refinedCache.get(id);
+    if (!r) {
+      r = refine(card(id.slice(0, -1)));
+      refinedCache.set(id, r);
+    }
+    return r;
+  }
   const c = ALL_CARDS[id];
   if (!c) throw new Error(`No card ${id}`);
   return c;
 }
 
-export function currentIntent(s: DuelState): Intent {
-  const list = legend(s.foeLegend).intents;
+/** The opponent's turns: groups of moves played together. */
+export function foeTurns(s: Pick<DuelState, 'foeIntents' | 'foeLegend'>): Intent[][] {
+  if (s.foeIntents) return s.foeIntents.map((i) => [i]);
+  const f = foeDef(s.foeLegend);
+  if (!f.turns) return f.intents.map((i) => [i]);
+  const byId = new Map(f.intents.map((i) => [i.id, i]));
+  return f.turns.map((ids) =>
+    ids.map((id) => {
+      const i = byId.get(id);
+      if (!i) throw new Error(`${f.id} has no move ${id}`);
+      return i;
+    }),
+  );
+}
+
+/** Every move the opponent will play on its next turn. */
+export function currentTurn(s: DuelState): Intent[] {
+  const list = foeTurns(s);
   return list[s.foe.intentIndex % list.length];
+}
+
+/** The first move of the opponent's next turn. */
+export function currentIntent(s: DuelState): Intent {
+  return currentTurn(s)[0];
+}
+
+function intentEvent(s: DuelState): DuelEvent {
+  const turn = currentTurn(s);
+  return { t: 'intent', intent: turn[0], turn };
 }
 
 export function badges(s: DuelState): { you: Badges; foe: Badges } {
@@ -126,20 +171,35 @@ function status(s: DuelState): DuelEvent {
 
 export interface DuelOptions {
   you?: LegendId;
-  foe?: LegendId;
+  foe?: FoeId;
+  /** Your deck, if not your Legend's starting deck (a run's deck). */
+  deck?: string[];
+  /** Your Resolve now and at most, if not your Legend's own (a run carries it between matches). */
+  hp?: number;
+  maxHp?: number;
+  /** The opponent's Resolve, if not their own. */
+  foeHp?: number;
+  /** Extra damage on every hit of the opponent's attacks (a run's rivals). */
+  foePower?: number;
+}
+
+/** The opponent's moves with `power` added to each hit that deals damage. */
+export function powered(intents: Intent[], power: number): Intent[] {
+  if (!power) return intents;
+  return intents.map((i) => (i.amount > 0 && i.kind !== 'shield' && i.kind !== 'heal' && i.kind !== 'dodge' ? { ...i, amount: i.amount + power } : i));
 }
 
 export function newDuel(seed = 1, opts: DuelOptions = {}): { state: DuelState; events: DuelEvent[] } {
   const rand = seeded(seed);
   const youL = legend(opts.you ?? 'tesla');
-  const foeL = legend(opts.foe ?? (youL.id === 'einstein' ? 'tesla' : 'einstein'));
+  const foeL = foeDef(opts.foe ?? (youL.id === 'einstein' ? 'tesla' : 'einstein'));
   if (youL.id === foeL.id) throw new Error('A Legend cannot fight themselves');
   const state: DuelState = {
-    you: { hp: youL.hp, maxHp: youL.hp, shield: 0, glow: 0, devices: [], dodge: 0, charge: 0, double: false, slowed: 0 },
-    foe: { hp: foeL.foeHp, maxHp: foeL.foeHp, shield: 0, glow: 0, devices: [], dodge: 0, intentIndex: 0, weak: 0 },
+    you: { hp: opts.hp ?? youL.hp, maxHp: opts.maxHp ?? youL.hp, shield: 0, glow: 0, devices: [], dodge: 0, charge: 0, double: false, slowed: 0 },
+    foe: { hp: opts.foeHp ?? foeL.foeHp, maxHp: opts.foeHp ?? foeL.foeHp, shield: 0, glow: 0, devices: [], dodge: 0, intentIndex: 0, weak: 0 },
     youLegend: youL.id,
     foeLegend: foeL.id,
-    deck: shuffle(youL.deck, rand),
+    deck: shuffle(opts.deck ?? youL.deck, rand),
     hand: [],
     discard: [],
     inPlay: [],
@@ -147,8 +207,9 @@ export function newDuel(seed = 1, opts: DuelOptions = {}): { state: DuelState; e
     turn: 0,
     over: null,
     rand,
+    ...(opts.foePower ? { foeIntents: powered(foeL.intents, opts.foePower) } : {}),
   };
-  const events: DuelEvent[] = [{ t: 'intent', intent: currentIntent(state) }];
+  const events: DuelEvent[] = [intentEvent(state)];
   events.push(...startTurn(state));
   return { state, events };
 }
@@ -157,7 +218,9 @@ function drawCards(s: DuelState, n: number): DuelEvent[] {
   const ev: DuelEvent[] = [];
   for (let k = 0; k < n; k++) {
     if (s.deck.length === 0) {
-      if (s.discard.length === 0) break;
+      // The discard pile goes back in at most once a turn, so free draw cards cannot loop forever.
+      if (s.discard.length === 0 || s.shuffledThisTurn) break;
+      s.shuffledThisTurn = true;
       s.deck = shuffle(s.discard, s.rand);
       s.discard = [];
       ev.push({ t: 'shuffle', deck: s.deck.length });
@@ -180,6 +243,7 @@ function glowTick(s: DuelState, who: Side): DuelEvent[] {
 
 function startTurn(s: DuelState): DuelEvent[] {
   s.turn += 1;
+  s.shuffledThisTurn = false;
   const ev: DuelEvent[] = [{ t: 'turn', turn: s.turn }];
   if (s.you.shield > 0) {
     s.you.shield = 0;
@@ -323,25 +387,9 @@ function runDevices(s: DuelState, who: Side): DuelEvent[] {
   return ev;
 }
 
-export function endTurn(s: DuelState): DuelEvent[] {
-  if (s.over) return [];
+/** One of the opponent's moves. `stored` is the Shield it had before its turn (E = mc\u00b2 and Shield Slam use it). */
+function foeMove(s: DuelState, intent: Intent, stored: number): DuelEvent[] {
   const ev: DuelEvent[] = [];
-  ev.push(...runDevices(s, 'you'));
-  s.discard.push(...s.hand);
-  s.hand = [];
-  ev.push({ t: 'discard', discard: s.discard.length });
-  if (s.over) return ev;
-
-  // The opponent's turn: Glow first, then do what the move showed.
-  const intent = currentIntent(s);
-  ev.push({ t: 'foeTurn', intent });
-  const stored = s.foe.shield;
-  if (s.foe.shield > 0) {
-    s.foe.shield = 0;
-    ev.push({ t: 'shieldReset', who: 'foe' });
-  }
-  ev.push(...glowTick(s, 'foe'));
-  if (s.over) return ev;
   const hit = (n: number) => Math.max(0, n - s.foe.weak);
   switch (intent.kind) {
     case 'attack':
@@ -355,7 +403,7 @@ export function endTurn(s: DuelState): DuelEvent[] {
       ev.push({ t: 'shield', who: 'foe', amount: intent.amount, shield: s.foe.shield, source: intent.id });
       break;
     case 'emc2':
-      ev.push(...hurt(s, 'you', hit(intent.amount + stored), intent.id));
+      ev.push(...hurt(s, 'you', hit(intent.amount + stored + s.foe.shield), intent.id));
       break;
     case 'slow':
       ev.push(...hurt(s, 'you', hit(intent.amount), intent.id));
@@ -387,11 +435,37 @@ export function endTurn(s: DuelState): DuelEvent[] {
       ev.push({ t: 'dodge', who: 'foe' });
       break;
   }
+  return ev;
+}
+
+export function endTurn(s: DuelState): DuelEvent[] {
+  if (s.over) return [];
+  const ev: DuelEvent[] = [];
+  ev.push(...runDevices(s, 'you'));
+  s.discard.push(...s.hand);
+  s.hand = [];
+  ev.push({ t: 'discard', discard: s.discard.length });
+  if (s.over) return ev;
+
+  // The opponent's turn: Glow first, then do what the move showed.
+  const turn = currentTurn(s);
+  const stored = s.foe.shield;
+  if (s.foe.shield > 0) {
+    s.foe.shield = 0;
+    ev.push({ t: 'shieldReset', who: 'foe' });
+  }
+  ev.push(...glowTick(s, 'foe'));
+  if (s.over) return ev;
+  turn.forEach((intent, step) => {
+    if (s.over) return;
+    ev.push({ t: 'foeTurn', intent, step, of: turn.length });
+    ev.push(...foeMove(s, intent, stored));
+  });
   if (!s.over) ev.push(...runDevices(s, 'foe'));
   if (s.over) return ev;
   s.foe.weak = 0;
   s.foe.intentIndex += 1;
-  ev.push({ t: 'intent', intent: currentIntent(s) });
+  ev.push(intentEvent(s));
   ev.push(...startTurn(s));
   return ev;
 }
@@ -421,10 +495,10 @@ export function autoTurn(s: DuelState): DuelEvent[] {
 }
 
 /** Plays whole matches with the test player and returns how often you win. */
-export function winRate(you: LegendId, foe: LegendId, games = 200, maxTurns = 60): number {
+export function winRate(you: LegendId, foe: FoeId, games = 200, maxTurns = 60, opts: Pick<DuelOptions, 'deck' | 'hp'> = {}): number {
   let wins = 0;
   for (let seed = 1; seed <= games; seed++) {
-    const { state } = newDuel(seed, { you, foe });
+    const { state } = newDuel(seed, { you, foe, ...opts, ...(opts.hp ? { maxHp: opts.hp } : {}) });
     for (let g = 0; g < maxTurns && !state.over; g++) autoTurn(state);
     if (state.over === 'you') wins++;
   }

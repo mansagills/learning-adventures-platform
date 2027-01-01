@@ -1,15 +1,17 @@
 import { arenaSvg, FLOOR_Y, STAGE_H, STAGE_W } from './arena';
 import { cardArt, INTENT_ICON } from './cardArt';
-import type { CardDef, Intent, LegendId } from './cards';
-import { canPlay, card, currentIntent, endTurn, newDuel, playCard, type Badges, type DuelEvent, type DuelState, type Side } from './duel';
+import type { CardDef, FoeId, Intent, LegendId } from './cards';
+import { canPlay, card, currentTurn, endTurn, newDuel, playCard, type Badges, type DuelEvent, type DuelState, type Side } from './duel';
 import { einsteinRig } from './legends/einstein';
 import { teslaRig } from './legends/tesla';
+import { foe as foeDef, isLegend, isVillain, possessive, type FoeDef } from './foes';
 import { fxForCard, fxForIntent, isTravel, playSelf, playTravel, type FxHost } from './fx';
-import { cardElement, cardFigure, legendPortrait, notebookPanel, selectPanel, titlePanel } from './menus';
+import { cardElement, cardFigure, foeCardElement, legendPortrait, notebookPanel, selectPanel, titlePanel } from './menus';
 import { idlePose, MOVES, moveLength, poseInMove, type Move } from './poses';
 import { apply, drawOrder, matString, mul, scale, solve, translate, type Mat, type Pose, type Rig } from './rig';
 import { legend, type LegendDef } from './roster';
 import { SpriteFighterView } from './spriteFighter';
+import { villain } from './story/villains';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const FIGHTER_SCALE = 1.15;
@@ -152,7 +154,7 @@ function emptyBadges(): Badges {
   return { shield: 0, glow: 0, dodge: 0, devices: [], charge: 0, double: false, slowed: false, weak: 0 };
 }
 
-function freshDisplay(you: LegendDef, foe: LegendDef) {
+function freshDisplay(you: LegendDef, foe: FoeDef) {
   return {
     you: { hp: you.hp, maxHp: you.hp, shield: 0 },
     foe: { hp: foe.foeHp, maxHp: foe.foeHp, shield: 0 },
@@ -163,11 +165,31 @@ function freshDisplay(you: LegendDef, foe: LegendDef) {
   };
 }
 
+/** A match played as a room of a run: its settings, and who to tell when it ends. */
+export interface RunMatch {
+  deck: string[];
+  hp: number;
+  maxHp: number;
+  foeHp: number;
+  foePower: number;
+  rival: boolean;
+  done: (won: boolean, hp: number) => void;
+  /** Story fights: what the end panel says instead of the run's words. */
+  story?: { won: string; lost: string };
+}
+
+/** What the title card offers for runs, set by the run screens. */
+export interface RunMenu {
+  start: () => void;
+  /** Set when a saved run can be picked up. */
+  resume?: () => void;
+}
+
 export interface MatchOptions {
   seed?: number;
   art?: FighterArt;
   you?: LegendId;
-  foe?: LegendId;
+  foe?: FoeId;
 }
 
 /**
@@ -196,9 +218,15 @@ export class BrawlMatch {
   private el: Record<string, HTMLElement> = {};
   private seed: number;
   private youL: LegendDef;
-  private foeL: LegendDef;
+  private foeL: FoeDef;
   /** Bumped by every new match, so a match that was replaced stops playing its events. */
   private matchId = 0;
+  /** The run room this match is part of, if any. */
+  private runMatch: RunMatch | null = null;
+  /** Set by the run screens so the title card can start or continue a run. */
+  runMenu: RunMenu | null = null;
+  /** Set by the story screens so the title card can start or continue the story. */
+  storyMenu: { start: () => void; label: string } | null = null;
   private onResize = () => this.fit();
   private onKey = (e: KeyboardEvent) => this.key(e);
 
@@ -209,7 +237,7 @@ export class BrawlMatch {
     this.seed = opts.seed ?? Date.now() % 100000;
     this.art = opts.art ?? 'puppet';
     this.youL = legend(opts.you ?? 'tesla');
-    this.foeL = legend(opts.foe ?? (this.youL.id === 'einstein' ? 'tesla' : 'einstein'));
+    this.foeL = foeDef(opts.foe ?? (this.youL.id === 'einstein' ? 'tesla' : 'einstein'));
     this.root = div('bib-root');
     this.frame = div('bib-frame');
     this.root.append(this.frame);
@@ -245,7 +273,7 @@ export class BrawlMatch {
   }
 
   /** Who is fighting right now. */
-  get legends(): { you: LegendId; foe: LegendId } {
+  get legends(): { you: LegendId; foe: FoeId } {
     return { you: this.youL.id, foe: this.foeL.id };
   }
 
@@ -294,11 +322,28 @@ export class BrawlMatch {
 
   /** Pick the two Legends for the next match and start it. */
   setLegends(you: LegendId, foe: LegendId): void {
+    this.runMatch = null;
     this.youL = legend(you);
-    this.foeL = legend(foe);
+    this.foeL = foeDef(foe);
     this.you?.reset();
     this.foe?.reset();
     this.newMatch();
+  }
+
+  /** Play one match of a run: your run deck and Resolve against a run opponent. */
+  startRunMatch(you: LegendId, foe: FoeId, run: RunMatch): void {
+    this.youL = legend(you);
+    this.foeL = foeDef(foe);
+    this.you?.reset();
+    this.foe?.reset();
+    this.runMatch = run;
+    this.closePanel();
+    this.newMatch();
+    if (run.rival) this.toast(`Rival match: ${this.foeL.short}`, 1.8);
+  }
+
+  get inRunMatch(): boolean {
+    return !!this.runMatch;
   }
 
   newMatch(): void {
@@ -308,7 +353,7 @@ export class BrawlMatch {
     this.effects = [];
     this.you?.group.remove();
     this.foe?.group.remove();
-    const puppet = (id: LegendId) => (id === 'tesla' ? teslaRig : id === 'einstein' ? einsteinRig : null);
+    const puppet = (id: FoeId) => (id === 'tesla' ? teslaRig : id === 'einstein' ? einsteinRig : null);
     const yp = puppet(this.youL.id);
     const fp = puppet(this.foeL.id);
     if (this.art === 'puppet' && yp && fp) {
@@ -321,20 +366,25 @@ export class BrawlMatch {
     this.svg.append(this.you.group, this.foe.group, this.fx);
     this.svg.setAttribute('aria-label', `${this.youL.name} and ${this.foeL.name} face each other in the Hall of Big Ideas`);
     this.boatEl.setAttribute('opacity', '0');
-    const setName = (plate: HTMLElement, l: LegendDef) => {
+    const setName = (plate: HTMLElement, l: { name: string; years: string; glow: string }) => {
       plate.querySelector('.bib-pname')!.textContent = l.name;
       plate.querySelector('.bib-years')!.textContent = l.years;
       plate.style.setProperty('--legend', l.glow);
     };
     setName(this.el.youPlate, this.youL);
     setName(this.el.foePlate, this.foeL);
-    this.el.help.textContent = `Play cards to spend your Spark. The icon over ${this.foeL.short} shows ${this.foeL.pronoun === 'she' ? 'her' : 'his'} next move. Tap a card to read its true story, tap again to play it. Keys: 1 to 5, E to end the turn.`;
+    this.el.help.textContent = `Play cards to spend your Spark. The icon over ${this.foeL.short} shows ${possessive(this.foeL)} next move. Tap a card to read its true story, tap again to play it. Keys: 1 to 5, E to end the turn.`;
     this.el.over.hidden = true;
     this.el.over.innerHTML = '';
     this.el.hand.innerHTML = '';
     this.seen.clear();
     this.disp = freshDisplay(this.youL, this.foeL);
-    const { state, events } = newDuel(this.seed++, { you: this.youL.id, foe: this.foeL.id });
+    const r = this.runMatch;
+    const { state, events } = newDuel(this.seed++, {
+      you: this.youL.id,
+      foe: this.foeL.id,
+      ...(r ? { deck: r.deck, hp: r.hp, maxHp: r.maxHp, foeHp: r.foeHp, foePower: r.foePower } : {}),
+    });
     this.state = state;
     this.bars();
     void this.run(events);
@@ -470,26 +520,49 @@ export class BrawlMatch {
   /** What the HUD shows, updated as events play back (the rules run ahead). */
   private disp = freshDisplay(legend('tesla'), legend('einstein'));
 
-  private intentView(intent: Intent): void {
-    const num =
-      intent.kind === 'shield' || intent.kind === 'dodge' || intent.kind === 'heal'
-        ? `+${intent.amount}`
-        : intent.kind === 'glow'
-          ? intent.amount > 0
-            ? `${intent.amount}+${intent.glow ?? 0}`
-            : `+${intent.glow ?? 0}`
+  /** The number shown on a move's icon: damage, damage times hits, or +Shield. */
+  private intentNum(intent: Intent): string {
+    return intent.kind === 'shield' || intent.kind === 'dodge' || intent.kind === 'heal'
+      ? `+${intent.amount}`
+      : intent.kind === 'glow'
+        ? intent.amount > 0
+          ? `${intent.amount}+${intent.glow ?? 0}`
+          : `+${intent.glow ?? 0}`
+        : intent.kind === 'device'
+          ? ''
           : intent.times
             ? `${intent.amount}\u00d7${intent.times}`
             : intent.kind === 'emc2'
               ? `${intent.amount}+`
               : String(intent.amount);
-    this.el.intent.innerHTML = `${INTENT_ICON[intent.kind] ?? INTENT_ICON.attack}<span class="bib-num">${num}</span><span class="bib-iname">${intent.name}</span>`;
-    this.el.intent.setAttribute('aria-label', `${this.foeL.short}'s next move: ${intent.name}. ${intent.text}`);
+  }
+
+  /** Over the opponent's head: every card it will play next turn. */
+  private intentView(turn: Intent[]): void {
+    const chips = turn.map((i) => `<span class="bib-ichip">${INTENT_ICON[i.kind] ?? INTENT_ICON.attack}<span class="bib-num">${this.intentNum(i)}</span></span>`).join('<span class="bib-iplus">+</span>');
+    this.el.intent.classList.toggle('combo', turn.length > 1);
+    this.el.intent.innerHTML = `${chips}<span class="bib-iname">${turn.map((i) => i.name).join(' + ')}</span>`;
+    this.el.intent.setAttribute('aria-label', `${this.foeL.short}'s next turn: ${turn.map((i) => `${i.name}. ${i.text}`).join(' Then ')}`);
   }
 
   private showIntentFact(): void {
-    const i = currentIntent(this.state);
-    this.fact(`<b>Next: ${i.name}.</b> ${i.text} <b>${i.year}:</b> ${i.fact}`, 5);
+    const turn = currentTurn(this.state);
+    const lead = turn.length > 1 ? `<b>Next turn, ${turn.length} cards:</b> ` : '<b>Next:</b> ';
+    this.fact(`${lead}${turn.map((i) => `<b>${i.name}.</b> ${i.text}`).join(' ')} <b>${turn[0].year}:</b> ${turn[0].fact}`, 6);
+  }
+
+  /** The card a foe plays, shown big beside it for a moment: a Legend's own card, or a villain's move card. */
+  private showFoeCard(i: Intent, step: number, of: number): void {
+    const own = isLegend(this.foeL.id) ? Object.values(legend(this.foeL.id).cards).find((c) => c.name === i.name) : undefined;
+    const el = own ? cardElement(own) : foeCardElement(i, this.foeL.glow, this.foeL.short);
+    el.tabIndex = -1;
+    el.setAttribute('aria-hidden', 'true');
+    const box = div('bib-foecard');
+    box.style.setProperty('--slot', String(of > 1 ? step - (of - 1) / 2 : 0));
+    if (of > 1) box.append(div('bib-foecard-count', `${step + 1} of ${of}`));
+    box.append(el);
+    this.frame.querySelector('.bib-hud')!.append(box);
+    window.setTimeout(() => box.remove(), 1500);
   }
 
   private factTimer = 0;
@@ -628,7 +701,7 @@ export class BrawlMatch {
     return side === 'you' ? this.you : this.foe;
   }
 
-  private legendOf(side: Side): LegendDef {
+  private legendOf(side: Side): { glow: string } {
     return side === 'you' ? this.youL : this.foeL;
   }
 
@@ -798,7 +871,9 @@ export class BrawlMatch {
       case 'foeTurn': {
         const i = e.intent;
         this.fact(`<b>${this.foeL.short}: ${i.name}.</b> ${i.fact}`);
-        this.toast(`${this.foeL.short}: ${i.name}`, 1.1);
+        this.toast(e.of > 1 ? `${this.foeL.short} plays ${i.name} (${e.step + 1} of ${e.of})` : `${this.foeL.short} plays ${i.name}`, 1.1);
+        this.showFoeCard(i, e.step, e.of);
+        await wait(0.45);
         const move = i.kind === 'attack' || i.kind === 'pierce' ? 'strike' : i.kind === 'shield' || i.kind === 'dodge' || i.kind === 'heal' ? 'guard' : 'cast';
         const kind = fxForIntent(this.foeL.id, i);
         this.lastFx = kind;
@@ -814,7 +889,7 @@ export class BrawlMatch {
         return;
       }
       case 'intent':
-        this.intentView(e.intent);
+        this.intentView(e.turn);
         return;
       case 'shieldReset':
         (e.who === 'you' ? d.you : d.foe).shield = 0;
@@ -828,7 +903,7 @@ export class BrawlMatch {
 
   // ---- menus ---------------------------------------------------------------
 
-  private showPanel(panel: HTMLElement): void {
+  showPanel(panel: HTMLElement): void {
     this.el.over.innerHTML = '';
     this.el.over.append(panel);
     this.el.over.hidden = false;
@@ -836,7 +911,7 @@ export class BrawlMatch {
     (panel.querySelector('button') as HTMLButtonElement | null)?.focus();
   }
 
-  private closePanel(): void {
+  closePanel(): void {
     this.el.over.hidden = true;
     this.el.over.innerHTML = '';
   }
@@ -851,6 +926,8 @@ export class BrawlMatch {
           if (this.youL.id !== 'tesla' || this.foeL.id !== 'einstein') this.setLegends('tesla', 'einstein');
         },
         notebook: () => this.showNotebook(this.youL.id, () => this.showIntro()),
+        ...(this.runMenu ? { run: this.runMenu.start, resume: this.runMenu.resume } : {}),
+        ...(this.storyMenu ? { story: this.storyMenu.start, storyLabel: this.storyMenu.label } : {}),
       }),
     );
   }
@@ -859,8 +936,8 @@ export class BrawlMatch {
   showSelect(): void {
     this.showPanel(
       selectPanel({
-        heading: 'Choose your Legend',
-        sub: 'You play their cards. Every card is something they really did.',
+        heading: this.storyMenu ? 'Training Room: choose your Legend' : 'Choose your Legend',
+        sub: this.storyMenu ? 'A friendly practice match between two Legends. You play their cards: every card is something they really did.' : 'You play their cards. Every card is something they really did.',
         exclude: null,
         pick: (you) => {
           this.showPanel(
@@ -908,12 +985,31 @@ export class BrawlMatch {
     const foe = this.foeL;
     const loserL = winner === 'you' ? foe : you;
     const facts = [...this.seen].map((cid) => card(cid)).map((c) => `<li><b>${c.year}, ${c.name}:</b> ${c.fact}</li>`);
+    const run = this.runMatch;
+    if (run) {
+      this.runMatch = null;
+      const won = winner === 'you';
+      const hp = this.state.you.hp;
+      const panel = div('bib-panel');
+      const bad = isVillain(foe.id) ? villain(foe.id) : null;
+      const heading = bad && won ? bad.defeat : `${loserL.short} ${bad && !won ? 'wins this round' : 'taps out'}. ${won ? 'You win!' : 'Good match!'}`;
+      const line = run.story ? (won ? run.story.won : run.story.lost) : won ? `You finish with ${hp} of ${run.maxHp} Resolve.` : `${foe.short} wins this one. Your run ends here, and you keep the Idea Points you earned.`;
+      const truth = bad ? `<li><b>The truth about ${bad.standsFor}:</b> ${bad.truth}</li>` : '';
+      panel.innerHTML = `<h2>${heading}</h2>
+        <p>${line}</p>
+        <h3>What really happened</h3><ul>${truth}${facts.slice(0, bad ? 3 : 4).join('')}</ul>
+        <div class="bib-buttons"><button type="button" data-act="go">Continue</button></div>`;
+      panel.querySelector('[data-act="go"]')!.addEventListener('click', () => run.done(won, hp));
+      this.showPanel(panel);
+      this.bars();
+      return;
+    }
     const foeFacts = foe.intents.map((i) => `<li><b>${i.year}, ${i.name}:</b> ${i.fact}</li>`);
     const teslaEinstein = (you.id === 'tesla' && foe.id === 'einstein') || (you.id === 'einstein' && foe.id === 'tesla');
     const winLine = teslaEinstein
       ? 'The two shake hands. Two big ideas from the same years: Tesla’s alternating current powered the cities Einstein worked in.'
       : `The two shake hands. Every card you played is something ${you.short} really did.`;
-    const loseLine = `The two shake hands. Try guarding before ${foe.short}’s big moves: ${foe.pronoun === 'she' ? 'her' : 'his'} next move always shows over ${foe.pronoun === 'she' ? 'her' : 'his'} head.`;
+    const loseLine = `The two shake hands. Try guarding before ${foe.short}’s big moves: ${possessive(foe)} next move always shows over ${possessive(foe)} head.`;
     const panel = div('bib-panel');
     panel.innerHTML = `<h2>${loserL.short} taps out. Good match!</h2>
       <p>${winner === 'you' ? winLine : loseLine}</p>

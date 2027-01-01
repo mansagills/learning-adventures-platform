@@ -1,4 +1,5 @@
-import type { CardDef, Intent } from './cards';
+import type { CardDef, FoeId, Intent } from './cards';
+import { isLegend } from './foes';
 import { legend } from './roster';
 
 /**
@@ -90,15 +91,16 @@ export const CARD_FX: Record<string, FxKind> = {
 
 /** A self effect that hits (a glow card that adds Glow from a guard) still travels if the card deals damage. */
 export function fxForCard(c: CardDef): FxKind {
-  const k = CARD_FX[c.id] ?? (c.type === 'guard' ? 'dome' : c.type === 'strike' ? 'bolt' : 'sparkle');
+  const k = CARD_FX[c.base ?? c.id] ?? (c.type === 'guard' ? 'dome' : c.type === 'strike' ? 'bolt' : 'sparkle');
   // Time Dilation slows the opponent, so its clock lands on them.
   if (k === 'clock' && c.effects.some((e) => e.kind === 'weaken')) return 'clockHit';
   return k;
 }
 
 /** An opponent's move plays the effect of the card with the same name, or one that fits its kind. */
-export function fxForIntent(legendId: Parameters<typeof legend>[0], i: Intent): FxKind {
-  const match = Object.values(legend(legendId).cards).find((c) => c.name === i.name);
+export function fxForIntent(foeId: FoeId, i: Intent): FxKind {
+  if (i.fx) return i.fx;
+  const match = isLegend(foeId) ? Object.values(legend(foeId).cards).find((c) => c.name === i.name) : undefined;
   if (match) {
     const k = fxForCard(match);
     if (i.kind === 'shield' && isTravel(k)) return 'dome';
