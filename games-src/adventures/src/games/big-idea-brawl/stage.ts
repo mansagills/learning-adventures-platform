@@ -1,12 +1,12 @@
 import { arenaSvg, FLOOR_Y, STAGE_H, STAGE_W } from './arena';
 import { cardArt, INTENT_ICON } from './cardArt';
 import type { CardDef, FoeId, Intent, LegendId } from './cards';
-import { canPlay, card, currentIntent, endTurn, newDuel, playCard, type Badges, type DuelEvent, type DuelState, type Side } from './duel';
+import { canPlay, card, currentTurn, endTurn, newDuel, playCard, type Badges, type DuelEvent, type DuelState, type Side } from './duel';
 import { einsteinRig } from './legends/einstein';
 import { teslaRig } from './legends/tesla';
-import { foe as foeDef, isVillain, possessive, type FoeDef } from './foes';
+import { foe as foeDef, isLegend, isVillain, possessive, type FoeDef } from './foes';
 import { fxForCard, fxForIntent, isTravel, playSelf, playTravel, type FxHost } from './fx';
-import { cardElement, cardFigure, legendPortrait, notebookPanel, selectPanel, titlePanel } from './menus';
+import { cardElement, cardFigure, foeCardElement, legendPortrait, notebookPanel, selectPanel, titlePanel } from './menus';
 import { idlePose, MOVES, moveLength, poseInMove, type Move } from './poses';
 import { apply, drawOrder, matString, mul, scale, solve, translate, type Mat, type Pose, type Rig } from './rig';
 import { legend, type LegendDef } from './roster';
@@ -520,26 +520,49 @@ export class BrawlMatch {
   /** What the HUD shows, updated as events play back (the rules run ahead). */
   private disp = freshDisplay(legend('tesla'), legend('einstein'));
 
-  private intentView(intent: Intent): void {
-    const num =
-      intent.kind === 'shield' || intent.kind === 'dodge' || intent.kind === 'heal'
-        ? `+${intent.amount}`
-        : intent.kind === 'glow'
-          ? intent.amount > 0
-            ? `${intent.amount}+${intent.glow ?? 0}`
-            : `+${intent.glow ?? 0}`
+  /** The number shown on a move's icon: damage, damage times hits, or +Shield. */
+  private intentNum(intent: Intent): string {
+    return intent.kind === 'shield' || intent.kind === 'dodge' || intent.kind === 'heal'
+      ? `+${intent.amount}`
+      : intent.kind === 'glow'
+        ? intent.amount > 0
+          ? `${intent.amount}+${intent.glow ?? 0}`
+          : `+${intent.glow ?? 0}`
+        : intent.kind === 'device'
+          ? ''
           : intent.times
             ? `${intent.amount}\u00d7${intent.times}`
             : intent.kind === 'emc2'
               ? `${intent.amount}+`
               : String(intent.amount);
-    this.el.intent.innerHTML = `${INTENT_ICON[intent.kind] ?? INTENT_ICON.attack}<span class="bib-num">${num}</span><span class="bib-iname">${intent.name}</span>`;
-    this.el.intent.setAttribute('aria-label', `${this.foeL.short}'s next move: ${intent.name}. ${intent.text}`);
+  }
+
+  /** Over the opponent's head: every card it will play next turn. */
+  private intentView(turn: Intent[]): void {
+    const chips = turn.map((i) => `<span class="bib-ichip">${INTENT_ICON[i.kind] ?? INTENT_ICON.attack}<span class="bib-num">${this.intentNum(i)}</span></span>`).join('<span class="bib-iplus">+</span>');
+    this.el.intent.classList.toggle('combo', turn.length > 1);
+    this.el.intent.innerHTML = `${chips}<span class="bib-iname">${turn.map((i) => i.name).join(' + ')}</span>`;
+    this.el.intent.setAttribute('aria-label', `${this.foeL.short}'s next turn: ${turn.map((i) => `${i.name}. ${i.text}`).join(' Then ')}`);
   }
 
   private showIntentFact(): void {
-    const i = currentIntent(this.state);
-    this.fact(`<b>Next: ${i.name}.</b> ${i.text} <b>${i.year}:</b> ${i.fact}`, 5);
+    const turn = currentTurn(this.state);
+    const lead = turn.length > 1 ? `<b>Next turn, ${turn.length} cards:</b> ` : '<b>Next:</b> ';
+    this.fact(`${lead}${turn.map((i) => `<b>${i.name}.</b> ${i.text}`).join(' ')} <b>${turn[0].year}:</b> ${turn[0].fact}`, 6);
+  }
+
+  /** The card a foe plays, shown big beside it for a moment: a Legend's own card, or a villain's move card. */
+  private showFoeCard(i: Intent, step: number, of: number): void {
+    const own = isLegend(this.foeL.id) ? Object.values(legend(this.foeL.id).cards).find((c) => c.name === i.name) : undefined;
+    const el = own ? cardElement(own) : foeCardElement(i, this.foeL.glow, this.foeL.short);
+    el.tabIndex = -1;
+    el.setAttribute('aria-hidden', 'true');
+    const box = div('bib-foecard');
+    box.style.setProperty('--slot', String(of > 1 ? step - (of - 1) / 2 : 0));
+    if (of > 1) box.append(div('bib-foecard-count', `${step + 1} of ${of}`));
+    box.append(el);
+    this.frame.querySelector('.bib-hud')!.append(box);
+    window.setTimeout(() => box.remove(), 1500);
   }
 
   private factTimer = 0;
@@ -848,7 +871,9 @@ export class BrawlMatch {
       case 'foeTurn': {
         const i = e.intent;
         this.fact(`<b>${this.foeL.short}: ${i.name}.</b> ${i.fact}`);
-        this.toast(`${this.foeL.short}: ${i.name}`, 1.1);
+        this.toast(e.of > 1 ? `${this.foeL.short} plays ${i.name} (${e.step + 1} of ${e.of})` : `${this.foeL.short} plays ${i.name}`, 1.1);
+        this.showFoeCard(i, e.step, e.of);
+        await wait(0.45);
         const move = i.kind === 'attack' || i.kind === 'pierce' ? 'strike' : i.kind === 'shield' || i.kind === 'dodge' || i.kind === 'heal' ? 'guard' : 'cast';
         const kind = fxForIntent(this.foeL.id, i);
         this.lastFx = kind;
@@ -864,7 +889,7 @@ export class BrawlMatch {
         return;
       }
       case 'intent':
-        this.intentView(e.intent);
+        this.intentView(e.turn);
         return;
       case 'shieldReset':
         (e.who === 'you' ? d.you : d.foe).shield = 0;

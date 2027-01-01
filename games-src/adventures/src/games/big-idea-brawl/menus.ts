@@ -1,5 +1,5 @@
 import { cardArt, INTENT_ICON } from './cardArt';
-import type { CardDef, LegendId } from './cards';
+import type { CardDef, CardIcon, Intent, LegendId } from './cards';
 import { LEGENDS, legend, SOURCES } from './roster';
 import type { SpriteSheet } from './sorc/frames';
 import { spriteUrl } from './spriteFighter';
@@ -33,6 +33,23 @@ export function cardElement(c: CardDef): HTMLButtonElement {
   b.className = `bib-card type-${c.type}${c.base ? ' refined' : ''}`;
   b.innerHTML = `<div class="bib-cost">${c.cost}</div><div class="bib-art">${cardArt(c.base ?? c.id, c.icon, l.glow, l.cardBg)}</div><div class="bib-cname">${c.name}</div><div class="bib-ctext">${c.text}</div><div class="bib-year">${c.year}</div>`;
   b.setAttribute('aria-label', `${c.name}, costs ${c.cost} Spark. ${c.text}`);
+  return b;
+}
+
+/** The picture on a villain's move card, picked from the move's effect. */
+const FOE_ICON: Record<string, CardIcon> = {
+  orbs: 'atom', clockHit: 'clock', dome: 'shieldIcon', scroll: 'scroll', eclipse: 'star', stars: 'star', morse: 'telegraph', train: 'train', bolt: 'bolt', wave: 'wave', flash: 'atom', jiggle: 'gear', bend: 'orbit', grid: 'compass', graph: 'pencil', beam: 'rocket', sparkle: 'star', glow: 'flask',
+};
+
+/** A villain's move as a card, in the same frame as the Legends' cards. */
+export function foeCardElement(i: Intent, glow: string, owner: string): HTMLButtonElement {
+  const type = i.kind === 'shield' || i.kind === 'dodge' || i.kind === 'heal' ? 'guard' : i.kind === 'device' ? 'idea' : 'strike';
+  const text = i.text.replace(/^Will (\w)/, (_m, c: string) => c.toUpperCase());
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `bib-card type-${type} foe`;
+  b.innerHTML = `<div class="bib-art">${cardArt(i.id, FOE_ICON[i.fx ?? ''] ?? 'bolt', glow, '#2a1f33')}</div><div class="bib-cname">${i.name}</div><div class="bib-ctext">${text}</div><div class="bib-year">${owner}</div>`;
+  b.setAttribute('aria-label', `${owner} plays ${i.name}. ${text}`);
   return b;
 }
 

@@ -27,7 +27,7 @@ import {
   writeStory,
 } from '../src/games/big-idea-brawl/story/story';
 import { StoryScreens, type StoryFight } from '../src/games/big-idea-brawl/story/storyUi';
-import { villain, VILLAINS } from '../src/games/big-idea-brawl/story/villains';
+import { moveText, villain, VILLAINS } from '../src/games/big-idea-brawl/story/villains';
 
 const FX_KINDS = new Set([...Object.values(CARD_FX), 'clockHit', 'bolt', 'dome', 'flash', 'glow', 'heal', 'eclipse', 'sparkle']);
 
@@ -117,6 +117,35 @@ describe('Big Idea Brawl villains', () => {
       for (let t = 0; t < v.intents.length + 1 && !state.over; t++) endTurn(state);
       expect(state.you.hp).toBeLessThan(legend('banneker').hp);
     }
+  });
+
+  it('plays two cards on most turns, using every one of its move cards', () => {
+    for (const v of VILLAINS) {
+      const ids = new Set(v.intents.map((i) => i.id));
+      const used = new Set(v.turns.flat());
+      expect([...ids].every((id) => used.has(id)), v.id).toBe(true);
+      expect([...used].every((id) => ids.has(id)), v.id).toBe(true);
+      expect(v.turns.filter((t) => t.length >= 2).length, v.id).toBeGreaterThan(v.turns.length / 2);
+      for (const i of v.intents) expect(i.text, i.id).toBe(`Will ${moveText(i)[0].toLowerCase()}${moveText(i).slice(1)}`);
+    }
+  });
+
+  it('acts out every card of a villain turn, in order, then shows the next turn', () => {
+    const { state, events } = newDuel(5, { you: 'curie', foe: 'atom' });
+    const first = events.find((e) => e.t === 'intent')!;
+    expect(first.t === 'intent' && first.turn.map((i) => i.id)).toEqual(['atm-still', 'atm-slam']);
+    state.hand = [];
+    const ev = endTurn(state);
+    const plays = ev.filter((e) => e.t === 'foeTurn');
+    expect(plays.map((e) => e.t === 'foeTurn' && [e.intent.id, e.step, e.of])).toEqual([
+      ['atm-still', 0, 2],
+      ['atm-slam', 1, 2],
+    ]);
+    // Shield Slam hits for its damage plus the Shield it just raised.
+    const slam = ev.find((e) => e.t === 'hit' && e.source === 'atm-slam');
+    expect(slam && slam.t === 'hit' && slam.amount).toBe(3 + 9);
+    const next = ev.filter((e) => e.t === 'intent').pop()!;
+    expect(next.t === 'intent' && next.turn.map((i) => i.id)).toEqual(['atm-rocks', 'atm-still']);
   });
 
   it('plays a travel effect for every attack', () => {
@@ -397,6 +426,17 @@ describe('Big Idea Brawl story screens', () => {
     expect(host.textContent).toContain('Smudge');
     expect(host.textContent).toContain('Stands for forgetting');
     expect([...host.querySelectorAll('image[data-frame]')].some((i) => i.getAttribute('data-frame')!.startsWith('smudge-'))).toBe(true);
+    // Its whole next turn shows over its head: two cards.
+    expect(host.querySelector('.bib-intent')!.classList.contains('combo')).toBe(true);
+    expect(host.querySelectorAll('.bib-intent .bib-ichip')).toHaveLength(2);
+    expect(host.querySelector('.bib-intent')!.textContent).toContain('Blot + Puddle Up');
+    (host.querySelector('.bib-end') as HTMLButtonElement).click();
+    await vi.advanceTimersByTimeAsync(700);
+    const shown = host.querySelector('.bib-foecard .bib-card.foe');
+    expect(shown?.textContent).toContain('Blot');
+    expect(shown?.textContent).toContain('Deal 5 damage.');
+    expect(host.querySelector('.bib-foecard-count')?.textContent).toBe('1 of 2');
+    await vi.advanceTimersByTimeAsync(9000);
     for (let turn = 0; turn < 40 && host.querySelector('.bib-over')!.hasAttribute('hidden'); turn++) {
       for (let k = 0; k < 5; k++) {
         const playable = [...host.querySelectorAll<HTMLButtonElement>('.bib-card:not(.cant)')];

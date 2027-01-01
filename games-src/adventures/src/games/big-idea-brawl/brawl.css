@@ -923,3 +923,79 @@
   gap: 10px;
   margin: 10px 0;
 }
+
+/* The opponent's next turn over its head, and the cards it plays */
+.bib-intent.combo {
+  gap: 4px;
+}
+.bib-intent .bib-ichip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.bib-intent .bib-iplus {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 22px;
+  color: #f6eedb;
+  opacity: 0.8;
+}
+.bib-intent.combo svg {
+  width: 34px;
+  height: 34px;
+}
+.bib-intent.combo .bib-num {
+  font-size: 24px;
+}
+.bib-foecard {
+  position: absolute;
+  left: calc(1130px + var(--slot, 0) * 190px);
+  top: 250px;
+  width: 0;
+  pointer-events: none;
+  animation: bib-foecard 1.5s ease-out forwards;
+  z-index: 5;
+}
+.bib-foecard .bib-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: auto;
+  transform: none;
+  cursor: default;
+  box-shadow: 0 0 0 4px var(--legend, #c06bff), 0 10px 0 rgba(0, 0, 0, 0.45);
+}
+.bib-foecard-count {
+  position: absolute;
+  left: -40px;
+  top: -34px;
+  width: 80px;
+  text-align: center;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 20px;
+  color: #f6eedb;
+  text-shadow: 0 2px 0 #1f1a24;
+}
+@keyframes bib-foecard {
+  0% {
+    opacity: 0;
+    transform: translate(60px, 60px) scale(0.4) rotate(8deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(-3deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-30px, 0) scale(1) rotate(-3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-260px, 40px) scale(0.7) rotate(-12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bib-foecard {
+    animation: none;
+  }
+}

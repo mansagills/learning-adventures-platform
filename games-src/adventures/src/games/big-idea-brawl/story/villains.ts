@@ -36,12 +36,51 @@ export interface VillainDef {
   pronoun: 'it' | 'he';
   /** The Collector himself, or a chapter's boss, or a minion. */
   rank: 'final' | 'boss' | 'minion';
+  /** Its move cards. */
   intents: Intent[];
+  /** What it plays each turn, in order, then round again: two cards most turns, one big card now and then. */
+  turns: string[][];
   foeHp: number;
   sprites: SpriteSheet;
 }
 
 const TRUTH = 'The truth';
+
+const TIMES = ['', '', 'twice', 'three times', 'four times'];
+
+/** What a move does, in the words its card shows ("Deal 5 damage twice."). */
+export function moveText(i: Pick<Intent, 'kind' | 'amount' | 'times' | 'device'>): string {
+  switch (i.kind) {
+    case 'attack':
+      return i.times && i.times > 1 ? `Deal ${i.amount} damage ${TIMES[i.times] ?? `${i.times} times`}.` : `Deal ${i.amount} damage.`;
+    case 'pierce':
+      return `Deal ${i.amount} damage that goes around Shield.`;
+    case 'shield':
+      return `Gain ${i.amount} Shield.`;
+    case 'slow':
+      return `Deal ${i.amount} damage. You get 1 less Spark next turn.`;
+    case 'dodge':
+      return `Gain ${i.amount} Shield and dodge your next hit.`;
+    case 'emc2':
+      return `Deal ${i.amount} damage plus all its Shield.`;
+    case 'heal':
+      return `Heal ${i.amount}.`;
+    case 'device': {
+      const d = i.device!;
+      const what = d.damage ? `${d.damage} damage to you` : `${d.shield} Shield for it`;
+      return `Put ${d.name} in play: ${what} at the end of each of its turns.`;
+    }
+    default:
+      return `Deal ${i.amount} damage.`;
+  }
+}
+
+/** A villain's move card: the tooltip says what it will do, in the words of its card. */
+function mv(id: string, name: string, kind: Intent['kind'], amount: number, o: Pick<Intent, 'times' | 'device' | 'fx'>, truth: Pick<Intent, 'fact' | 'year' | 'source'>): Intent {
+  const base = { id, name, kind, amount, ...o };
+  const said = moveText(base);
+  return { ...base, text: `Will ${said[0].toLowerCase()}${said.slice(1)}`, ...truth };
+}
 
 /** A move whose true line is a Legend's checked card fact. */
 function fromCard(c: { fact: string; year: string; source: string }): Pick<Intent, 'fact' | 'year' | 'source'> {
@@ -68,11 +107,12 @@ export const VILLAINS: VillainDef[] = [
     rank: 'minion',
     foeHp: 38,
     sprites: VILLAIN_SPRITES.smudge,
+    turns: [['smu-blot', 'smu-puddle'], ['smu-smear', 'smu-drips'], ['smu-drips', 'smu-blot']],
     intents: [
-      { id: 'smu-blot', name: 'Blot', kind: 'attack', amount: 6, text: 'Will deal 6 damage.', fx: 'orbs', ...plain('Forgetting happens to everyone. That is why scientists keep notebooks and write down every test, even the ones that fail.') },
-      { id: 'smu-smear', name: 'Blank Smear', kind: 'slow', amount: 3, text: 'Will deal 3 damage, and you get 1 less Spark next turn.', fx: 'clockHit', ...plain('A smeared page can’t be read. Printing many copies of a book keeps one lost page from erasing an idea.') },
-      { id: 'smu-puddle', name: 'Puddle Up', kind: 'shield', amount: 5, text: 'Will gain 5 Shield.', fx: 'dome', ...plain('Memories fade, but a written record stays the same for hundreds of years.') },
-      { id: 'smu-drips', name: 'Drip Drip', kind: 'attack', amount: 3, times: 2, text: 'Will deal 3 damage twice.', fx: 'orbs', ...plain('Teachers, libraries and museums help a whole town remember, not just one person.') },
+      mv('smu-blot', 'Blot', 'attack', 5, { fx: 'orbs' }, plain('Forgetting happens to everyone. That is why scientists keep notebooks and write down every test, even the ones that fail.')),
+      mv('smu-smear', 'Blank Smear', 'slow', 3, { fx: 'clockHit' }, plain('A smeared page can’t be read. Printing many copies of a book keeps one lost page from erasing an idea.')),
+      mv('smu-puddle', 'Puddle Up', 'shield', 4, { fx: 'dome' }, plain('Memories fade, but a written record stays the same for hundreds of years.')),
+      mv('smu-drips', 'Drip Drip', 'attack', 2, { times: 2, fx: 'orbs' }, plain('Teachers, libraries and museums help a whole town remember, not just one person.')),
     ],
   },
   {
@@ -89,11 +129,12 @@ export const VILLAINS: VillainDef[] = [
     rank: 'minion',
     foeHp: 36,
     sprites: VILLAIN_SPRITES.pagemoth,
+    turns: [['mot-flutter', 'mot-nibble'], ['mot-index'], ['mot-dust', 'mot-nibble']],
     intents: [
-      { id: 'mot-nibble', name: 'Nibble', kind: 'attack', amount: 2, times: 3, text: 'Will deal 2 damage three times.', fx: 'scroll', ...plain('Real bookworms and moths chew old paper. Archives keep records in cool, dry rooms to protect them.') },
-      { id: 'mot-flutter', name: 'Flutter', kind: 'dodge', amount: 3, text: 'Will gain 3 Shield and see your next hit coming: it will miss.', fx: 'eclipse', ...plain('When one copy of a record is lost, another copy in another library can still tell the story.') },
-      { id: 'mot-index', name: 'Chew the Index', kind: 'attack', amount: 7, text: 'Will deal 7 damage.', fx: 'scroll', ...fromCard(BANNEKER_CARDS['bann-journal']) },
-      { id: 'mot-dust', name: 'Dust Cloud', kind: 'slow', amount: 3, text: 'Will deal 3 damage, and you get 1 less Spark next turn.', fx: 'clockHit', ...plain('Historians compare many sources, like letters, newspapers and patents, to find out what really happened.') },
+      mv('mot-nibble', 'Nibble', 'attack', 2, { times: 3, fx: 'scroll' }, plain('Real bookworms and moths chew old paper. Archives keep records in cool, dry rooms to protect them.')),
+      mv('mot-flutter', 'Flutter', 'dodge', 3, { fx: 'eclipse' }, plain('When one copy of a record is lost, another copy in another library can still tell the story.')),
+      mv('mot-index', 'Chew the Index', 'attack', 6, { fx: 'scroll' }, fromCard(BANNEKER_CARDS['bann-journal'])),
+      mv('mot-dust', 'Dust Cloud', 'slow', 3, { fx: 'clockHit' }, plain('Historians compare many sources, like letters, newspapers and patents, to find out what really happened.')),
     ],
   },
   {
@@ -108,14 +149,15 @@ export const VILLAINS: VillainDef[] = [
     glow: '#9a7cff',
     pronoun: 'it',
     rank: 'boss',
-    foeHp: 64,
+    foeHp: 54,
     sprites: VILLAIN_SPRITES.eclipse,
+    turns: [['ecl-swallow', 'ecl-breath'], ['ecl-coil', 'ecl-howl'], ['ecl-bite'], ['ecl-breath', 'ecl-howl']],
     intents: [
-      { id: 'ecl-swallow', name: 'Swallow the Sun', kind: 'device', amount: 0, text: 'Will put Darkness in play: 3 damage to you at the end of each of its turns.', device: { id: 'darkness', name: 'Darkness', damage: 3 }, fx: 'eclipse', ...plain('Long ago, many people feared an eclipse meant something terrible. It is only the Moon’s shadow passing over Earth.') },
-      { id: 'ecl-breath', name: 'Star Breath', kind: 'attack', amount: 5, times: 2, text: 'Will deal 5 damage twice.', fx: 'stars', ...fromCard(BANNEKER_CARDS['bann-ephemeris']) },
-      { id: 'ecl-coil', name: 'Night Coil', kind: 'shield', amount: 9, text: 'Will gain 9 Shield.', fx: 'dome', ...plain('Astronomers write down where the Sun, Moon and planets are, night after night. The patterns let them see eclipses coming.') },
-      { id: 'ecl-bite', name: 'Dread Bite', kind: 'attack', amount: 12, text: 'Will deal 12 damage.', fx: 'stars', ...fromCard(BANNEKER_CARDS['bann-eclipse']) },
-      { id: 'ecl-howl', name: 'Omen Howl', kind: 'slow', amount: 5, text: 'Will deal 5 damage, and you get 1 less Spark next turn.', fx: 'clockHit', ...plain('Fear slows people down. Understanding how something works is what makes it less scary.') },
+      mv('ecl-swallow', 'Swallow the Sun', 'device', 0, { device: { id: 'darkness', name: 'Darkness', damage: 2 }, fx: 'eclipse' }, plain('Long ago, many people feared an eclipse meant something terrible. It is only the Moon’s shadow passing over Earth.')),
+      mv('ecl-breath', 'Star Breath', 'attack', 3, { times: 2, fx: 'stars' }, fromCard(BANNEKER_CARDS['bann-ephemeris'])),
+      mv('ecl-coil', 'Night Coil', 'shield', 7, { fx: 'dome' }, plain('Astronomers write down where the Sun, Moon and planets are, night after night. The patterns let them see eclipses coming.')),
+      mv('ecl-bite', 'Dread Bite', 'attack', 8, { fx: 'stars' }, fromCard(BANNEKER_CARDS['bann-eclipse'])),
+      mv('ecl-howl', 'Omen Howl', 'slow', 3, { fx: 'clockHit' }, plain('Fear slows people down. Understanding how something works is what makes it less scary.')),
     ],
   },
   {
@@ -132,11 +174,12 @@ export const VILLAINS: VillainDef[] = [
     rank: 'boss',
     foeHp: 92,
     sprites: VILLAIN_SPRITES.rails,
+    turns: [['rai-rust', 'rai-cut'], ['rai-whistle', 'rai-rust'], ['rai-runaway'], ['rai-cut', 'rai-whistle']],
     intents: [
-      { id: 'rai-cut', name: 'Cut the Wires', kind: 'slow', amount: 6, text: 'Will deal 6 damage, and you get 1 less Spark next turn.', fx: 'morse', ...fromCard(WOODS_CARDS['woods-induction']) },
-      { id: 'rai-whistle', name: 'Steam Whistle', kind: 'attack', amount: 4, times: 3, text: 'Will deal 4 damage three times.', fx: 'train', ...fromCard(WOODS_CARDS['woods-multiplex']) },
-      { id: 'rai-rust', name: 'Rust Armor', kind: 'shield', amount: 10, text: 'Will gain 10 Shield.', fx: 'dome', ...plain('A message that never arrives can be as bad as no message at all. Good inventors make sure the news gets through.') },
-      { id: 'rai-runaway', name: 'Runaway Engine', kind: 'attack', amount: 14, text: 'Will deal 14 damage.', fx: 'train', ...plain('Before trains could send messages while moving, a train could not warn the one ahead that it was coming.') },
+      mv('rai-cut', 'Cut the Wires', 'slow', 4, { fx: 'morse' }, fromCard(WOODS_CARDS['woods-induction'])),
+      mv('rai-whistle', 'Steam Whistle', 'attack', 3, { times: 3, fx: 'train' }, fromCard(WOODS_CARDS['woods-multiplex'])),
+      mv('rai-rust', 'Rust Armor', 'shield', 9, { fx: 'dome' }, plain('A message that never arrives can be as bad as no message at all. Good inventors make sure the news gets through.')),
+      mv('rai-runaway', 'Runaway Engine', 'attack', 12, { fx: 'train' }, plain('Before trains could send messages while moving, a train could not warn the one ahead that it was coming.')),
     ],
   },
   {
@@ -151,14 +194,15 @@ export const VILLAINS: VillainDef[] = [
     glow: '#ffd24a',
     pronoun: 'it',
     rank: 'boss',
-    foeHp: 70,
+    foeHp: 60,
     sprites: VILLAIN_SPRITES.shortwire,
+    turns: [['wir-tangle', 'wir-flicker'], ['wir-fizzle', 'wir-short'], ['wir-whip'], ['wir-flicker', 'wir-fizzle']],
     intents: [
-      { id: 'wir-flicker', name: 'Flicker', kind: 'attack', amount: 3, times: 4, text: 'Will deal 3 damage four times.', fx: 'bolt', ...plain('A short circuit lets electricity take a shortcut, so it never reaches the lamp it was meant for.') },
-      { id: 'wir-tangle', name: 'Tangle', kind: 'shield', amount: 9, text: 'Will gain 9 Shield.', fx: 'dome', ...fromCard(TESLA_CARDS.ac) },
-      { id: 'wir-short', name: 'Short Circuit', kind: 'pierce', amount: 10, text: 'Will deal 10 damage that goes around Shield.', fx: 'bolt', ...plain('“That will never work” has stopped many ideas. Tesla kept testing his until they did.') },
-      { id: 'wir-fizzle', name: 'Fizzle', kind: 'slow', amount: 5, text: 'Will deal 5 damage, and you get 1 less Spark next turn.', fx: 'clockHit', ...fromCard(TESLA_CARDS.niagara) },
-      { id: 'wir-whip', name: 'Frayed Whip', kind: 'attack', amount: 13, text: 'Will deal 13 damage.', fx: 'wave', ...plain('Small ideas grow when people share them, test them and build on them.') },
+      mv('wir-flicker', 'Flicker', 'attack', 2, { times: 3, fx: 'bolt' }, plain('A short circuit lets electricity take a shortcut, so it never reaches the lamp it was meant for.')),
+      mv('wir-tangle', 'Tangle', 'shield', 7, { fx: 'dome' }, fromCard(TESLA_CARDS.ac)),
+      mv('wir-short', 'Short Circuit', 'pierce', 6, { fx: 'bolt' }, plain('“That will never work” has stopped many ideas. Tesla kept testing his until they did.')),
+      mv('wir-fizzle', 'Fizzle', 'slow', 3, { fx: 'clockHit' }, fromCard(TESLA_CARDS.niagara)),
+      mv('wir-whip', 'Frayed Whip', 'attack', 8, { fx: 'wave' }, plain('Small ideas grow when people share them, test them and build on them.')),
     ],
   },
   {
@@ -175,11 +219,12 @@ export const VILLAINS: VillainDef[] = [
     rank: 'boss',
     foeHp: 74,
     sprites: VILLAIN_SPRITES.atom,
+    turns: [['atm-still', 'atm-slam'], ['atm-rocks', 'atm-still'], ['atm-fist']],
     intents: [
-      { id: 'atm-still', name: 'Stand Still', kind: 'shield', amount: 12, text: 'Will gain 12 Shield.', fx: 'dome', ...plain('For a long time, people thought the smallest bits of matter were solid and never changed.') },
-      { id: 'atm-slam', name: 'Shield Slam', kind: 'emc2', amount: 5, text: 'Will deal 5 damage plus all the Shield it had.', fx: 'flash', ...fromCard(CURIE_CARDS['curie-polonium']) },
-      { id: 'atm-rocks', name: 'Rockslide', kind: 'attack', amount: 4, times: 3, text: 'Will deal 4 damage three times.', fx: 'jiggle', ...fromCard(CURIE_CARDS['curie-radium']) },
-      { id: 'atm-fist', name: 'Stone Fist', kind: 'attack', amount: 13, text: 'Will deal 13 damage.', fx: 'flash', ...plain('Good scientists change their minds when the evidence says they should.') },
+      mv('atm-still', 'Stand Still', 'shield', 9, { fx: 'dome' }, plain('For a long time, people thought the smallest bits of matter were solid and never changed.')),
+      mv('atm-slam', 'Shield Slam', 'emc2', 3, { fx: 'flash' }, fromCard(CURIE_CARDS['curie-polonium'])),
+      mv('atm-rocks', 'Rockslide', 'attack', 2, { times: 3, fx: 'jiggle' }, fromCard(CURIE_CARDS['curie-radium'])),
+      mv('atm-fist', 'Stone Fist', 'attack', 10, { fx: 'flash' }, plain('Good scientists change their minds when the evidence says they should.')),
     ],
   },
   {
@@ -194,14 +239,15 @@ export const VILLAINS: VillainDef[] = [
     glow: '#c9b8ff',
     pronoun: 'it',
     rank: 'boss',
-    foeHp: 100,
+    foeHp: 88,
     sprites: VILLAIN_SPRITES.ether,
+    turns: [['eth-fog', 'eth-wail'], ['eth-tick', 'eth-touch'], ['eth-burst'], ['eth-wail', 'eth-tick']],
     intents: [
-      { id: 'eth-tick', name: 'Backward Tick', kind: 'slow', amount: 6, text: 'Will deal 6 damage, and you get 1 less Spark next turn.', fx: 'clockHit', ...fromCard(EINSTEIN_CARDS['ein-relativity']) },
-      { id: 'eth-fog', name: 'Fog Drift', kind: 'dodge', amount: 5, text: 'Will gain 5 Shield and see your next hit coming: it will miss.', fx: 'eclipse', ...plain('An idea that no test could ever check is not science yet. Scientists look for ways to test what they believe.') },
-      { id: 'eth-wail', name: 'Wail', kind: 'attack', amount: 5, times: 2, text: 'Will deal 5 damage twice.', fx: 'wave', ...plain('For years, scientists looked for the ether with careful experiments. They never found it.') },
-      { id: 'eth-touch', name: 'Cold Touch', kind: 'pierce', amount: 10, text: 'Will deal 10 damage that goes around Shield.', fx: 'bend', ...fromCard(EINSTEIN_CARDS['ein-bend']) },
-      { id: 'eth-burst', name: 'Mist Burst', kind: 'attack', amount: 14, text: 'Will deal 14 damage.', fx: 'orbs', ...plain('When a test shows an idea is wrong, that is not a failure. It is how science moves forward.') },
+      mv('eth-tick', 'Backward Tick', 'slow', 4, { fx: 'clockHit' }, fromCard(EINSTEIN_CARDS['ein-relativity'])),
+      mv('eth-fog', 'Fog Drift', 'dodge', 4, { fx: 'eclipse' }, plain('An idea that no test could ever check is not science yet. Scientists look for ways to test what they believe.')),
+      mv('eth-wail', 'Wail', 'attack', 3, { times: 2, fx: 'wave' }, plain('For years, scientists looked for the ether with careful experiments. They never found it.')),
+      mv('eth-touch', 'Cold Touch', 'pierce', 7, { fx: 'bend' }, fromCard(EINSTEIN_CARDS['ein-bend'])),
+      mv('eth-burst', 'Mist Burst', 'attack', 10, { fx: 'orbs' }, plain('When a test shows an idea is wrong, that is not a failure. It is how science moves forward.')),
     ],
   },
   {
@@ -218,11 +264,12 @@ export const VILLAINS: VillainDef[] = [
     rank: 'boss',
     foeHp: 64,
     sprites: VILLAIN_SPRITES.specter,
+    turns: [['spc-wall', 'spc-slash'], ['spc-guess', 'spc-slash'], ['spc-charge']],
     intents: [
-      { id: 'spc-wall', name: 'Ruler Wall', kind: 'shield', amount: 11, text: 'Will gain 11 Shield.', fx: 'grid', ...plain('A good guess is a fine place to start. Checking it is what makes it safe to use.') },
-      { id: 'spc-slash', name: 'Graph-Paper Slash', kind: 'attack', amount: 6, times: 2, text: 'Will deal 6 damage twice.', fx: 'graph', ...fromCard(JOHNSON_CARDS['kj-orbit']) },
-      { id: 'spc-guess', name: 'Sure Guess', kind: 'pierce', amount: 10, text: 'Will deal 10 damage that goes around Shield.', fx: 'beam', ...fromCard(JOHNSON_CARDS['kj-ready']) },
-      { id: 'spc-charge', name: 'Straight Charge', kind: 'attack', amount: 14, text: 'Will deal 14 damage in a straight line.', fx: 'beam', ...plain('Nothing in space moves in a straight line for long: gravity bends every path into a curve.') },
+      mv('spc-wall', 'Ruler Wall', 'shield', 9, { fx: 'grid' }, plain('A good guess is a fine place to start. Checking it is what makes it safe to use.')),
+      mv('spc-slash', 'Graph-Paper Slash', 'attack', 3, { times: 2, fx: 'graph' }, fromCard(JOHNSON_CARDS['kj-orbit'])),
+      mv('spc-guess', 'Sure Guess', 'pierce', 7, { fx: 'beam' }, fromCard(JOHNSON_CARDS['kj-ready'])),
+      mv('spc-charge', 'Straight Charge', 'attack', 10, { fx: 'beam' }, plain('Nothing in space moves in a straight line for long: gravity bends every path into a curve.')),
     ],
   },
   {
@@ -237,15 +284,16 @@ export const VILLAINS: VillainDef[] = [
     glow: '#c06bff',
     pronoun: 'he',
     rank: 'final',
-    foeHp: 90,
+    foeHp: 70,
     sprites: VILLAIN_SPRITES.collector,
+    turns: [['col-jar', 'col-sweep'], ['col-coat', 'col-rewrite'], ['col-quill', 'col-sweep'], ['col-erase'], ['col-rewrite', 'col-quill']],
     intents: [
-      { id: 'col-sweep', name: 'Eraser Sweep', kind: 'attack', amount: 5, times: 2, text: 'Will deal 5 damage twice.', fx: 'scroll', ...plain('Erasing a name from a book does not erase what the person did, as long as someone else kept a record.') },
-      { id: 'col-jar', name: 'Jar of Ideas', kind: 'device', amount: 0, text: 'Will put a Jar of Ideas in play: 3 Shield for him at the end of each of his turns.', device: { id: 'jar', name: 'Jar of Ideas', shield: 3 }, fx: 'sparkle', ...plain('Ideas are meant to be shared. Locked in a jar, they help nobody.') },
-      { id: 'col-rewrite', name: 'Rewrite', kind: 'slow', amount: 6, text: 'Will deal 6 damage, and you get 1 less Spark next turn.', fx: 'scroll', ...fromCard(WOODS_CARDS['woods-patent']) },
-      { id: 'col-quill', name: 'Quill Stab', kind: 'pierce', amount: 10, text: 'Will deal 10 damage that goes around Shield.', fx: 'beam', ...fromCard(BANNEKER_CARDS['bann-letter']) },
-      { id: 'col-coat', name: 'Patchwork Coat', kind: 'dodge', amount: 8, text: 'Will gain 8 Shield and see your next hit coming: it will miss.', fx: 'eclipse', ...plain('Historians check one source against another. A story that only one person tells needs checking.') },
-      { id: 'col-erase', name: 'The Big Erase', kind: 'attack', amount: 16, text: 'Will deal 16 damage. Guard first!', fx: 'flash', ...fromCard(JOHNSON_CARDS['kj-report']) },
+      mv('col-sweep', 'Eraser Sweep', 'attack', 3, { times: 2, fx: 'scroll' }, plain('Erasing a name from a book does not erase what the person did, as long as someone else kept a record.')),
+      mv('col-jar', 'Jar of Ideas', 'device', 0, { device: { id: 'jar', name: 'Jar of Ideas', shield: 2 }, fx: 'sparkle' }, plain('Ideas are meant to be shared. Locked in a jar, they help nobody.')),
+      mv('col-rewrite', 'Rewrite', 'slow', 4, { fx: 'scroll' }, fromCard(WOODS_CARDS['woods-patent'])),
+      mv('col-quill', 'Quill Stab', 'pierce', 6, { fx: 'beam' }, fromCard(BANNEKER_CARDS['bann-letter'])),
+      mv('col-coat', 'Patchwork Coat', 'dodge', 5, { fx: 'eclipse' }, plain('Historians check one source against another. A story that only one person tells needs checking.')),
+      mv('col-erase', 'The Big Erase', 'attack', 10, { fx: 'flash' }, fromCard(JOHNSON_CARDS['kj-report'])),
     ],
   },
 ];

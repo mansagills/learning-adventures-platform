@@ -13,6 +13,8 @@ export interface FoeDef {
   glow: string;
   pronoun: 'he' | 'she' | 'it';
   intents: Intent[];
+  /** Moves played together each turn (by id). Without it, each move is a turn of its own. */
+  turns?: string[][];
   foeHp: number;
   sprites: SpriteSheet;
 }

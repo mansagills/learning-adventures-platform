@@ -76,8 +76,10 @@ export type DuelEvent =
   | { t: 'deviceAct'; who: Side; device: DeviceDef }
   | { t: 'slow'; amount: number }
   | { t: 'discard'; discard: number }
-  | { t: 'foeTurn'; intent: Intent }
-  | { t: 'intent'; intent: Intent }
+  /** One card of the opponent's turn: `step` of `of` (a villain can play two or three a turn). */
+  | { t: 'foeTurn'; intent: Intent; step: number; of: number }
+  /** The opponent's next turn: `intent` is its first card, `turn` every card it will play. */
+  | { t: 'intent'; intent: Intent; turn: Intent[] }
   | { t: 'shieldReset'; who: Side }
   | { t: 'status'; you: Badges; foe: Badges }
   | { t: 'turn'; turn: number }
@@ -123,9 +125,35 @@ export function card(id: string): CardDef {
   return c;
 }
 
-export function currentIntent(s: DuelState): Intent {
-  const list = s.foeIntents ?? foeDef(s.foeLegend).intents;
+/** The opponent's turns: groups of moves played together. */
+export function foeTurns(s: Pick<DuelState, 'foeIntents' | 'foeLegend'>): Intent[][] {
+  if (s.foeIntents) return s.foeIntents.map((i) => [i]);
+  const f = foeDef(s.foeLegend);
+  if (!f.turns) return f.intents.map((i) => [i]);
+  const byId = new Map(f.intents.map((i) => [i.id, i]));
+  return f.turns.map((ids) =>
+    ids.map((id) => {
+      const i = byId.get(id);
+      if (!i) throw new Error(`${f.id} has no move ${id}`);
+      return i;
+    }),
+  );
+}
+
+/** Every move the opponent will play on its next turn. */
+export function currentTurn(s: DuelState): Intent[] {
+  const list = foeTurns(s);
   return list[s.foe.intentIndex % list.length];
+}
+
+/** The first move of the opponent's next turn. */
+export function currentIntent(s: DuelState): Intent {
+  return currentTurn(s)[0];
+}
+
+function intentEvent(s: DuelState): DuelEvent {
+  const turn = currentTurn(s);
+  return { t: 'intent', intent: turn[0], turn };
 }
 
 export function badges(s: DuelState): { you: Badges; foe: Badges } {
@@ -181,7 +209,7 @@ export function newDuel(seed = 1, opts: DuelOptions = {}): { state: DuelState; e
     rand,
     ...(opts.foePower ? { foeIntents: powered(foeL.intents, opts.foePower) } : {}),
   };
-  const events: DuelEvent[] = [{ t: 'intent', intent: currentIntent(state) }];
+  const events: DuelEvent[] = [intentEvent(state)];
   events.push(...startTurn(state));
   return { state, events };
 }
@@ -359,25 +387,9 @@ function runDevices(s: DuelState, who: Side): DuelEvent[] {
   return ev;
 }
 
-export function endTurn(s: DuelState): DuelEvent[] {
-  if (s.over) return [];
+/** One of the opponent's moves. `stored` is the Shield it had before its turn (E = mc\u00b2 and Shield Slam use it). */
+function foeMove(s: DuelState, intent: Intent, stored: number): DuelEvent[] {
   const ev: DuelEvent[] = [];
-  ev.push(...runDevices(s, 'you'));
-  s.discard.push(...s.hand);
-  s.hand = [];
-  ev.push({ t: 'discard', discard: s.discard.length });
-  if (s.over) return ev;
-
-  // The opponent's turn: Glow first, then do what the move showed.
-  const intent = currentIntent(s);
-  ev.push({ t: 'foeTurn', intent });
-  const stored = s.foe.shield;
-  if (s.foe.shield > 0) {
-    s.foe.shield = 0;
-    ev.push({ t: 'shieldReset', who: 'foe' });
-  }
-  ev.push(...glowTick(s, 'foe'));
-  if (s.over) return ev;
   const hit = (n: number) => Math.max(0, n - s.foe.weak);
   switch (intent.kind) {
     case 'attack':
@@ -391,7 +403,7 @@ export function endTurn(s: DuelState): DuelEvent[] {
       ev.push({ t: 'shield', who: 'foe', amount: intent.amount, shield: s.foe.shield, source: intent.id });
       break;
     case 'emc2':
-      ev.push(...hurt(s, 'you', hit(intent.amount + stored), intent.id));
+      ev.push(...hurt(s, 'you', hit(intent.amount + stored + s.foe.shield), intent.id));
       break;
     case 'slow':
       ev.push(...hurt(s, 'you', hit(intent.amount), intent.id));
@@ -423,11 +435,37 @@ export function endTurn(s: DuelState): DuelEvent[] {
       ev.push({ t: 'dodge', who: 'foe' });
       break;
   }
+  return ev;
+}
+
+export function endTurn(s: DuelState): DuelEvent[] {
+  if (s.over) return [];
+  const ev: DuelEvent[] = [];
+  ev.push(...runDevices(s, 'you'));
+  s.discard.push(...s.hand);
+  s.hand = [];
+  ev.push({ t: 'discard', discard: s.discard.length });
+  if (s.over) return ev;
+
+  // The opponent's turn: Glow first, then do what the move showed.
+  const turn = currentTurn(s);
+  const stored = s.foe.shield;
+  if (s.foe.shield > 0) {
+    s.foe.shield = 0;
+    ev.push({ t: 'shieldReset', who: 'foe' });
+  }
+  ev.push(...glowTick(s, 'foe'));
+  if (s.over) return ev;
+  turn.forEach((intent, step) => {
+    if (s.over) return;
+    ev.push({ t: 'foeTurn', intent, step, of: turn.length });
+    ev.push(...foeMove(s, intent, stored));
+  });
   if (!s.over) ev.push(...runDevices(s, 'foe'));
   if (s.over) return ev;
   s.foe.weak = 0;
   s.foe.intentIndex += 1;
-  ev.push({ t: 'intent', intent: currentIntent(s) });
+  ev.push(intentEvent(s));
   ev.push(...startTurn(s));
   return ev;
 }
